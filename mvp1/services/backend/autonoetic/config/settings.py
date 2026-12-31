@@ -121,6 +121,21 @@ class Settings(BaseSettings):
     # Google Contacts read through the People API (MVP3 M3-03;
     # docs/connectors/google-contacts-checklist.md).
     google_people_api_base: str = "https://people.googleapis.com/v1"
+    # GitHub App, read only (MVP3 M3-04; docs/connectors/github-checklist.md). The App ID, its
+    # slug and private key (PEM) sign the App's JWT; installation tokens are minted per sync
+    # and never stored. The OAuth client of the App only confirms, at install, that the
+    # installation is the signed-in user's. Webhooks reach <base>/api/v1/webhooks/github only
+    # where ``push_webhook_base_url`` and the webhook secret are both set; elsewhere the
+    # connector polls (TBD1, D-13). Tests point the bases at the mock provider.
+    github_app_id: int | None = None
+    github_app_slug: str | None = None
+    github_app_private_key: SecretStr | None = None
+    github_client_id: str | None = None
+    github_client_secret: SecretStr | None = None
+    github_webhook_secret: SecretStr | None = None
+    github_api_base: str = "https://api.github.com"
+    github_web_base: str = "https://github.com"
+    github_redirect_uri: str = "http://localhost:8000/api/v1/connections/github/callback"
     # Google Picker for Drive (MVP2 4; docs/connectors/google-drive-checklist.md): a browser API
     # key restricted by referrer to our web origins and https://docs.google.com/*, and the Cloud
     # project number as the Picker's app ID. The key is public by design (the browser sends
@@ -475,6 +490,30 @@ class Settings(BaseSettings):
     def push_enabled(self) -> bool:
         """Push channels are opened only when the public webhook base URL is set."""
         return bool(self.push_webhook_base_url)
+
+    @property
+    def github_enabled(self) -> bool:
+        """The GitHub App is configured: its ID, slug, private key and OAuth client."""
+        key = self.github_app_private_key
+        return bool(
+            self.github_app_id
+            and self.github_app_slug
+            and key is not None
+            and key.get_secret_value().strip()
+            and self.github_client_id
+        )
+
+    @property
+    def github_webhooks_enabled(self) -> bool:
+        """GitHub delivers webhooks only where it can reach us and they can be verified; the
+        connector polls everywhere else (TBD1, D-13)."""
+        secret = self.github_webhook_secret
+        return bool(
+            self.github_enabled
+            and self.push_webhook_base_url
+            and secret is not None
+            and secret.get_secret_value()
+        )
 
     @property
     def rate_limit_backend(self) -> Literal["redis", "memory"]:

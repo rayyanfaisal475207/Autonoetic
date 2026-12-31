@@ -1,11 +1,30 @@
-import { CalendarDays, Contact, FileText, HardDrive, ListChecks, Mail, MessageSquare, PenLine, type LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  Contact,
+  FileText,
+  FolderGit2,
+  HardDrive,
+  ListChecks,
+  Mail,
+  MessageSquare,
+  PenLine,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 /** The kinds of source the design distinguishes (plan §4.1; Google Tasks, MVP3 M3-02;
- * Google Contacts, M3-03), plus a
- * correction by you. */
-export type SourceKind = "document" | "email" | "drive" | "calendar" | "task" | "contact" | "chat" | "correction";
+ * Google Contacts, M3-03; a GitHub repository, M3-04), plus a correction by you. */
+export type SourceKind =
+  | "document"
+  | "email"
+  | "drive"
+  | "calendar"
+  | "task"
+  | "contact"
+  | "repository"
+  | "chat"
+  | "correction";
 
 const KIND_OF: Record<string, SourceKind> = {
   upload: "document",
@@ -29,6 +48,12 @@ const KIND_OF: Record<string, SourceKind> = {
   tasks: "task",
   gtasks_list: "task",
   google_tasks: "task",
+  github_repo: "repository",
+  github: "repository",
+  issue: "repository",
+  pull_request: "repository",
+  commit: "repository",
+  release: "repository",
   chat: "chat",
   user: "correction",
   user_correction: "correction",
@@ -47,6 +72,7 @@ export const SOURCE_META: Record<SourceKind, { icon: LucideIcon; label: string; 
   calendar: { icon: CalendarDays, label: "Calendar event", tint: "text-source-calendar", edge: "border-source-calendar/35" },
   task: { icon: ListChecks, label: "Task", tint: "text-source-task", edge: "border-source-task/35" },
   contact: { icon: Contact, label: "Contact", tint: "text-source-contact", edge: "border-source-contact/35" },
+  repository: { icon: FolderGit2, label: "GitHub record", tint: "text-source-repository", edge: "border-source-repository/35" },
   chat: { icon: MessageSquare, label: "Your chat", tint: "text-source-chat", edge: "border-source-chat/35" },
   correction: { icon: PenLine, label: "Your correction", tint: "text-source-chat", edge: "border-source-chat/35" },
 };

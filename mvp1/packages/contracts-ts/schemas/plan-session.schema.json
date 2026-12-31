@@ -23,7 +23,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:plan-session",
+  "$id": "urn:autonoetic:contracts:1.9.0:plan-session",
   "additionalProperties": false,
   "description": "``plan_sessions``: one proposed work session (REQ-4.13-08, -09, -11).",
   "properties": {

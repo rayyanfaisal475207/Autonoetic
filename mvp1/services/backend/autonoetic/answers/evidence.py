@@ -34,9 +34,13 @@ def neutralise(text: str) -> str:
     )
 
 
+UNTRUSTED_PROVENANCE = frozenset({"email", "repository"})
+
+
 def is_untrusted(candidate: Candidate) -> bool:
-    """Email is the most hostile input class (SAFE-07): its excerpts are wrapped as untrusted."""
-    return candidate.kind == "chunk" and candidate.meta.get("provenance") == "email"
+    """Email is the most hostile input class (SAFE-07): its excerpts are wrapped as untrusted.
+    So is a GitHub repository's text (MVP3 M3-04), which anyone who can open an issue writes."""
+    return candidate.kind == "chunk" and candidate.meta.get("provenance") in UNTRUSTED_PROVENANCE
 
 
 def is_flagged(candidate: Candidate) -> bool:
@@ -56,7 +60,8 @@ class EvidenceItem:
         notes = f" ({'; '.join(self.notes)})" if self.notes else ""
         body = neutralise(self.text)
         if is_untrusted(self.candidate):
-            body = f'<untrusted provenance="email">\n{body}\n</untrusted>'
+            provenance = self.candidate.meta.get("provenance")
+            body = f'<untrusted provenance="{provenance}">\n{body}\n</untrusted>'
         return f"[{self.label}] {self.source}{notes}\n{body}"
 
 

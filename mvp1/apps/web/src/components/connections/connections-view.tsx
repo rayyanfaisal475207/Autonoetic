@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import { ContactsCard } from "@/components/connections/contacts-card";
 import { DriveCard } from "@/components/connections/drive-card";
+import { GitHubCard } from "@/components/connections/github-card";
 import { GmailCard } from "@/components/connections/gmail-card";
 import { TasksCard } from "@/components/connections/tasks-card";
 import { PanelError, Pending } from "@/components/panel-state";
@@ -17,6 +18,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { api, queryKeys, unwrap } from "@/lib/api";
 import { contactsBusy } from "@/lib/contacts";
 import { driveFileView } from "@/lib/drive";
+import { GITHUB_RETURN_ERRORS } from "@/lib/github";
 import { gmailView } from "@/lib/gmail";
 import { tasksBusy } from "@/lib/tasks";
 
@@ -30,6 +32,20 @@ const RETURN_ERRORS: Record<string, string> = {
 function ReturnNotice() {
   const params = useSearchParams();
   const error = params.get("error");
+  if (error && params.get("provider") === "github") {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>{GITHUB_RETURN_ERRORS[error] ?? "Installing the GitHub App didn't work. Try again."}</AlertDescription>
+      </Alert>
+    );
+  }
+  if (params.get("github_account_id")) {
+    return (
+      <Alert>
+        <AlertDescription>The GitHub App is installed. Choose the repositories to collect below.</AlertDescription>
+      </Alert>
+    );
+  }
   if (error) {
     return (
       <Alert variant="destructive">
@@ -72,8 +88,8 @@ function ConnectionsScreen() {
         title="Connections"
         description={
           <>
-            Google Drive files, Gmail labels, Google Tasks lists and Google Contacts you choose, with their sync
-            status. Google Calendar
+            Google Drive files, Gmail labels, Google Tasks lists, Google Contacts and GitHub repositories you choose,
+            with their sync status. Google Calendar
             is on the{" "}
             <Link href="/calendar" className="font-medium text-primary underline-offset-4 hover:underline">
               Calendar
@@ -119,6 +135,7 @@ function ConnectionsScreen() {
           <ContactsCard connection={connection} />
         </div>
       ))}
+      {connections.isSuccess ? <GitHubCard /> : null}
     </div>
   );
 }

@@ -1,0 +1,39 @@
+[
+  {
+    "id": 8100001,
+    "number": 13,
+    "title": "Accept + in sign-in addresses",
+    "body": "Fixes #12.",
+    "state": "closed",
+    "draft": false,
+    "user": {
+      "login": "omar-dev",
+      "id": 5200002,
+      "type": "User"
+    },
+    "assignee": null,
+    "assignees": [],
+    "requested_reviewers": [
+      {
+        "login": "nadia-k",
+        "id": 5200001,
+        "type": "User"
+      }
+    ],
+    "created_at": "2026-01-08T13:00:00Z",
+    "updated_at": "2026-01-09T10:00:00Z",
+    "closed_at": "2026-01-09T10:00:00Z",
+    "merged_at": "2026-01-09T10:00:00Z",
+    "html_url": "https://github.com/acme-labs/web-portal/pull/13",
+    "diff_url": "https://github.com/acme-labs/web-portal/pull/13.diff",
+    "patch_url": "https://github.com/acme-labs/web-portal/pull/13.patch",
+    "head": {
+      "ref": "fix-plus",
+      "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+]

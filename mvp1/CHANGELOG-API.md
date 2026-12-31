@@ -2,6 +2,46 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-04 GitHub App (REQ-4.6-05 to -07; REQ-4.8-01, -02; REQ-4.2-02 to -04)
+
+A GitHub App with read-only permissions (metadata, issues, pull requests, contents) is installed by the user at GitHub on the repositories they pick there; back in Autonoetic they choose which of those to collect. Each chosen repository is one `github_repo` source with its own REST cursor, consent and per-purpose permissions. Only issues, pull request titles, descriptions and states, commit messages and times, and releases are stored, never diffs, files or code. Authors' and assignees' GitHub logins are alias evidence for identity resolution. A repository's activity, or its absence, never feeds a behaviour, need or suggestion.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /connections/github` | `GitHubConnectionOut`: `configured` (the App is set up here), `webhooks` (GitHub notifies changes; otherwise a 15-minute poll), the `consent` text and version, and `installations` (`GitHubInstallationOut`: `account_id`, `account_login`, `account_type`, `repository_selection`, the granted `permissions`, `suspended`, `status`, `error_code` and `repositories`, each `GitHubRepositoryOut`: `repository_id`, `full_name`, `private`, `in_installation`, `source_id`, `collecting`, `retained_data`, `items` and `sync`). |
+| `POST /connections/github/start` | `StartOut`: GitHub's install page for the App. 503 when the deployment has no GitHub App. |
+| `GET /connections/github/callback` | GitHub's return from the install (`installation_id`, `setup_action`, `code`, `state`). The user token from `code` is used once to check the installation is the user's, then dropped; an installation granted more than read is refused (`precondition_failed`), as is someone else's. With `connections_return_url` set the browser is sent back with `?github_account_id=` or `?provider=github&error=<code>`. Nothing is read yet. |
+| `PUT /connections/github/{account_id}/repositories` | `{repository_ids}` (at most 200, from the installation): the repositories to collect. A newly chosen one gets a source, its consent, its schedule (poll or webhook, plus the 6-hourly `github_reconcile` job) and a first sync; one left out stops collecting, and what was read stays usable. → `GitHubInstallationOut`. |
+| `POST /connections/github/{account_id}/sync` | 202: every collected repository syncs now. 409 while the installation needs the user. |
+| `POST /connections/github/{account_id}/disconnect` | `{choice}`: `stop_collection`, `stop_and_exclude` or `stop_and_delete` (every record through the deletion coordinator) for every repository of the installation. → `GitHubDisconnectOut` (`installation`, `note`: the App is uninstalled at GitHub, not here). |
+| `GET /github/items?purpose=&kind=&source_id=&cursor=&limit=` | `GitHubItemPage`: records usable for `purpose` (default `chat`), `GitHubItemOut` (`id`, `source_id`, `repository`, `kind` — `issue`, `pull_request`, `commit` or `release` —, `key`, `title`, `body`, `message`, `state`, `state_reason`, `draft`, `prerelease`, `author_login`, `assignee_logins`, the provider times and `html_url`), at most 100 a page. |
+| `POST /webhooks/github` | GitHub App deliveries. 404 unless the deployment is reachable (`AUTONOETIC_PUSH_WEBHOOK_BASE_URL`) and has the webhook secret. `X-Hub-Signature-256` is checked over the raw body in constant time: a missing or wrong one is 401 and a `webhook.rejected` security audit event. A delivery already handled (`X-GitHub-Delivery`) is 204 and ignored. A verified one only asks for the usual incremental sync; nothing in it is stored. |
+
+Every write accepts `Idempotency-Key`. Unknown or another user's IDs are 404, before the body is checked. Events: `source_item.changed` / `source_item.deleted` with `item_kind` `issue`, `pull_request`, `commit` or `release` (new). Identity decisions a login makes carry `reason_code` `GITHUB_LOGIN_EXACT`.
+
+## 2026-12-31 — MVP 3 M3-13 Notification service v1 (REQ-4.16-02 to -04, -06 to -08; PERF-05)
+
+What the Timing Engine schedules is kept in PostgreSQL (`scheduled_notifications`) and delivered by a background pass within one 60-second claim of its time. Every gate runs again at delivery, and so does the Timing Engine. The mode budgets apply when an item is delivered. A pending item is cancelled with `STATE_CHANGED` when what it rests on changes. Notification IDs are derived from the suggestion, the channel and the scheduled time. All of this needs `AUTONOETIC_TIMING_ENGINE` and `AUTONOETIC_SUGGESTION_GENERATOR` both set to `v1`; both still default to `v0`.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /notifications/scheduled` | `ScheduledOut[]`: the durable schedule, pending items soonest first, then the latest sent or cancelled ones (at most 50). Each has `notification_id`, `suggestion_id`, `channel`, `need_type`, `topic_key`, `scheduled_for`, `status` (`pending`, `sent`, `cancelled` or `failed`), `interrupt`, `cancel_reason` (for example `STATE_CHANGED`, `RESCHEDULED`, `EXPIRED`), `failed_gate`, `created_at`, `sent_at` and `cancelled_at`. No text: that is written only when the item is sent. |
+
+**Changed (additive)**
+
+| Route | What changed |
+|---|---|
+| `GET /notifications` | `NotificationOut.interrupt` (delivered as an interruption, not a quiet feed item) and `NotificationOut.scheduled_for` (the time its ID was derived from). Listing an item records its `delivered` receipt, once. Items older than 14 days are archived: no longer listed or counted. |
+| `GET /notifications/stream` | Also sends `notification.created` (contracts 1.8.0, `NotificationCreated`: `notification_id`, `kind`, `need_type` and `interrupt`) for each new feed item. Streaming an item counts as delivering it. |
+| `POST /notifications/{notification_id}/read` | Records an `opened` receipt (MVP 1 recorded `read`). |
+| Notification IDs | `notification_id_for(suggestion_id, "in_app", scheduled_for or delivered_at)`, a UUIDv5. A card shown in a session uses its delivery time. |
+
+Receipts (`delivery_receipts`, not exposed) now use `queued`, `sent`, `delivered`, `opened`, `acted`, `cancelled`, `failed` and `unknown`, at most one per notification, channel and status. Events: `notification.scheduled` and `notification.cancelled`, from the schedule.
+
 ## 2026-12-30 — MVP 3 M3-09 drift, cross-goal conflicts and goal needs (REQ-4.13-14, -15; REQ-4.15-11)
 
 A goal drifts when it has an open milestone and no linked activity for 10 days, when one of its milestone dates passes without completion, or when 3 or more plan suggestions about it are snoozed or dismissed within 14 days. The hourly `goal_drift` job then asks once, in the app, "Still on track?" (`kind: goal_checkin`, `topic: goal:{goal_id}`), with the reasons and the options. A changed goal is asked only after 10 days without a decision, and only to adjust or re-commit. Values are in `config/planning/drift-v1.yaml`.

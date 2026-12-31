@@ -35,13 +35,15 @@ from uuid import UUID
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.ids import uuid7
 from autonoetic_contracts.notifications import DeliveryGate, DeliveryLevel
-from autonoetic_contracts.proactive import NeedStatus
+from autonoetic_contracts.proactive import NeedStatus, TimingKind
 from autonoetic_contracts.proactive import TimingDecision as TimingRecord
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import (
     NeedPrediction,
+    Notification,
+    ScheduledNotification,
     Snooze,
     Suggestion,
     SuggestionCandidate,
@@ -51,13 +53,16 @@ from autonoetic.db.models import (
     UserProfile,
 )
 from autonoetic.db.outbox import add_event
-from autonoetic.notifications.service import forget_item, notify, withdraw_for
+from autonoetic.notifications import policy
+from autonoetic.notifications import schedule as notification_schedule
+from autonoetic.notifications.service import acted, forget_item, notify, withdraw_for
 from autonoetic.runs.config import config_version, register
 from autonoetic.runs.record import RunSpec, Steps, record_run
 from autonoetic.suggestions.detector import HORIZON, LEAD, RULES, V0, Detection, Need, detect
 from autonoetic.suggestions.gates import (
     GATES,
     MINIMAL_WITHIN,
+    NO_SESSION,
     PER_DAY,
     PER_SESSION,
     REASON_OF_GATE,
@@ -95,7 +100,6 @@ if TYPE_CHECKING:
     from autonoetic.suggestions.needs.engine import Evaluated
     from autonoetic.timing.reentry import Reentry
 
-NO_SESSION = UUID(int=0)  # a re-entry pass belongs to no signed-in session
 LOWER_RANK = "LOWER_RANK"
 BELOW_INSIGHT_BAND = "BELOW_INSIGHT_BAND"
 REVALIDATE_GATE = "GATE_REVALIDATE_AT_DELIVERY"
@@ -296,6 +300,9 @@ def _time(
             decisions.append(suppressed(item, ctx, config, f"GATE_{g.gate.upper()}"))
         elif g.status == "below_threshold":
             decisions.append(suppressed(item, ctx, config, BELOW_INSIGHT_BAND))
+        elif not policy.score_allowed(ctx.mode.value, g.value):
+            # Minimal shows only P ≥ 0.65 (REQ-4.16-02, M3-13).
+            decisions.append(suppressed(item, ctx, config, policy.MINIMAL_LOW_SCORE))
         else:
             decisions.append(decide(item, ctx, config))
     chosen: _Gateable | None = None
@@ -461,9 +468,17 @@ def _deliver(
     d: Delivery,
     value: float,
     gen: "_Gen | None" = None,
+    suggestion_id: UUID | None = None,
+    scheduled_for: datetime | None = None,
+    interrupt: bool = False,
+    shown: bool = True,
+    reasons: Sequence[str] = (),
 ) -> Suggestion:
-    """The card, shown now. With generator v1 its text is the winning candidate's fields and it
-    links the candidate, whose stored components its Why is built from."""
+    """The card, delivered now. With generator v1 its text is the winning candidate's fields and
+    it links the candidate, whose stored components its Why is built from. A scheduled item is
+    delivered under the suggestion ID and the time it was scheduled with (M3-13), so its feed
+    item's ID is the one derived when it was scheduled; ``shown``: an open session shows it now
+    (else it waits in the feed); ``interrupt``: delivered as an interruption."""
     title, body, why_now = need.title, need.body, need.why_now
     components = {k: round(v, 4) for k, v in need.components.items()}
     label = need.action_label
@@ -473,7 +488,7 @@ def _deliver(
         components = dict(gen.winner.components)
         label = ACTION_LABEL.get(w.action.value, need.action_label)
     s = Suggestion(
-        id=uuid7(d.now),
+        id=suggestion_id or uuid7(d.now),
         user_id=user_id,
         auth_session_id=d.auth_session_id,
         rule=need.rule,
@@ -515,7 +530,15 @@ def _deliver(
             )
         )
     add_event(session, _event(EventType.SUGGESTION_DELIVERED, s, d.now), created_at=d.now)
-    notify(session, s, d.now)
+    notify(
+        session,
+        s,
+        d.now,
+        scheduled_for=scheduled_for,
+        interrupt=interrupt,
+        shown=shown,
+        reasons=reasons,
+    )
     return s
 
 
@@ -936,6 +959,7 @@ def record_outcome(
     result: dict[str, object] = {}
     if outcome == "accept":
         _set_status(session, s, "accepted", now)
+        acted(session, s.id, now)  # its feed item's ``acted`` receipt (REQ-4.16-07)
     elif outcome == "reject":
         _set_status(session, s, "rejected", now, reason)
     elif outcome in ("snooze", "not_now"):
@@ -986,6 +1010,7 @@ def withdraw_item(session: Session, *, item_id: UUID, now: datetime) -> int:
         )
     )
     forget_item(session, item_id)
+    notification_schedule.forget_item(session, item_id, now)
     return len(ids)
 
 
@@ -1013,7 +1038,8 @@ def suggestion_residue(session: Session, item_id: UUID) -> int:
         .select_from(SuggestionCandidate)
         .where(SuggestionCandidate.source_item_ids.contains([item_id]))
     )
-    return int(cited or 0) + int(needs or 0) + int(snoozes or 0) + int(candidates or 0)
+    scheduled = notification_schedule.item_residue(session, item_id)
+    return int(cited or 0) + int(needs or 0) + int(snoozes or 0) + int(candidates or 0) + scheduled
 
 
 # --- generator v1 (MVP3 M3-11) ---------------------------------------------------------------
@@ -1208,6 +1234,7 @@ def _current_v1(
     """A card pass with generator v1: detect → package → generate 1 to 3 candidates → rank →
     gate the winner → band → time → show at most one card (the session budget)."""
     now, requested = d.now, d.requested
+    _lock_pass(session, user_id)
     config = generator_config()
     tconfig = timing_config()
     started = time.perf_counter()
@@ -1250,8 +1277,15 @@ def _current_v1(
         reason = "timing"
     else:
         with steps.step("deliver"):
-            delivered = _deliver(
-                session, chosen.need, user_id=user_id, d=d, value=chosen.value, gen=chosen
+            kind = timed.decisions[gens.index(chosen)].kind if timed is not None else None
+            delivered = _deliver_one(
+                session,
+                chosen,
+                user_id=user_id,
+                d=d,
+                timezone=timezone,
+                interrupt=kind is TimingKind.DELIVER_NOW,
+                shown=True,
             )
         reason = "shown"
     version, run_config = suggestion_config(v1.config_version if v1 else None)
@@ -1354,9 +1388,12 @@ def _record_v1(
     need_ids: dict[str, UUID] | None,
     timed: _Timed | None,
     config: GeneratorConfig,
+    shown: dict[str, UUID] | None = None,
 ) -> None:
     """One need record, 1 to 3 candidate records (the winner, then its runner-ups) and the
-    winner's timing decision per need, each validated against its M3-00 contract."""
+    winner's timing decision per need, each validated against its M3-00 contract. ``shown``:
+    the suggestions a background pass delivered, by topic. With the timing stage, each decision
+    then keeps the durable schedule in step (:func:`_sync_schedule`, M3-13)."""
     register(session, config.version, config.content, now)
     if need_ids is None:
         for p in empty:  # v0's needs with no candidate: the need alone
@@ -1420,28 +1457,40 @@ def _record_v1(
             )
             session.flush()
         if timed is not None:
+            shown_id = (shown or {}).get(g.need.topic_key)
+            if g is chosen and delivered is not None:
+                shown_id = delivered.id
             timing_store.record(
                 session,
                 timed.decisions[i],
                 user_id=user_id,
                 run_id=run_id,
                 config=timed.config,
-                suggestion_id=delivered.id if g is chosen and delivered is not None else None,
+                suggestion_id=shown_id,
                 reentry_key=timed.reentry_keys[i],
             )
+            session.flush()
+            _sync_schedule(
+                session,
+                g,
+                timed.decisions[i],
+                need_id=need_id,
+                user_id=user_id,
+                background=shown is not None,
+            )
             continue
-        shown = g is chosen and delivered is not None
+        is_shown = g is chosen and delivered is not None
         session.add(
             TimingDecision(
                 id=uuid7(now),
                 user_id=user_id,
                 run_id=run_id,
                 candidate_id=g.ids[0],
-                decision="deliver_now" if shown else "suppress",
+                decision="deliver_now" if is_shown else "suppress",
                 reason="shown"
-                if shown
+                if is_shown
                 else (g.gate or ("low_score" if g.status == "below_threshold" else "lower_rank")),
-                suggestion_id=delivered.id if shown and delivered is not None else None,
+                suggestion_id=delivered.id if is_shown and delivered is not None else None,
                 decided_at=now,
             )
         )
@@ -1476,6 +1525,9 @@ def _record_cancelled(
     tconfig = timing_config()
     ctx = timing_store.context(session, user_id, now)
     for item, cause in cancelled:
+        notification_schedule.cancel_decision(
+            session, item.decision_id, cause, now, gate=DeliveryGate.REVALIDATE_AT_DELIVERY
+        )
         old = session.get(SuggestionCandidate, item.candidate_id)
         if old is None:
             continue
@@ -1522,6 +1574,319 @@ def _record_cancelled(
             config=tconfig,
         )
     session.flush()
+
+
+# --- Notification service v1 (MVP3 M3-13): the durable schedule and background delivery -------
+
+
+def _lock_pass(session: Session, user_id: UUID) -> None:
+    """One suggestion pass per user at a time (the app, a delivery run and an event may
+    coincide), so two passes never deliver the same topic twice."""
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+        {"k": f"suggestion_pass:{user_id}"},
+    )
+
+
+def _interruptions(session: Session, now: datetime) -> list[policy.Interruption]:
+    """The interruptions delivered in the last two days (any local day, the 24 h topic rule)."""
+    rows = session.execute(
+        select(Notification.topic_key, Suggestion.state_hash, Notification.created_at)
+        .join(Suggestion, Suggestion.id == Notification.suggestion_id, isouter=True)
+        .where(Notification.interrupt.is_(True), Notification.created_at > now - timedelta(days=2))
+    ).all()
+    return [policy.Interruption(topic, state, at) for topic, state, at in rows]
+
+
+def _deliver_one(
+    session: Session,
+    g: _Gen,
+    *,
+    user_id: UUID,
+    d: Delivery,
+    timezone: str,
+    interrupt: bool,
+    shown: bool,
+) -> Suggestion:
+    """Deliver one candidate's card. When its topic has a pending scheduled item, the card is
+    that item: it takes the item's suggestion ID and scheduled time, and the item is ``sent`` in
+    this transaction. An interruption is admitted at the moment of delivery (the mode, one per
+    topic in 24 hours unless the state materially changed, the day's budget); one that is not
+    becomes a quiet feed item."""
+    row = notification_schedule.pending_for(session, g.need.topic_key)
+    reasons: list[str] = []
+    if interrupt:
+        admission = policy.admit(
+            topic_key=g.need.topic_key,
+            state_hash=g.need.state_hash,
+            at=d.now,
+            mode=d.mode,
+            timezone=timezone,
+            history=_interruptions(session, d.now),
+        )
+        interrupt = admission.interrupt
+        reasons.extend(admission.reasons)
+    if row is not None:
+        reasons.append("SCHEDULED")
+    s = _deliver(
+        session,
+        g.need,
+        user_id=user_id,
+        d=d,
+        value=g.value,
+        gen=g,
+        suggestion_id=row.suggestion_id if row is not None else None,
+        scheduled_for=row.scheduled_for if row is not None else None,
+        interrupt=interrupt,
+        shown=shown,
+        reasons=reasons,
+    )
+    if row is not None:
+        notification_schedule.mark_sent(session, row, d.now)
+    return s
+
+
+def _sync_schedule(
+    session: Session,
+    g: _Gateable,
+    decision: TimingRecord,
+    *,
+    need_id: UUID,
+    user_id: UUID,
+    background: bool = False,
+) -> None:
+    """Keep the topic's durable schedule in step with its newest timing decision: a
+    ``schedule_at`` makes, keeps or moves its pending item; a decision that stops the item
+    cancels it with the decision's reason. A card shown now consumed the item already
+    (:func:`_deliver_one`); losing to another card this session (``LOWER_RANK``) or to the
+    session budget leaves it pending, to be gated again when it comes due. In the background
+    pass (``background``) there is no session, so a budget failure is the day's insight cap:
+    the item is cancelled, never left pending to be retried every minute."""
+    now, topic = decision.decided_at, g.need.topic_key
+    if decision.kind is TimingKind.SCHEDULE_AT and decision.scheduled_for is not None:
+        critical = isinstance(g, _Gen) and g.band is DeliveryLevel.CRITICAL
+        notification_schedule.schedule(
+            session,
+            notification_schedule.Planned(
+                decision_id=decision.decision_id,
+                need_id=need_id,
+                topic_key=topic,
+                need_type=g.need.rule,
+                state_hash=g.need.state_hash,
+                scheduled_for=decision.scheduled_for,
+                latest_useful_at=decision.latest_useful_at,
+                interrupt=True,
+                critical=critical,
+            ),
+            user_id=user_id,
+            now=now,
+        )
+        return
+    if decision.kind in SHOWN_NOW:
+        return
+    if decision.kind is TimingKind.BUNDLE_INTO:
+        notification_schedule.cancel_topic(session, topic, "BUNDLED", now)
+        return
+    reason = decision.suppress_reason or "SUPPRESSED"
+    if reason in notification_schedule.KEEPS_PENDING or (
+        reason == "GATE_BUDGET" and not background
+    ):
+        return
+    gate: DeliveryGate | None = None
+    if reason.startswith("GATE_"):
+        try:
+            gate = DeliveryGate(reason.removeprefix("GATE_"))
+        except ValueError:
+            gate = None
+    notification_schedule.cancel_topic(session, topic, reason, now, gate=gate)
+
+
+def _due_rows(session: Session, rows: Sequence[ScheduledNotification]) -> dict[str, _Due]:
+    """The due scheduled items as the gates read them: the decision that scheduled each, its
+    candidate and need, and what the need cited then."""
+    if not rows:
+        return {}
+    by_decision = {r.timing_decision_id: r for r in rows}
+    found = session.execute(
+        text(
+            "SELECT t.id, c.id, n.id, n.need_type, n.due_at, c.score, n.evidence"
+            " FROM timing_decisions t JOIN suggestion_candidates c ON c.id = t.candidate_id"
+            " JOIN need_predictions n ON n.id = c.need_id WHERE t.id = ANY(:ids)"
+        ),
+        {"ids": list(by_decision)},
+    ).all()
+    out: dict[str, _Due] = {}
+    for did, cid, nid, need_type, due_at, value, evidence in found:
+        row = by_decision[did]
+        cited = tuple(
+            (str(e["kind"]), UUID(str(e["ref"])))
+            for e in evidence or []
+            if e.get("kind") in CITABLE
+        )
+        out[row.topic_key] = _Due(
+            did, cid, nid, row.topic_key, row.state_hash, need_type, due_at, float(value), cited
+        )
+    return out
+
+
+def _insight_room(session: Session, d: Delivery) -> bool:
+    """Room for one more feed item in the rolling 24 hours (counted as the pass delivers)."""
+    session.flush()
+    today = session.scalar(
+        select(func.count())
+        .select_from(Suggestion)
+        .where(Suggestion.delivered_at > d.now - timedelta(days=1))
+    )
+    return policy.insight_allowed(d.mode, int(today or 0))
+
+
+def deliver(
+    session: Session,
+    *,
+    user_id: UUID,
+    now: datetime,
+    detection: Detection = V0,
+    timing: TimingVersion = "v0",
+    generator: GeneratorVersion = "v0",
+) -> str:
+    """The background delivery pass (REQ-4.16-04, PERF-05): no session is open, so what is
+    delivered waits in the insight feed, an interruption or a quiet item.
+
+    Every need is generated, ranked and gated as in the app's pass, with the scheduled items
+    that have come due **revalidated against the state they were scheduled in**
+    (``REVALIDATE_AT_DELIVERY``) and every other gate run again (the budget's session limit
+    aside: no session). Then the Timing Engine decides again at this moment: an item still due
+    now is delivered (``deliver_now`` interrupts, ``in_app_only`` is a feed item); one whose
+    moment moved (quiet hours, a busy event) is rescheduled; the rest are suppressed with their
+    reason and their scheduled items cancelled. Run by the user's ``notification_delivery``
+    job, which the schedule pulls forward to each pending item's time, and after a detection
+    pass that changed a need. Only with timing and generator v1. Under the user's tenant."""
+    if timing != "v1" or generator != "v1":
+        return "pipeline_v0"
+    user = session.get(User, user_id)
+    if user is None or user.status != "active":
+        return "no_user"
+    _lock_pass(session, user_id)
+    rows = notification_schedule.due(session, now)
+    mode, timezone = _settings(session, user_id)
+    d = Delivery(now=now, mode=mode, auth_session_id=NO_SESSION)
+    config = generator_config()
+    tconfig = timing_config()
+    started = time.perf_counter()
+    steps = Steps()
+    with steps.step("detect"):
+        v1 = (
+            _V1Pass(session, detection, user_id=user_id, timezone=timezone, d=d)
+            if detection.v1
+            else None
+        )
+        packs = _packs(session, v1=v1, d=d, timezone=timezone, config=config)
+    due = _due_rows(session, rows)
+    if not packs and not rows:
+        notification_schedule.follow_up(session, user_id=user_id, now=now)
+        return "nothing_due"
+    opt_in = timing_store.context(session, user_id, now).critical_opt_in
+    with steps.step("gate"):
+        gens, empty = _generated(
+            session, packs, d=d, config=config, bands=Bands.of(tconfig), opt_in=opt_in, due=due
+        )
+    with steps.step("time"):
+        timed = _time(
+            session, gens, user_id=user_id, now=now, requested=False, evaluated=None, choose=False
+        )
+    shown: dict[str, UUID] = {}
+    delivered: list[Suggestion] = []
+    with steps.step("deliver"):
+        for i, g in enumerate(gens):
+            decision = timed.decisions[i]
+            if g.status != "eligible" or decision.kind not in SHOWN_NOW:
+                continue
+            if not _insight_room(session, d):
+                item = _timing_item(g, timed.candidate_ids[i], requested=False, evaluated=None)
+                ctx = timing_store.context(session, user_id, now)
+                timed.decisions[i] = suppressed(item, ctx, tconfig, policy.INSIGHT_BUDGET)
+                continue
+            s = _deliver_one(
+                session,
+                g,
+                user_id=user_id,
+                d=d,
+                timezone=timezone,
+                interrupt=decision.kind is TimingKind.DELIVER_NOW,
+                shown=False,
+            )
+            shown[g.need.topic_key] = s.id
+            delivered.append(s)
+    version, run_config = suggestion_config(v1.config_version if v1 else None)
+    run = record_run(
+        session,
+        RunSpec(
+            run_id=uuid7(now),
+            user_id=user_id,
+            workflow="suggestion",
+            trigger="system",
+            config_version=version,
+            config={**run_config, "generator": config.version},
+            limits=LIMITS,
+        ),
+        status="succeeded",
+        termination_reason="delivered" if delivered else "nothing_shown",
+        steps=steps.items,
+        usage=None,
+        latency_ms=round((time.perf_counter() - started) * 1000, 3),
+        trace={
+            "generator": "v1",
+            "background": True,
+            "due": len(rows),
+            "needs": dict(sorted(Counter(p.need.rule for p in packs).items())),
+            "gate_failures": dict(
+                sorted(
+                    Counter(g.gate or "low_score" for g in gens if g.status != "eligible").items()
+                )
+            ),
+            "delivered": len(delivered),
+            "timing": _kinds(timed),
+        },
+        started_at=now,
+        now=now,
+    )
+    for s in delivered:
+        s.run_id = run.id
+    _record_v1(
+        session,
+        gens,
+        empty,
+        run_id=run.id,
+        user_id=user_id,
+        chosen=None,
+        delivered=None,
+        now=now,
+        need_ids=v1.record(session, run.id) if v1 else None,
+        timed=timed,
+        config=config,
+        shown=shown,
+    )
+    _record_cancelled(session, _cancelled(due, gens), run_id=run.id, user_id=user_id, now=now)
+    for row in rows:  # a due item with no decision left to revalidate
+        if row.topic_key not in due:
+            notification_schedule.cancel(
+                session,
+                row,
+                notification_schedule.NEED_GONE,
+                now,
+                gate=DeliveryGate.REVALIDATE_AT_DELIVERY,
+            )
+    notification_schedule.follow_up(session, user_id=user_id, now=now)
+    interrupts = sum(1 for s in delivered if _is_interrupt(session, s.id))
+    return f"delivered_{len(delivered)}.interrupts_{interrupts}"
+
+
+def _is_interrupt(session: Session, suggestion_id: UUID) -> bool:
+    return bool(
+        session.scalar(
+            select(Notification.interrupt).where(Notification.suggestion_id == suggestion_id)
+        )
+    )
 
 
 # --- Why and Why-not (REQ-4.10-04, -05) --------------------------------------------------------

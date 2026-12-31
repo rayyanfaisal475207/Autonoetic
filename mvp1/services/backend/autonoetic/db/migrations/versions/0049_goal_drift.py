@@ -10,8 +10,8 @@ user's own decision, so like a status change it may only be recorded with actor 
 event list and the actor rule are extended from what is in force, so the order of this and any
 other migration that extends them does not matter.
 
-The revision number is provisional: M3-04 (0048) and M3-13 (0050) run at the same time, and this
-file is renumbered onto whichever lands first. Forward-only: to undo, restore the pre-migration
+Landed with M3-09 on 2026-12-31 after 0047; M3-13 (0050) and M3-04 (0051) follow it.
+Forward-only: to undo, restore the pre-migration
 backup.
 """
 

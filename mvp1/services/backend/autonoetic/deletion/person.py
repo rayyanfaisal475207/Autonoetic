@@ -315,10 +315,12 @@ def delete_person(
     )
     session.add(request)
     session.flush()
+    # A deleted person's addresses and GitHub logins are not learned again (REQ-4.8-12).
     emails = set(
         session.scalars(
             select(EntityAlias.value_hash).where(
-                EntityAlias.entity_id.in_(ids), EntityAlias.alias_type == "email"
+                EntityAlias.entity_id.in_(ids),
+                EntityAlias.alias_type.in_(("email", "github_login")),
             )
         )
     )

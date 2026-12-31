@@ -27,6 +27,7 @@ from autonoetic.api import (
     routes_evidence,
     routes_explain,
     routes_feedback,
+    routes_github,
     routes_gmail,
     routes_goals,
     routes_google_auth,
@@ -60,6 +61,7 @@ from autonoetic.observability import configure_logging
 
 if TYPE_CHECKING:
     from autonoetic.auth.google import GoogleSignIn
+    from autonoetic.github.service import GitHubRuntime
     from autonoetic.llm_gateway import LlmGateway
     from autonoetic.plans.decompose import MilestoneModel
     from autonoetic.projection.graph.repository import GraphRepository
@@ -78,6 +80,7 @@ def create_app(
     clock: Clock | None = None,
     object_store: ObjectStore | None = None,
     calendar: CalendarRuntime | None = None,
+    github: "GitHubRuntime | None" = None,
     answers: AnswerDeps | None = None,
     eval_engine: Engine | None = None,
     rate_limits: RateLimitStore | None = None,
@@ -124,6 +127,16 @@ def create_app(
         return calendar_runtime_from(resolved)
 
     application.state.calendar = lazy_calendar
+
+    @cache
+    def lazy_github() -> "GitHubRuntime | None":
+        if github is not None:
+            return github
+        from autonoetic.connectors.config import github_runtime_from
+
+        return github_runtime_from(resolved)
+
+    application.state.github = lazy_github  # the GitHub App (M3-04), None if not configured
 
     @cache
     def lazy_answers() -> AnswerDeps:
@@ -244,6 +257,7 @@ def create_app(
     application.include_router(routes_gmail.router)
     application.include_router(routes_tasks.router)  # Google Tasks and tasks (M3-02)
     application.include_router(routes_contacts.router)  # Google Contacts (M3-03)
+    application.include_router(routes_github.router)  # the GitHub App, read only (M3-04)
     application.include_router(routes_connections.router)
     application.include_router(routes_memory.router)
     application.include_router(routes_identity.router)  # people and review (MVP2 1)
@@ -261,7 +275,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)
-    application.include_router(webhooks.router)  # Google calls these; no session (MVP2 11)
+    application.include_router(webhooks.router)  # Google and GitHub call these; no session
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing
     install_csrf_protection(application)

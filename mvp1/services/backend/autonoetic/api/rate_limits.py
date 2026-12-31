@@ -91,6 +91,7 @@ ROUTE_CLASSES: dict[tuple[str, str], str] = {
     # Counted per channel (Calendar, Drive) or per client IP (Pub/Sub); never per user.
     ("POST", "/api/v1/webhooks/google"): WEBHOOK,
     ("POST", "/api/v1/webhooks/pubsub"): WEBHOOK,
+    ("POST", "/api/v1/webhooks/github"): WEBHOOK,
 }
 
 

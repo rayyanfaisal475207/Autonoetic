@@ -23,7 +23,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.7.0:plan-session-decided-payload",
+  "$id": "urn:autonoetic:contracts:1.9.0:plan-session-decided-payload",
   "additionalProperties": false,
   "description": "``plan.session_decided``: the user accepted, edited or rejected one session\n(REQ-4.13-11). Nothing reaches a calendar from this event.",
   "properties": {

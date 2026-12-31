@@ -9,7 +9,10 @@ whether it is the user themself. Mentions come from:
 * extraction: a person the model named in a document, anchored to its evidence span;
 * Google Contacts (MVP3 M3-03): a contact's names and addresses (``contact_mentions``), the
   user's own statement of who is who, which ``identity.contacts`` links authoritatively;
-* later, extension observations and GitHub/Jira logins (``SourceType`` has them).
+* GitHub (MVP3 M3-04): the login of an issue's, pull request's or release's author and its
+  assignees, and a commit's git author (name, address and, when GitHub linked the commit to an
+  account, the login). A login is alias evidence of its own (REQ-4.8-01, -02);
+* later, extension observations and Jira accounts (``SourceType`` has them).
 
 Only raw values are carried; identity resolution (``resolver``) decides what they mean.
 """
@@ -78,6 +81,7 @@ class Mention:
     role: str | None = None
     is_self: bool = False
     entity_type: str = "person"
+    login: str | None = None  # a GitHub login, lower-cased (GitHub logins ignore case)
 
     @property
     def name_key(self) -> str:
@@ -89,7 +93,7 @@ class Mention:
 
     @property
     def has_identifier(self) -> bool:
-        return bool(self.email or self.name_key or self.is_self)
+        return bool(self.email or self.name_key or self.login or self.is_self)
 
 
 def make_mention(
@@ -104,6 +108,7 @@ def make_mention(
     role: str | None = None,
     is_self: bool = False,
     entity_type: str = "person",
+    login: str | None = None,
 ) -> Mention:
     """A mention with its values normalized; "I"/"me" written by the user is the user."""
     clean = " ".join(name.split())[:300] if name else None
@@ -120,6 +125,7 @@ def make_mention(
         role=role,
         is_self=is_self,
         entity_type=entity_type,
+        login=login.strip().lower() or None if login else None,
     )
 
 
@@ -150,10 +156,15 @@ def observation_mentions(session: Session, item_id: UUID) -> list[Mention]:
             source_item_id=item_id,
             role=observation.role,
             is_self=observation.is_self,
+            login=observation.github_login,
         )
         if not mention.has_identifier:
             continue
-        key = mention.email or (f"name:{mention.name_key}" if mention.name_key else "self")
+        key = (
+            mention.email
+            or (f"login:{mention.login}" if mention.login else None)
+            or (f"name:{mention.name_key}" if mention.name_key else "self")
+        )
         found.setdefault(key, mention)
     return list(found.values())
 
