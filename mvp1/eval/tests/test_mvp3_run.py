@@ -195,7 +195,8 @@ def test_a_broken_check_fails_the_run(
 def test_a_module_on_main_that_is_not_wired_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(stages, "_present", lambda module: True)
     found = stages.availability()
-    assert found["notifications"]["status"] == "unwired"  # M3-13: not wired yet
+    assert found["behaviour"]["status"] == "unwired"  # M3-07: not wired into the eval yet
+    assert found["notifications"]["status"] == "measured"
     assert found["drift"]["status"] == "measured"
     assert found["suggestion"]["status"] == "measured"
     assert found["timing"]["status"] == "measured"
@@ -211,8 +212,8 @@ def test_an_unwired_module_warns_without_failing_the_run(
     monkeypatch.setattr(stages, "_present", lambda module: True)
     entry = run.evaluate(dev01_mvp3, [conditions.Mvp3Condition.D])
     assert entry["checks_failed"] == []
-    assert any(w.startswith("stage notifications:") for w in entry["warnings"])
-    assert entry["product"]["measures"]["E20"]["status"] == "partial"
+    assert any(w.startswith("stage behaviour:") for w in entry["warnings"])
+    assert entry["product"]["measures"]["E14"]["status"] == "partial"
 
 
 def test_the_world_loader_refuses_locked_test_and_missing_parts(
