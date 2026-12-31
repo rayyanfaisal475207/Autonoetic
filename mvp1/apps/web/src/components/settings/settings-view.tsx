@@ -1,9 +1,23 @@
-import { Brain, FileText, Gauge, KeyRound, Laptop, Palette, ShieldCheck, Trash2, UserRound, Users, type LucideIcon } from "lucide-react";
+import {
+  Brain,
+  FileText,
+  Gauge,
+  KeyRound,
+  Laptop,
+  Mail,
+  Palette,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AppearancePanel } from "@/components/settings/appearance-panel";
 import { ConsentsPanel } from "@/components/settings/consents-panel";
+import { DigestPanel } from "@/components/settings/digest-panel";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { SessionsPanel } from "@/components/settings/sessions-panel";
 import { SignInMethodsPanel } from "@/components/settings/sign-in-methods-panel";
@@ -14,6 +28,7 @@ import { cn } from "@/lib/utils";
 
 const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "profile", label: "Profile", icon: UserRound },
+  { id: "digest", label: "Email digest", icon: Mail },
   { id: "sign-in-methods", label: "Sign-in methods", icon: KeyRound },
   { id: "sessions", label: "Sessions", icon: Laptop },
   { id: "consents", label: "Consents", icon: ShieldCheck },
@@ -77,6 +92,13 @@ export function SettingsView() {
         <div className="flex min-w-0 flex-col gap-6">
           <Section id="profile" title="Profile" description="How Autonoetic addresses you and when it may interrupt you.">
             <ProfileForm />
+          </Section>
+          <Section
+            id="digest"
+            title="Email digest"
+            description="An optional daily email of your new insights, sent only to you."
+          >
+            <DigestPanel />
           </Section>
           <Section
             id="sign-in-methods"

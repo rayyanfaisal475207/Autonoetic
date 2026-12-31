@@ -43,6 +43,7 @@ export type ConflictList = components["schemas"]["ConflictListOut"];
 export type FeedbackIn = components["schemas"]["FeedbackIn"];
 export type FeedbackOut = components["schemas"]["FeedbackOut"];
 export type Trust = components["schemas"]["TrustOut"];
+export type Digest = components["schemas"]["DigestOut"];
 export type Suggestion = components["schemas"]["SuggestionOut"];
 export type CurrentSuggestion = components["schemas"]["CurrentSuggestionOut"];
 export type Insight = components["schemas"]["NotificationOut"];
@@ -83,6 +84,7 @@ export const queryKeys = {
   consents: ["consents"] as const,
   signInMethods: ["sign-in-methods"] as const,
   trust: ["feedback-trust"] as const,
+  digest: ["digest"] as const,
   documents: ["documents"] as const,
   document: (id: string) => ["documents", id] as const,
   deletions: ["deletions"] as const,

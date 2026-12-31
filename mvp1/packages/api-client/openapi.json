@@ -4558,6 +4558,61 @@
         "title": "DeliveryGate",
         "type": "string"
       },
+      "DigestOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "address_verified": {
+            "title": "Address Verified",
+            "type": "boolean"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "last_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sent At"
+          }
+        },
+        "required": [
+          "enabled",
+          "available",
+          "address",
+          "address_verified",
+          "last_sent_at"
+        ],
+        "title": "DigestOut",
+        "type": "object"
+      },
+      "DigestUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "DigestUpdate",
+        "type": "object"
+      },
       "DisconnectChoiceIn": {
         "enum": [
           "stop_collection",
@@ -17992,6 +18047,60 @@
           }
         },
         "summary": "Get Deletion"
+      }
+    },
+    "/api/v1/digest": {
+      "get": {
+        "operationId": "get_digest_api_v1_digest_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Digest"
+      },
+      "put": {
+        "operationId": "put_digest_api_v1_digest_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DigestUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DigestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Digest"
       }
     },
     "/api/v1/documents": {

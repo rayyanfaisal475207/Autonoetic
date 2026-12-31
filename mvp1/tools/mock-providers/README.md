@@ -153,6 +153,10 @@ Two hosts, as at GitHub: the API under `/github/api` (`https://api.github.com`) 
 
 There are also admin endpoints for sync-token invalidation, access-token expiry, refresh-token revocation, calendar deletion, and the request log.
 
+## SMTP relay
+
+`autonoetic_mock_providers.smtp.MockSmtpRelay` stands in for the operator's SMTP relay (SRS 3.3) in tests of the email digest (MVP3 M3-14; TC-4.16-05). It listens on a free `127.0.0.1` port for the length of a `with` block, speaks the subset `smtplib` uses (EHLO, AUTH PLAIN and LOGIN, MAIL, RCPT, DATA, RSET, NOOP, QUIT, no TLS) and keeps every message in `captured` (envelope sender, envelope recipients, the parsed message and the login used). Nothing is relayed onwards. `fail_next()` answers the next `MAIL FROM` with `451`. It is a library, not part of the HTTP mock.
+
 ## Commands
 
 Run the mock on port 8099 with the smoke world:
