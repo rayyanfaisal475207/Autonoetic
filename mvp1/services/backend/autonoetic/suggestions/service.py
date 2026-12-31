@@ -392,10 +392,24 @@ def _find(session: Session, s: Suggestion, now: datetime, timezone: str) -> Need
     return None
 
 
+def _made_by_v1(session: Session, s: Suggestion) -> bool:
+    """Whether Need Detector v1 found the card's need (its candidate's ``need_predictions``)."""
+    if s.candidate_id is None:
+        return False
+    detector = session.scalar(
+        select(NeedPrediction.detector)
+        .join(SuggestionCandidate, SuggestionCandidate.need_id == NeedPrediction.id)
+        .where(SuggestionCandidate.id == s.candidate_id)
+    )
+    return detector == "v1"
+
+
 def _find_v1(session: Session, s: Suggestion, now: datetime, timezone: str) -> Packed | None:
-    """A generator v1 card's need, derived again: MVP 1's rule for the types it had a card
-    for, otherwise Need Detector v1's rule for the type (its PostgreSQL reads)."""
-    if s.rule in RULES:
+    """A generator v1 card's need, derived again by the detector that found it: MVP 1's rule
+    for the types it had a card for, unless Need Detector v1 found it, otherwise Need Detector
+    v1's rule for the type (its PostgreSQL reads). v1's rules differ from v0's (a meeting is
+    linked by its participants too), so v0 would close a need v1 still finds."""
+    if s.rule in RULES and not _made_by_v1(session, s):
         need = _find(session, s, now, timezone)
         return pack(session, need, now) if need is not None else None
     from autonoetic_contracts.proactive import NeedType

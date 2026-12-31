@@ -724,6 +724,25 @@ def test_suggest_now_on_v1_shows_the_card_and_records_every_need(
         assert needs(plain, tenant) == []
 
 
+def test_a_v1_meeting_card_still_holds_when_it_is_listed(
+    plain: GraphPipeline,
+    tenant: Tenant,  # noqa: F811
+) -> None:
+    """A meeting v1 found from its participants alone, with no document to link it (which v0's
+    rule needs), is re-derived by v1 when it is revalidated, so listing it keeps it shown
+    (MVP3 M3-26: v0's rule withdrew it as resolved)."""
+    add_meeting(plain, tenant, title="Weekly catch-up")
+    v1 = {"need_detector": "v1", "suggestion_generator": "v1"}
+    with sign_in(plain, tenant, **v1) as client:
+        card = suggest_now(client)["suggestion"]
+        assert card is not None and card["rule"] == "meeting_prep_due"
+        listed = client.get("/api/v1/suggestions")
+        assert listed.status_code == 200, listed.text
+        [again] = [s for s in listed.json() if s["id"] == card["id"]]
+        assert (again["status"], again["status_reason"]) == ("shown", None)
+        assert current(client)["suggestion"]["id"] == card["id"]
+
+
 def test_a_source_kept_out_of_suggestions_gives_no_need(
     plain: GraphPipeline,
     tenant: Tenant,  # noqa: F811

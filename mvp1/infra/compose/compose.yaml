@@ -88,6 +88,22 @@ x-graph-env: &graph-env
   # needs, from ticks, changes and "Suggest now"). It is here because it reads the graph and
   # the same services need it. See docs/operations/need-detector.md.
   AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-v0}
+  # The rest of the proactive pipeline (MVP3 M3-12, M3-11), read by the same services: with
+  # both on v1, the hourly delivery job and snooze re-entry deliver to the feed. See
+  # docs/runbooks/scheduler.md.
+  AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-v0}
+  AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-v0}
+
+# The operator's SMTP relay for the optional email digest (MVP3 M3-14, SRS 3.3). With the host
+# or the sender unset, no email is ever sent and the digest switch shows as unavailable. The API
+# reads it for the switch; the workers send. See docs/runbooks/email-digest.md.
+x-smtp-env: &smtp-env
+  AUTONOETIC_SMTP_HOST: ${AUTONOETIC_SMTP_HOST:-}
+  AUTONOETIC_SMTP_PORT: ${AUTONOETIC_SMTP_PORT:-587}
+  AUTONOETIC_SMTP_SECURITY: ${AUTONOETIC_SMTP_SECURITY:-starttls}
+  AUTONOETIC_SMTP_USERNAME: ${AUTONOETIC_SMTP_USERNAME:-}
+  AUTONOETIC_SMTP_PASSWORD: ${AUTONOETIC_SMTP_PASSWORD:-}
+  AUTONOETIC_SMTP_FROM: ${AUTONOETIC_SMTP_FROM:-}
 
 services:
   postgres:
@@ -140,7 +156,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
       AUTONOETIC_CHROMA_URL: http://chroma:8000  # answers' semantic retrieval (memory profile)
-      <<: [*google-env, *model-env, *graph-env]
+      <<: [*google-env, *model-env, *graph-env, *smtp-env]
     extra_hosts: ["host.docker.internal:host-gateway"]  # reach a mock provider on the host
     volumes: ["objects:/data/objects"]  # uploaded documents (ADR 003: filesystem object store)
     ports: ["127.0.0.1:${API_HOST_PORT:-8000}:8000"]
@@ -233,7 +249,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_CHROMA_URL: http://chroma:8000
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
-      <<: [*google-env, *model-env, *graph-env]
+      <<: [*google-env, *model-env, *graph-env, *smtp-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
     # Mode stated: on a container restart (docker restart, Docker Desktop restart) Docker
@@ -288,7 +304,7 @@ services:
       AUTONOETIC_REDIS_URL: redis://redis:6379/0
       AUTONOETIC_CHROMA_URL: http://chroma:8000
       AUTONOETIC_OBJECT_STORE_ROOT: /data/objects
-      <<: [*google-env, *model-env, *graph-env]
+      <<: [*google-env, *model-env, *graph-env, *smtp-env]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["objects:/data/objects"]
     tmpfs: ["/tmp/prometheus:mode=1777"]  # mode stated: see the worker
@@ -334,6 +350,11 @@ services:
       AUTONOETIC_GRAPH_ENABLED: ${AUTONOETIC_GRAPH_ENABLED:-false}
       # Scheduled jobs (MVP3 M3-01); the schedules are config/scheduling/schedules-v1.yaml.
       AUTONOETIC_SCHEDULED_JOBS_ENABLED: ${AUTONOETIC_SCHEDULED_JOBS_ENABLED:-true}
+      # With Redis down the scheduler runs notification_delivery itself, with these versions
+      # (workers/runtime.py notification_registry): the same as the workers'.
+      AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-v0}
+      AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-v0}
+      AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-v0}
     # Healthy while this container's scheduler beat within heartbeat_stale_s (180 s).
     healthcheck:
       test: ["CMD", "/app/.venv/bin/python", "-m", "autonoetic.scheduling.status"]

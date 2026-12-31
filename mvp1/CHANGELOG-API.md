@@ -2,6 +2,10 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-26 Feed items for every need type (REQ-4.15-01; fix)
+
+`NotificationOut.need_type` (`GET /notifications`, `POST /notifications/{notification_id}/read`) now lists all nine need types of Need Detector v1, as `SuggestionOut.rule` already did: `deadline_changed`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict` and `catchup_due` join `meeting_prep_due`, `deadline_at_risk` and `commitment_due` (with `identity_review`, `goal_checkin` and `daily_briefing` as before). Before, with `AUTONOETIC_NEED_DETECTOR=v1`, one such suggestion in the feed made the whole feed answer 500. Only the enum is wider; no field changes.
+
 ## 2026-12-31 — MVP 3 M3-14 Email digest (REQ-4.16-09; SAFE-06)
 
 An optional email digest, off until the user turns it on. Once a day (the `email_digest` job, 18:00 in the user's zone, proposed) the unread suggestion items and goal check-ins written since it was turned on, and not yet emailed, go out as one plain-text email through the operator's SMTP relay (`AUTONOETIC_SMTP_HOST`, `_PORT`, `_SECURITY`, `_USERNAME`, `_PASSWORD`, `_FROM`). Related items (the same subject, or the same goal) are grouped; titles only, never bodies or source text. An item resting on a source no longer eligible for proactive use is left out. The only recipient is the account's own address, once a linked Google identity has verified it; the sender is the operator's address, never the user's. Each item sent gets an `email` `sent` receipt.
