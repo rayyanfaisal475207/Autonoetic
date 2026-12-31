@@ -68,7 +68,7 @@ function pair(overrides: Partial<ReviewItem> = {}): ReviewItem {
     answer: null,
     score: 0.8176,
     band: "ask_user",
-    policy_version: "identity-policy-v1",
+    policy_version: "identity-policy-v1.1",
     source_type: "gmail",
     context_overlap: true,
     email_domain_match: false,

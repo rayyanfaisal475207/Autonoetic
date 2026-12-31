@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_eval.harness.database import fresh_database, wait_for_chroma
-from autonoetic_eval.harness.runs import git_sha
+from autonoetic_eval.harness.runs import git_sha, identity_policy_version
 from autonoetic_eval.mvp2.identity_replay import IdentityReplay, identity_stack
 from autonoetic_eval.mvp2.world import MVP2_DATASET_VERSION, Mvp2World
 from autonoetic_eval.scorers import identity
@@ -166,7 +166,8 @@ def render(results: dict[str, Any]) -> str:
         "# E04 entity resolution on the identity tables (model-free)",
         "",
         f"Dataset `{results['dataset_version']}`, code `{results['git_sha']}`, identity policy "
-        "`identity-policy-v1`. Each world replayed through the product (documents, calendar, "
+        f"`{results.get('identity_policy_version', 'unknown')}`. Each world replayed through the "
+        "product (documents, calendar, "
         "Gmail and Drive on the mock provider; connector headers plus scripted extraction; no "
         "model), then DS5a `identity_gold` scored on the identity tables. Targets "
         "(mvp2/README.md §8 MVP2 1, §12; provisional): false-merge rate ≤ 2%, pairwise F1 ≥ 0.85.",
@@ -282,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         "metric": identity.METRIC,
         "dataset_version": MVP2_DATASET_VERSION,
         "git_sha": git_sha(REPO),
+        "identity_policy_version": identity_policy_version(REPO),
         "targets": {"false_merge_rate_max": FALSE_MERGE_MAX, "pairwise_f1_min": F1_MIN},
         "worlds": worlds,
     }

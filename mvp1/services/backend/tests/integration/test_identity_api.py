@@ -122,7 +122,7 @@ def test_people_review_merge_unmerge_and_delete(
     assert len(saras) == 2 and len(bilals) == 2
     queue = client.get("/api/v1/identity-review").json()
     assert len(queue) == 2
-    assert {q["policy_version"] for q in queue} == {"identity-policy-v1"}
+    assert {q["policy_version"] for q in queue} == {"identity-policy-v1.1"}
     assert all(q["status"] == "needs_review" and q["context_overlap"] for q in queue)
     feed = client.get("/api/v1/notifications").json()["items"]
     assert sorted(n["kind"] for n in feed if n["kind"] == "identity_review") == [
