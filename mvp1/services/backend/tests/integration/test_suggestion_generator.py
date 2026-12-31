@@ -29,6 +29,7 @@ from autonoetic.deletion.service import request_document_deletion
 from autonoetic.suggestions.gates import WEIGHTS
 from autonoetic.suggestions.service import reenter
 from tests.integration.helpers import Tenant, owner_rows
+from tests.integration.test_briefs import add_meeting
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
     pipe,
@@ -153,6 +154,35 @@ def test_a_v1_card_is_the_top_candidate_with_its_components_why_and_why_not(
     assert why_not["title"] == card["title"]  # the same package, another template
     assert {f["factor"] for f in why_not["losing_factors"]} == {"usefulness", "actionability"}
     assert why_not["score"] < card["score"]
+
+
+def test_a_card_from_a_need_cites_the_needs_evidence_in_its_citations_and_why(
+    pipe: Pipeline, tenant: Tenant
+) -> None:
+    """A meeting Need Detector v1 found from its participants alone (no document links it, so
+    it has no MVP 1 card): the card cites the meeting, and its Why shows it (MVP 3 M3-26)."""
+    event = add_meeting(pipe, tenant, title="Weekly catch-up")
+    v1 = {"need_detector": "v1", "suggestion_generator": "v1"}
+    with sign_in(pipe, tenant, **v1) as client:
+        card = suggest_now(client)["suggestion"]
+    assert card is not None and card["rule"] == "meeting_prep_due"
+    assert [(c["evidence_kind"], c["evidence_ref"]) for c in card["citations"]] == [
+        ("calendar_event", str(event))
+    ]
+    assert card["citations"][0]["label"] == "Weekly catch-up"
+    shown = {
+        (e["evidence_kind"], e["evidence_ref"])
+        for c in card["why"]["components"] for e in c["evidence"]
+    }  # fmt: skip
+    assert shown == {("calendar_event", str(event))}
+    # The candidate lists the meeting's source item, as cards with MVP 1 evidence do.
+    [(items,)] = owner_rows(
+        pipe.db,
+        "SELECT c.source_item_ids FROM suggestion_candidates c"
+        " JOIN suggestions s ON s.candidate_id = c.id WHERE s.id = :s",
+        s=card["id"],
+    )
+    assert len(items) == 1
 
 
 def test_every_shown_suggestion_has_a_why_also_on_v0(

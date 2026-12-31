@@ -7,6 +7,7 @@ state, read from the user's records under their tenant. Reads only.
 * A need Need Detector v1 found without a card (``deadline_changed``, ``contradiction_detected``
   and M3-09's goal types) gets its slots here, from the fact versions, events, commitments,
   goals and milestones it is about, and a need record the gates can read (:func:`need_of`).
+  Its citations are the need's own current, eligible evidence (an event, a passage, a fact).
 * Every slot is marked **uncertain** when an item it rests on is: an unconfirmed fact below the
   labels' confidence, a stale value, or a passage from an older document version
   (``answers.labels``). A template that states such a slot is phrased as a question.
@@ -27,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from autonoetic.answers.labels import labels
 from autonoetic.suggestions.detector import EvidenceRef, Need, until_text, when_text
+from autonoetic.suggestions.gates import eligible
 from autonoetic.suggestions.generator import EvidencePackage, GeneratorConfig, Slot
 from autonoetic.suggestions.ranker import NeedScore
 
@@ -214,6 +216,66 @@ def _fact_slots(
     return slots, due, evidence
 
 
+MAX_EVIDENCE = 5
+
+
+def _signal_evidence(session: Session, ev: "Evaluated", now: datetime) -> list[EvidenceRef]:
+    """The need's own evidence as the card's citations: its citable signals (an event, a
+    passage, a fact version), current ones only, each usable for proactive suggestions now
+    (``retrieval_eligible``, which refuses a superseded version). The goals and milestones it is
+    about are the app's own records and are not cited."""
+    signals = [
+        s for s in ev.finding.signals
+        if s.kind in CITABLE and not s.history and s.source_item_id is not None
+    ]  # fmt: skip
+    seen: set[tuple[str, UUID]] = set()
+    picked = []
+    for s in signals:
+        key = (s.kind, s.ref)
+        if key in seen or not eligible(session, [key], now):
+            continue
+        seen.add(key)
+        picked.append(s)
+        if len(picked) == MAX_EVIDENCE:
+            break
+    names = _evidence_labels(session, picked)
+    return [
+        EvidenceRef(s.kind, s.ref, s.source_item_id, names.get(s.ref, "Source")[:300])  # type: ignore[arg-type]
+        for s in picked
+    ]
+
+
+def _evidence_labels(session: Session, signals: Sequence[Any]) -> dict[UUID, str]:
+    """What each cited item is called: an event's title, a passage's document, a fact."""
+    by_kind: dict[str, list[UUID]] = {}
+    for s in signals:
+        by_kind.setdefault(s.kind, []).append(s.ref)
+    out: dict[UUID, str] = {}
+    if by_kind.get("calendar_event"):
+        rows = session.execute(
+            text(
+                "SELECT id, coalesce(nullif(title, ''), 'Calendar event') FROM calendar_events"
+                " WHERE id = ANY(:ids)"
+            ),
+            {"ids": by_kind["calendar_event"]},
+        ).all()
+        out.update({r[0]: str(r[1]) for r in rows})
+    if by_kind.get("chunk"):
+        rows = session.execute(
+            text(
+                "SELECT c.id, coalesce(i.title, 'Source') FROM chunks c"
+                " JOIN document_versions v ON v.id = c.document_version_id"
+                " JOIN source_items i ON i.id = v.source_item_id WHERE c.id = ANY(:ids)"
+            ),
+            {"ids": by_kind["chunk"]},
+        ).all()
+        out.update({r[0]: str(r[1]) for r in rows})
+    if by_kind.get("fact_version"):
+        for ref, row in _fact_rows(session, by_kind["fact_version"]).items():
+            out[ref] = f"{_what(row[0], row[1])}: {row[2]}"
+    return out
+
+
 def _subject_slots(
     session: Session, ev: "Evaluated", now: datetime, timezone: str
 ) -> dict[str, tuple[str, tuple[UUID, ...]]]:
@@ -257,7 +319,7 @@ def need_of(
         slots, due, evidence = _fact_slots(session, ev, now, timezone)
     else:
         slots, due = _subject_slots(session, ev, now, timezone), finding.valid_until
-        evidence = []
+        evidence = _signal_evidence(session, ev, now)
     if not slots:
         return None
     history = frozenset((s.kind, s.ref) for s in finding.signals if s.history and s.kind in CITABLE)
