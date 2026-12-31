@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from autonoetic.llm_gateway import Message
 
-from autonoetic_eval.mvp2.e04 import pair_outcomes, review_reach, targets_met
+from autonoetic_eval.mvp2.e04 import asks, pair_outcomes, review_reach, targets_met
 from autonoetic_eval.mvp2.identity_replay import person_spans, scripted_people
 from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.scorers import identity
@@ -91,4 +91,29 @@ def test_targets_and_review_reach_follow_the_outputs(world: Mvp2World) -> None:
         "merged": 0,
         "asked": len(same),
         "merged_or_asked_rate": 1.0,
+    }
+
+
+def test_asks_are_reported_beside_e04() -> None:
+    """The questions open for the user, the pairs behind them and questions per true pair."""
+    world = {
+        "review_reach": {"same_pairs": 40},
+        "diagnostics": {
+            "tables": {
+                "review_items_by_status": {"unread": 10, "withdrawn": 3},
+                "candidates_by_status": {"needs_review": 25, "separate": 90},
+            }
+        },
+    }
+    assert asks(world) == {
+        "questions": 10,
+        "open_pairs": 25,
+        "same_pairs": 40,
+        "questions_per_same_pair": 0.25,
+    }
+    assert asks({"review_reach": {"same_pairs": 0}, "diagnostics": {"tables": {}}}) == {
+        "questions": 0,
+        "open_pairs": 0,
+        "same_pairs": 0,
+        "questions_per_same_pair": 0.0,
     }

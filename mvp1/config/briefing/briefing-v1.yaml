@@ -1,0 +1,26 @@
+# Daily briefing v1 (MVP3 M3-18; REQ-4.19-01). A demonstration workflow (BR-11).
+#
+# The SRS fixes the default time (08:00, config/scheduling/schedules-v1.yaml's daily_briefing
+# job) and at most three priorities. The other values are PROPOSED here and need the team's
+# approval. Each briefing records the content-addressed version of this file (QUAL-06).
+#
+# Format: YAML written in its JSON-compatible flow style, with full-line comments only, so the
+# backend reads it without a YAML library (autonoetic/briefing/config.py).
+#
+# max_priorities      at most this many priorities (REQ-4.19-01: three).
+# max_items           at most this many items in each other section: PROPOSED, 5.
+# deadline_days       deadlines due within this many local days from today, overdue ones
+#                     included: PROPOSED, 3.
+# commitment_days     open commitments due within this many days, or with no due date:
+#                     PROPOSED, 7.
+# work_day            the local hours a focus block is looked for in: PROPOSED, 09:00-18:00.
+# min_focus_minutes   the shortest free block offered as focus time: PROPOSED, 30.
+{
+  "name": "briefing-v1",
+  "max_priorities": 3,
+  "max_items": 5,
+  "deadline_days": 3,
+  "commitment_days": 7,
+  "work_day": ["09:00", "18:00"],
+  "min_focus_minutes": 30
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleHelp, Clock, Quote, RotateCcw, ShieldCheck, UserRound, UserX } from "lucide-react";
+import { Check, CircleHelp, Clock, FlaskConical, Link2, Quote, RotateCcw, ShieldCheck, Trash2, UserRound, UserX } from "lucide-react";
 import { useId, useState } from "react";
 
 import { StateBadge } from "@/components/memory-ui/state-badge";
@@ -20,13 +20,17 @@ import { describeError, queryKeys, type CommitmentView } from "@/lib/api";
 import {
   type CommitmentFilter,
   confirmOwner,
+  deleteCommitment,
   dueText,
   fetchCommitments,
+  fetchLinkableGoals,
+  linkCommitment,
   markNotMine,
   ownerChoices,
   ownerText,
   setStatus,
   STATE_TEXT,
+  statusEvidenceText,
   STATUS_OPTIONS,
   type StatusFilter,
   VIEW_OPTIONS,
@@ -119,6 +123,36 @@ function DueForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (due: stri
   );
 }
 
+/** Link the commitment to one of the user's goals (REQ-4.19-04). */
+function GoalLink({ item, busy, onLink }: { item: CommitmentView; busy: boolean; onLink: (goalId: string | null) => void }) {
+  const id = useId();
+  const goals = useQuery({ queryKey: ["goals", "linkable"], queryFn: fetchLinkableGoals, staleTime: 60_000 });
+  if (!goals.isSuccess || (goals.data.length === 0 && !item.goal_id)) return null;
+  return (
+    <div className="flex items-center gap-2 text-sm">
+      <Label htmlFor={id} className="flex items-center gap-1 text-muted-foreground">
+        <Link2 aria-hidden className="size-3.5" />
+        Goal
+      </Label>
+      <NativeSelect
+        id={id}
+        value={item.goal_id ?? ""}
+        disabled={busy}
+        onChange={(e) => onLink(e.target.value || null)}
+        className="h-8"
+        wrapperClassName="w-auto min-w-40"
+      >
+        <option value="">No goal</option>
+        {goals.data.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.title}
+          </option>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
 /** Overdue in the conflict colour, due within two days in the possible colour (plan §7.7). */
 function dueTone(item: CommitmentView, now: number): string {
   const due = item.due_at ? Date.parse(item.due_at) : item.due_date ? Date.parse(`${item.due_date}T23:59:59`) : NaN;
@@ -142,8 +176,16 @@ function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: stri
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.commitments }),
   });
-  const busy = act.isPending;
+  const remove = useMutation({
+    mutationFn: () => deleteCommitment(item),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.commitments });
+      onDone(`Deleted: ${item.description}.`);
+    },
+  });
+  const busy = act.isPending || remove.isPending;
   const open = item.status === "open";
+  const evidenceText = statusEvidenceText(item);
   return (
     <li>
       <article
@@ -194,6 +236,7 @@ function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: stri
             <Badge tone={item.state === "mine" ? "primary" : "neutral"}>{STATE_TEXT[item.state]}</Badge>
           )}
           {item.status !== "open" ? <Badge tone={item.status === "done" ? "good" : "excluded"}>{item.status === "done" ? "Done" : "Cancelled"}</Badge> : null}
+          {evidenceText ? <span className="text-caption text-muted-foreground">{evidenceText}</span> : null}
         </div>
         <div className="flex flex-col gap-3 sm:pl-11 empty:hidden">
         {item.state === "awaiting_others" ? (
@@ -241,8 +284,16 @@ function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: stri
               Reopen
             </Button>
           ) : null}
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => remove.mutate()} aria-label={`Delete: ${item.description}`}>
+            <Trash2 aria-hidden />
+            Delete
+          </Button>
         </div>
+        {item.state !== "not_mine" ? (
+          <GoalLink item={item} busy={busy} onLink={(goalId) => act.mutate(() => linkCommitment(item, { goal_id: goalId }))} />
+        ) : null}
         {act.isError ? <p role="alert" className="text-sm text-destructive">{describeError(act.error)}</p> : null}
+        {remove.isError ? <p role="alert" className="text-sm text-destructive">{describeError(remove.error)}</p> : null}
         </div>
       </article>
     </li>
@@ -318,6 +369,10 @@ export function CommitmentsView() {
       <p className="flex w-fit items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-small text-muted-foreground">
         <ShieldCheck aria-hidden className="size-4 shrink-0 text-state-current" />
         Nothing is assigned silently and no one else is contacted.
+      </p>
+      <p className="flex w-fit items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-small text-muted-foreground">
+        <FlaskConical aria-hidden className="size-4 shrink-0" />
+        Demonstration workflow: commitment tracking.
       </p>
       <div role="group" aria-label="Filter commitments" className="flex flex-wrap gap-4">
         <Select label="Whose" value={view} options={VIEW_OPTIONS} onChange={setView} />

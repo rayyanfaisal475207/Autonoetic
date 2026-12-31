@@ -85,6 +85,22 @@ def review_reach(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[st
     }
 
 
+def asks(world: dict[str, Any]) -> dict[str, Any]:
+    """The cost of asking, beside E04 (decided 2026-12-26): the questions open for the user at
+    the end of the replay (unread review items in the insight feed), the open review pairs
+    behind them, and questions per gold same-person pair."""
+    tables = world["diagnostics"]["tables"]
+    questions = tables.get("review_items_by_status", {}).get("unread", 0)
+    pairs = tables.get("candidates_by_status", {}).get("needs_review", 0)
+    same = world["review_reach"]["same_pairs"]
+    return {
+        "questions": questions,
+        "open_pairs": pairs,
+        "same_pairs": same,
+        "questions_per_same_pair": round(questions / same, 3) if same else 0.0,
+    }
+
+
 def pair_outcomes(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> list[dict[str, Any]]:
     """Every pair the system got wrong (merged different people, or didn't merge one)."""
     clusters, bands = outputs["clusters"], outputs["bands"]
@@ -124,7 +140,7 @@ def evaluate(world_dir: Path, owner_url: str, chroma_url: str) -> dict[str, Any]
     metrics = identity.score(rows, outputs)
     baseline = identity.score(rows, identity.name_exact_baseline(rows))
     rejected = sorted({s.outcome for s in steps if s.outcome.startswith("rejected")})
-    return {
+    out: dict[str, Any] = {
         "world": world.world_id,
         "partition": world.partition,
         "metrics": metrics,
@@ -137,6 +153,8 @@ def evaluate(world_dir: Path, owner_url: str, chroma_url: str) -> dict[str, Any]
         "steps": len(steps),
         "rejected_steps": rejected,
     }
+    out["asks"] = asks(out)
+    return out
 
 
 def _pct(value: float) -> str:
@@ -185,6 +203,22 @@ def render(results: dict[str, Any]) -> str:
             f"- {world['world']}: {reach['merged']} merged + {reach['asked']} asked of "
             f"{reach['same_pairs']} ({_pct(reach['merged_or_asked_rate'])}); "
             f"{open_questions} review questions open at the end of the replay"
+        )
+    lines += [
+        "",
+        "## Asks beside E04",
+        "",
+        "The cost of counting an accepted ask as a merge: the questions open for the user at the "
+        "end of the replay (insight-feed items) and the review pairs behind them.",
+        "",
+        "| World | Questions | Open review pairs | Same-person pairs | Questions per pair |",
+        "|---|---|---|---|---|",
+    ]
+    for world in results["worlds"]:
+        a = world["asks"]
+        lines.append(
+            f"| {world['world']} | {a['questions']} | {a['open_pairs']} | {a['same_pairs']} "
+            f"| {a['questions_per_same_pair']:.2f} |"
         )
     lines += ["", "## By DS5a reason", ""]
     lines += [

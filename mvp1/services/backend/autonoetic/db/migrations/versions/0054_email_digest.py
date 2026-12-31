@@ -1,7 +1,7 @@
 """The optional email digest's switch and send state (MVP3 M3-14; REQ-4.16-09, SAFE-06).
 
 Revision ID: 0054_email_digest
-Revises: 0051_github
+Revises: 0053_briefing_commitments
 Create Date: 2026-12-31
 
 * ``digest_settings``: one row per user who has used the switch. ``enabled`` is off until the
@@ -25,7 +25,7 @@ Downgrade: forward-only. Dropping the table turns every digest off.
 from alembic import op
 
 revision = "0054_email_digest"
-down_revision = "0051_github"
+down_revision = "0053_briefing_commitments"
 branch_labels = None
 depends_on = None
 

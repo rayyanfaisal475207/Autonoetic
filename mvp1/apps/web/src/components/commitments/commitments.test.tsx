@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { CommitmentView } from "@/lib/api";
-import { dueText, ownerChoices, ownerText } from "@/lib/commitments";
+import { dueText, ownerChoices, ownerText, statusEvidenceText } from "@/lib/commitments";
 import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery } from "@/test/render";
 
@@ -182,6 +182,50 @@ describe("CommitmentsView", () => {
     await user.click(within(again).getByRole("radio", { name: "Me" }));
     await user.click(within(again).getByRole("button", { name: "Confirm owner" }));
     expect(await within(again).findByRole("alert")).toHaveTextContent("This commitment changed.");
+  });
+
+  it("labels the workflow a demonstration, links a goal and deletes (MVP3 M3-18)", async () => {
+    const GOAL = "a3000000-0000-4000-8000-000000000001";
+    const calls = mockApi({
+      "GET /api/v1/commitments": { status: 200, body: [room] },
+      "GET /api/v1/goals": {
+        status: 200,
+        body: [{ goal: { goal_id: GOAL, title: "Run the demo", status: "active" } }],
+      },
+      [`PUT /api/v1/commitments/${ROOM}/links`]: { status: 200, body: { ...room, goal_id: GOAL, row_version: 2 } },
+      [`DELETE /api/v1/commitments/${ROOM}`]: { status: 204 },
+    });
+    renderWithQuery(<CommitmentsView />);
+    const user = userEvent.setup();
+    expect(await screen.findByText("Demonstration workflow: commitment tracking.")).toBeInTheDocument();
+    const book = await screen.findByRole("article", { name: "Book the demo room" });
+    await user.selectOptions(await within(book).findByLabelText("Goal"), "Run the demo");
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    await user.click(within(book).getByRole("button", { name: "Delete: Book the demo room" }));
+    expect(await screen.findByText("Deleted: Book the demo room.")).toBeInTheDocument();
+    const writes = calls.filter((c) => c.method !== "GET");
+    expect(writes.map((c) => [c.method, c.path])).toEqual([
+      ["PUT", `/api/v1/commitments/${ROOM}/links`],
+      ["DELETE", `/api/v1/commitments/${ROOM}`],
+    ]);
+    expect(writes[0]!.body).toEqual({ goal_id: GOAL, project_entity_id: null, task_id: null });
+    expect(writes[1]!.headers.get("if-match")).toBe('"1"');
+  });
+
+  it("says what a closed status rests on", async () => {
+    mockApi({
+      "GET /api/v1/commitments": {
+        status: 200,
+        body: [{ ...room, status: "done", status_set_by: "evidence", status_evidence: "task_completed" }],
+      },
+    });
+    renderWithQuery(<CommitmentsView />);
+    expect(await screen.findByText("Done because its linked task was completed.")).toBeInTheDocument();
+    expect(statusEvidenceText({ status: "done", status_evidence: "reply_sent" })).toBe(
+      "Done because you replied in that email thread.",
+    );
+    expect(statusEvidenceText({ status: "cancelled", status_evidence: "user_mark" })).toBe("You cancelled it.");
+    expect(statusEvidenceText({ status: "open", status_evidence: null })).toBeNull();
   });
 
   it("filters by whose and status", async () => {

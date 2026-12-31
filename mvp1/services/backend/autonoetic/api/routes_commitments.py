@@ -10,6 +10,13 @@
 * ``POST /commitments/{commitment_id}/not-mine`` ``{owner_entity_id?}`` — not the user's; with an
   owner, tracked as "awaiting others".
 * ``PATCH /commitments/{commitment_id}`` ``{status}`` — done, cancelled or open again.
+* ``PUT /commitments/{commitment_id}/links`` ``{goal_id?, project_entity_id?, task_id?}`` — link it
+  to a goal, a project and a task (MVP3 M3-18); a completed linked task settles it.
+* ``DELETE /commitments/{commitment_id}`` — the user's Delete: no longer listed, briefed or
+  reminded of.
+
+Each commitment says what its status rests on (``status_evidence``: ``task_completed``,
+``reply_sent`` or ``user_mark``) and is labelled a demonstration workflow (BR-11).
 
 Every write accepts ``Idempotency-Key`` and ``If-Match`` (the commitment's ``row_version``; 412
 on a mismatch). Foreign or unknown IDs are 404 (RLS). None of these routes contacts anyone:
@@ -39,6 +46,7 @@ from autonoetic.api.routes_memory import (
     _expected,
 )
 from autonoetic.commitments import actions, views
+from autonoetic.commitments import evidence as status_evidence
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Commitment, CommitmentEvidence, Entity
 from autonoetic.identity.features import canonical_id
@@ -69,7 +77,19 @@ class CommitmentView(BaseModel):
     reminders: bool  # whether a reminder may ever be made for it (REQ-4.19-05)
     owner_choices: list[EntityOut]  # the people offered in "Who owns this?" (the user first)
     evidence: list[EvidenceOut]
+    goal_id: UUID | None = None
+    project_entity_id: UUID | None = None
+    task_id: UUID | None = None
+    status_set_by: str = "extraction"  # extraction | user | evidence
+    status_evidence: str | None = None  # task_completed | reply_sent | user_mark
+    demonstration: bool = True  # a demonstration workflow (BR-11)
     row_version: int
+
+
+class CommitmentLinksIn(BaseModel):
+    goal_id: UUID | None = None
+    project_entity_id: UUID | None = None
+    task_id: UUID | None = None
 
 
 class CommitmentConfirmIn(BaseModel):
@@ -129,6 +149,11 @@ def _view(session: Session, commitment: Commitment, me: Entity | None) -> Commit
         reminders=views.reminder_allowed(commitment, owner_is_self),
         owner_choices=[e for e in (_entity_out(c) for c in choices) if e is not None],
         evidence=evidence,
+        goal_id=commitment.goal_id,
+        project_entity_id=commitment.project_entity_id,
+        task_id=commitment.task_id,
+        status_set_by=commitment.status_set_by,
+        status_evidence=commitment.status_evidence,
         row_version=commitment.row_version,
     )
 
@@ -181,6 +206,8 @@ def _run(
             ) from exc
         except actions.UnknownOwnerError as exc:
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "not one of your people") from exc
+        except status_evidence.UnknownLinkError as exc:
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, f"not one of your {exc}s") from exc
         except actions.UnreadableDueError as exc:
             raise ProblemError(
                 422, ErrorCode.VALIDATION_FAILED, "the due date could not be read"
@@ -277,3 +304,62 @@ def set_status(
         )
 
     return _run(engine, ctx, clock, commitment_id, response, if_match, act)
+
+
+@router.put("/{commitment_id}/links", response_model=CommitmentView, dependencies=[IdempotentDep])
+def link_commitment(
+    commitment_id: UUID,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    response: Response,
+    body: CommitmentLinksIn | None = None,
+    if_match: Annotated[str | None, Header()] = None,
+) -> CommitmentView:
+    """Link it to a goal, a project (an entity of type project) and a task; ``null`` clears a
+    link. A task resting on a goal links that goal too unless one is given. 422 for a goal,
+    project or task that isn't the user's."""
+    data = body or CommitmentLinksIn()
+
+    def act(session: Session, c: Commitment, now: datetime, expected: int | None) -> None:
+        if expected is not None and expected != c.row_version:
+            raise actions.StaleCommitmentError(str(c.id))
+        status_evidence.link(
+            session,
+            commitment=c,
+            now=now,
+            goal_id=data.goal_id,
+            project_entity_id=data.project_entity_id,
+            task_id=data.task_id,
+        )
+
+    return _run(engine, ctx, clock, commitment_id, response, if_match, act)
+
+
+@router.delete("/{commitment_id}", status_code=204, dependencies=[IdempotentDep])
+def delete_commitment(
+    commitment_id: UUID,
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    if_match: Annotated[str | None, Header()] = None,
+) -> Response:
+    """Delete it: no longer listed, briefed or reminded of. Nobody is told."""
+    now = clock.now()
+    with tenant_transaction(engine, ctx.user_id) as session:
+        try:
+            commitment = actions.locked(session, commitment_id)
+            actions.delete(
+                session,
+                user_id=ctx.user_id,
+                commitment=commitment,
+                now=now,
+                expected_row_version=_expected(if_match),
+            )
+        except actions.CommitmentNotFoundError as exc:
+            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such commitment") from exc
+        except actions.StaleCommitmentError as exc:
+            raise ProblemError(
+                412, ErrorCode.PRECONDITION_FAILED, "the commitment changed; reload it"
+            ) from exc
+    return Response(status_code=204)

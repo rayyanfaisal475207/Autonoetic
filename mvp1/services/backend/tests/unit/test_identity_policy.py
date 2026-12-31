@@ -84,6 +84,101 @@ def test_a_display_name_alone_never_merges_for_gmail_calendar_or_drive() -> None
     )
 
 
+def test_a_known_full_name_from_a_new_address_is_asked_about_without_context() -> None:
+    """A personal address first seen in a header: the same full name, an address the entity
+    lacks, no shared context. It is a question for the user, never a merge."""
+    for source in ("gmail", "calendar", "eml", "drive"):
+        b, reason, _ = band(
+            source_type=source, name_jw=1.0, token_overlap=1.0, same_name_new_address=True
+        )
+        assert (b, reason) == (Band.ASK_USER, "REVIEW_GMAIL_CALENDAR"), source
+    # Not for an extracted name, and not past a verified address that differs.
+    assert band(source_type="extraction", name_jw=1.0, same_name_new_address=True)[0] is not (
+        Band.ASK_USER
+    )
+    assert band(name_jw=1.0, same_name_new_address=True, conflicting_attribute=True)[:2] == (
+        Band.KEEP_SEPARATE,
+        "CONFLICTING_ATTRIBUTE",
+    )
+
+
+def test_same_name_new_address_needs_a_full_name_and_an_address_on_both_sides() -> None:
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from autonoetic.identity.features import Context, Profile, pair_features
+    from autonoetic.identity.mentions import Origin, make_mention
+
+    profile = Profile(
+        entity_id=uuid4(),
+        member_ids=frozenset(),
+        names=frozenset({"hussain zara", "zara"}),  # name keys: folded, tokens sorted
+        emails=frozenset({"zara.hussain@student.example.edu"}),
+        verified_emails=frozenset(),
+        item_ids=frozenset(),
+    )
+    none = Context(frozenset(), frozenset())
+
+    def new_address(name: str, email: str | None, emails: frozenset[str]) -> bool:
+        mention = make_mention(
+            source_type=SourceType.GMAIL,
+            origin=Origin.OBSERVATION,
+            name=name,
+            email=email,
+            observed_at=datetime(2026, 3, 1, tzinfo=UTC),
+        )
+        return pair_features(
+            mention, none, replace(profile, emails=emails), none
+        ).same_name_new_address
+
+    home = "zara.hussain.home@mail.example.com"
+    assert new_address("Zara Hussain", home, profile.emails)
+    assert not new_address("Zara", home, profile.emails)  # a first name alone
+    assert not new_address("Zara Hussain", None, profile.emails)  # no address
+    assert not new_address("Zara Hussain", home, frozenset())  # the entity has none
+    assert not new_address("Zara Hussain", "zara.hussain@student.example.edu", profile.emails)
+
+
+def test_a_short_name_with_context_is_asked_about_and_never_merged() -> None:
+    """M3-22b: a first name or initials beside a known full name. Below the review band on the
+    score, it is a question when the two share context, for every source with a review band;
+    never a merge, and nothing without context."""
+    for source in ("gmail", "calendar", "extraction", "browser", "github"):
+        got = band(source_type=source, short_name=True, context_overlap=True)
+        assert got[0] is Band.ASK_USER, source
+        if source in ("gmail", "calendar", "extraction"):  # the others ask from 0.5 anyway
+            assert got[1] == "REVIEW_SHORT_NAME", source
+        assert band(source_type=source, short_name=True)[0] is Band.KEEP_SEPARATE, source
+    assert band(source_type="contacts", short_name=True, context_overlap=True)[0] is not (
+        Band.ASK_USER
+    )
+    assert band(short_name=True, context_overlap=True, conflicting_attribute=True)[:2] == (
+        Band.KEEP_SEPARATE,
+        "CONFLICTING_ATTRIBUTE",
+    )
+    # The most a short name can add up to in a browser row is still a question.
+    assert (
+        band(source_type="browser", short_name=True, context_overlap=True, name_jw=0.5)[0]
+        is Band.ASK_USER
+    )
+
+
+def test_short_form_is_fewer_words_each_a_word_or_an_initial() -> None:
+    from autonoetic.identity.features import short_form
+    from autonoetic.identity.normalize import name_block_key as key
+
+    full = key("Usman Tariq")
+    assert short_form(key("Usman"), full) and short_form(key("Tariq"), full)
+    assert short_form(key("U. Tariq"), full) and short_form(key("Usman T"), full)
+    assert short_form(key("Ayesha"), key("Dr. Ayesha Malik"))
+    assert not short_form(key("Usman Tariq"), full)  # not shorter
+    assert not short_form(key("U. T."), full)  # initials only
+    assert not short_form(key("Usma"), full)  # not a word of it
+    assert not short_form(key("Mimi"), key("Maryam Sheikh"))  # no nickname table
+    assert not short_form(key("Ali"), key("Alina Khan"))  # a whole word, not a prefix
+    assert not short_form("", full)
+
+
 def test_a_role_account_never_merges() -> None:
     for source in ("gmail", "calendar", "extraction", "browser", "contacts", "github"):
         assert band(source_type=source, role_account=True, email_exact=True, name_jw=1.0,

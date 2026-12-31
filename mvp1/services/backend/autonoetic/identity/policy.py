@@ -26,6 +26,10 @@ DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "identity" / "po
 ENV_PATH = "AUTONOETIC_IDENTITY_POLICY"
 
 
+# Sources whose mentions carry an address from provider metadata (REQ-4.8-03's header sources).
+HEADER_SOURCES = frozenset({"gmail", "calendar", "eml", "drive"})
+
+
 class Band(StrEnum):
     AUTO_MERGE = "auto_merge"
     ASK_USER = "ask_user"
@@ -104,12 +108,20 @@ class Policy:
         if f.conflicting_attribute:
             return Decision(Band.KEEP_SEPARATE, "CONFLICTING_ATTRIBUTE")
         name_only = not f.email_exact
-        if name_only and rule.ask_requires_context and not f.context_overlap:
+        # A header that gives a known person's full name with a new address is a question even
+        # without shared context: it is how a second address (a personal one) first appears,
+        # and the user, not the name, decides (REQ-4.8-03 lets it reach an ask, never a merge).
+        new_address = f.same_name_new_address and f.source_type in HEADER_SOURCES
+        if name_only and rule.ask_requires_context and not f.context_overlap and not new_address:
             return Decision(Band.KEEP_SEPARATE, "NAME_ONLY_NO_CONTEXT")
         if rule.ask_min <= score <= rule.ask_max:
             return Decision(Band.ASK_USER, f"REVIEW_{name.upper()}")
         if score > rule.ask_max:
             return Decision(Band.ASK_USER, "REVIEW_ABOVE_BAND")  # never auto without a rule
+        if name_only and f.short_name and f.context_overlap:
+            # A first name or initials beside a known full name, seen in the same context: the
+            # score has no word for it, but the user can say (M3-22b). Only ever a question.
+            return Decision(Band.ASK_USER, "REVIEW_SHORT_NAME")
         return Decision(Band.KEEP_SEPARATE, "BELOW_REVIEW_BAND")
 
 

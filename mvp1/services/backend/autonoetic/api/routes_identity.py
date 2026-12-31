@@ -51,6 +51,7 @@ from autonoetic.deletion.person import (
 )
 from autonoetic.identity.features import canonical_id, member_ids
 from autonoetic.identity.merge import MergeError, merge_entities, merge_history, unmerge_entity
+from autonoetic.identity.resolver import questions
 from autonoetic.identity.review import ReviewError, answer, queue
 
 router = APIRouter(prefix="/api/v1")
@@ -174,6 +175,9 @@ class ReviewItemOut(BaseModel):
     email_domain_match: bool
     suppressed_until: datetime | None
     created_at: datetime
+    # The pairs that join the same entities are one question (M3-22b): the oldest open pair's
+    # id, shared by every pair of the question; null once the pair is answered.
+    question_id: UUID | None = None
     first: ReviewPersonOut | None
     second: ReviewPersonOut | None
 
@@ -527,7 +531,11 @@ def _person(session: Session, entity: Entity) -> ReviewPersonOut:
 
 
 def _review_out(
-    session: Session, pair: IdentityCandidate, first: Entity | None, second: Entity | None
+    session: Session,
+    pair: IdentityCandidate,
+    first: Entity | None,
+    second: Entity | None,
+    question_id: UUID | None = None,
 ) -> ReviewItemOut:
     features = pair.features or {}
     return ReviewItemOut(
@@ -542,6 +550,7 @@ def _review_out(
         email_domain_match=bool(features.get("email_domain_match")),
         suppressed_until=pair.suppressed_until,
         created_at=pair.created_at,
+        question_id=question_id,
         first=_person(session, first) if first else None,
         second=_person(session, second) if second else None,
     )
@@ -551,7 +560,7 @@ def _review_out(
 def review_queue(ctx: ConsentedDep, engine: EngineDep, clock: ClockDep) -> list[ReviewItemOut]:
     with tenant_transaction(engine, ctx.user_id) as session:
         return [
-            _review_out(session, p.candidate, p.first, p.second)
+            _review_out(session, p.candidate, p.first, p.second, p.question_id)
             for p in queue(session, clock.now())
         ]
 
@@ -577,4 +586,4 @@ def answer_review(
             raise ProblemError(409, ErrorCode.CONFLICT, exc.code) from exc
         first = session.get(Entity, canonical_id(session, pair.entity_id))
         second = session.get(Entity, canonical_id(session, pair.candidate_entity_id))
-        return _review_out(session, pair, first, second)
+        return _review_out(session, pair, first, second, questions(session).get(pair.id))

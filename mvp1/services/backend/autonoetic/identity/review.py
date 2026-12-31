@@ -3,9 +3,10 @@
 The user answers a ``needs_review`` pair with **Same person** (the newer entity is merged into
 the one known first, through ``merge``), **Different people** (kept separate for good) or
 **Not sure** (kept separate, not asked again for ``not_sure_suppression_days`` — 30 in policy
-v1). Each answer is an append-only identity decision, and the pair's insight-feed item is
-marked read. When a "Not sure" suppression ends, the pair comes back to the queue with a new
-feed item, so it counts toward the insight budget again.
+v1). Each answer is an append-only identity decision. The pairs that join the same entities
+are one question with one insight-feed item (``resolver.announce``, M3-22b); the item is marked
+read when the question's last pair is answered. When a "Not sure" suppression ends, the pair
+comes back to the queue, with a new feed item unless its question already has one.
 
 A pair whose two sides already lead to the same entity (merged meanwhile) or to an entity that
 is gone has nothing to ask and is retired.
@@ -23,7 +24,7 @@ from autonoetic.identity.features import canonical_id
 from autonoetic.identity.lock import lock_identity
 from autonoetic.identity.merge import merge_entities
 from autonoetic.identity.policy import Policy, load_policy
-from autonoetic.identity.resolver import close_feed_items, decide, feed_item
+from autonoetic.identity.resolver import announce, close_feed_items, decide, questions
 
 ANSWERS = ("same", "different", "not_sure")
 
@@ -39,6 +40,7 @@ class ReviewPair:
     candidate: IdentityCandidate
     first: Entity  # where the newer mention's entity leads now
     second: Entity  # where the entity it may be leads now
+    question_id: UUID  # the oldest open pair of its question (``resolver.questions``)
 
 
 def reopen_expired(session: Session, now: datetime) -> int:
@@ -55,7 +57,7 @@ def reopen_expired(session: Session, now: datetime) -> int:
         pair.decided_at, pair.decided_by = None, None
         pair.updated_at, pair.row_version = now, pair.row_version + 1
         session.flush()
-        feed_item(session, pair, now)
+        announce(session, [pair], now)
         reopened += 1
     return reopened
 
@@ -71,7 +73,7 @@ def _sides(session: Session, pair: IdentityCandidate) -> tuple[Entity, Entity] |
 def queue(session: Session, now: datetime) -> list[ReviewPair]:
     """The pairs waiting for the user, oldest first."""
     reopen_expired(session, now)
-    out = []
+    out: list[tuple[IdentityCandidate, tuple[Entity, Entity]]] = []
     for pair in session.scalars(
         select(IdentityCandidate)
         .where(IdentityCandidate.status == "needs_review")
@@ -83,9 +85,10 @@ def queue(session: Session, now: datetime) -> list[ReviewPair]:
             pair.updated_at, pair.row_version = now, pair.row_version + 1
             close_feed_items(session, pair.id, now, withdraw=True)
             continue
-        out.append(ReviewPair(pair, *sides))
+        out.append((pair, sides))
     session.flush()
-    return out
+    grouped = questions(session)
+    return [ReviewPair(p, *sides, question_id=grouped.get(p.id, p.id)) for p, sides in out]
 
 
 def answer(

@@ -221,6 +221,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Briefing */
+        get: operations["latest_briefing_api_v1_briefing_get"];
+        put?: never;
+        /** Briefing Now */
+        post: operations["briefing_now_api_v1_briefing_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/briefing/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Briefing Settings */
+        get: operations["briefing_settings_api_v1_briefing_settings_get"];
+        /** Change Briefing Settings */
+        put: operations["change_briefing_settings_api_v1_briefing_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/briefs": {
         parameters: {
             query?: never;
@@ -469,7 +505,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Commitment
+         * @description Delete it: no longer listed, briefed or reminded of. Nobody is told.
+         */
+        delete: operations["delete_commitment_api_v1_commitments__commitment_id__delete"];
         options?: never;
         head?: never;
         /**
@@ -494,6 +534,28 @@ export interface paths {
          *     422 for someone who isn't one of the user's people or a due date that can't be read.
          */
         post: operations["confirm_commitment_api_v1_commitments__commitment_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commitments/{commitment_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link Commitment
+         * @description Link it to a goal, a project (an entity of type project) and a task; ``null`` clears a
+         *     link. A task resting on a goal links that goal too unless one is given. 422 for a goal,
+         *     project or task that isn't the user's.
+         */
+        put: operations["link_commitment_api_v1_commitments__commitment_id__links_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3399,6 +3461,100 @@ export interface components {
             /** Trigger */
             trigger: string;
         };
+        /** BriefingCitation */
+        BriefingCitation: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Source Item Id */
+            source_item_id?: string | null;
+        };
+        /** BriefingItem */
+        BriefingItem: {
+            /** Citations */
+            citations: components["schemas"]["BriefingCitation"][];
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /** BriefingOut */
+        BriefingOut: {
+            /** Commitments */
+            commitments: components["schemas"]["BriefingItem"][];
+            /** Config Version */
+            config_version: string;
+            /** Conflicts */
+            conflicts: components["schemas"]["BriefingItem"][];
+            /** Deadlines */
+            deadlines: components["schemas"]["BriefingItem"][];
+            /**
+             * Demonstration
+             * @default true
+             */
+            demonstration?: boolean;
+            /** Disclosure */
+            disclosure: string | null;
+            /** Focus */
+            focus: components["schemas"]["BriefingItem"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Local Date
+             * Format: date
+             */
+            local_date: string;
+            /** Notification Id */
+            notification_id: string | null;
+            /** Priorities */
+            priorities: components["schemas"]["BriefingItem"][];
+            /** Schedule */
+            schedule: components["schemas"]["BriefingItem"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "full" | "goals_only";
+            /** Time Zone */
+            time_zone: string;
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "scheduled" | "on_demand";
+        };
+        /** BriefingSettingsIn */
+        BriefingSettingsIn: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Local Time */
+            local_time?: string | null;
+        };
+        /** BriefingSettingsOut */
+        BriefingSettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Local Time */
+            local_time: string;
+            /** Next Run At */
+            next_run_at: string | null;
+        };
         /** CalendarDraftOut */
         CalendarDraftOut: {
             /**
@@ -3875,6 +4031,15 @@ export interface components {
              */
             owner_is_me?: boolean;
         };
+        /** CommitmentLinksIn */
+        CommitmentLinksIn: {
+            /** Goal Id */
+            goal_id?: string | null;
+            /** Project Entity Id */
+            project_entity_id?: string | null;
+            /** Task Id */
+            task_id?: string | null;
+        };
         /** CommitmentNotMineIn */
         CommitmentNotMineIn: {
             /** Owner Entity Id */
@@ -3922,6 +4087,11 @@ export interface components {
             /** Confirmation */
             confirmation: string;
             counterparty: components["schemas"]["EntityOut"] | null;
+            /**
+             * Demonstration
+             * @default true
+             */
+            demonstration?: boolean;
             /** Description */
             description: string;
             /** Due At */
@@ -3934,6 +4104,8 @@ export interface components {
             due_precision: string;
             /** Evidence */
             evidence: components["schemas"]["EvidenceOut"][];
+            /** Goal Id */
+            goal_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -3946,6 +4118,8 @@ export interface components {
             owner_confidence: number;
             /** Owner Confirmed */
             owner_confirmed: boolean;
+            /** Project Entity Id */
+            project_entity_id?: string | null;
             /** Reminders */
             reminders: boolean;
             /** Row Version */
@@ -3957,6 +4131,15 @@ export interface components {
             state: "not_mine" | "owner_unclear" | "mine" | "awaiting_others";
             /** Status */
             status: string;
+            /** Status Evidence */
+            status_evidence?: string | null;
+            /**
+             * Status Set By
+             * @default extraction
+             */
+            status_set_by?: string;
+            /** Task Id */
+            task_id?: string | null;
             /** Uncertain */
             uncertain: boolean;
         };
@@ -5909,9 +6092,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "suggestion" | "identity_review" | "goal_checkin";
+            kind: "suggestion" | "identity_review" | "goal_checkin" | "daily_briefing";
             /** Need Type */
-            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | ("identity_review" | "goal_checkin");
+            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | ("identity_review" | "goal_checkin" | "daily_briefing");
             /** Read At */
             read_at: string | null;
             /** Scheduled For */
@@ -6721,6 +6904,8 @@ export interface components {
             id: string;
             /** Policy Version */
             policy_version: string;
+            /** Question Id */
+            question_id?: string | null;
             /** Score */
             score: number;
             second: components["schemas"]["ReviewPersonOut"] | null;
@@ -8327,6 +8512,99 @@ export interface operations {
             };
         };
     };
+    latest_briefing_api_v1_briefing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingOut"];
+                };
+            };
+        };
+    };
+    briefing_now_api_v1_briefing_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingOut"];
+                };
+            };
+        };
+    };
+    briefing_settings_api_v1_briefing_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingSettingsOut"];
+                };
+            };
+        };
+    };
+    change_briefing_settings_api_v1_briefing_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefingSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_briefs_api_v1_briefs_get: {
         parameters: {
             query?: never;
@@ -8823,6 +9101,37 @@ export interface operations {
             };
         };
     };
+    delete_commitment_api_v1_commitments__commitment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_status_api_v1_commitments__commitment_id__patch: {
         parameters: {
             query?: never;
@@ -8874,6 +9183,43 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["CommitmentConfirmIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommitmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_commitment_api_v1_commitments__commitment_id__links_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "if-match"?: string | null;
+            };
+            path: {
+                commitment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CommitmentLinksIn"] | null;
             };
         };
         responses: {

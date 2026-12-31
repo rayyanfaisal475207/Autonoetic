@@ -1,5 +1,6 @@
-"""The user's controls on a commitment (REQ-4.19-04): confirm owner and due date, "Not mine",
-and status (done, cancelled, open again). Each is audited (IDs and codes only).
+"""The user's controls on a commitment (REQ-4.19-04): confirm owner and due date (the edit),
+"Not mine", status (done, cancelled, open again) and delete. Each is audited (IDs and codes
+only). Links and status from evidence are in ``evidence``.
 
 * **Confirm** is the confirmation point. An uncertain owner must be named: confirming without an
   owner is refused (``OwnerRequiredError``), so nothing is assigned silently. Naming the user
@@ -221,6 +222,9 @@ def set_status(
         commitment.status = status
         commitment.status_set_by = "user"
         commitment.status_changed_at = now
+        # The user's mark is the evidence of a closed status (REQ-4.19-04); open again has none.
+        commitment.status_evidence = None if status == "open" else "user_mark"
+        commitment.status_evidence_ref = None
         _touch(commitment, now)
         write_audit(
             session,
@@ -232,4 +236,39 @@ def set_status(
             target_id=str(commitment.id),
             details={"status": status},
         )
+    return commitment
+
+
+def delete(
+    session: Session,
+    *,
+    user_id: UUID,
+    commitment: Commitment,
+    now: datetime,
+    expected_row_version: int | None = None,
+) -> Commitment:
+    """The user's Delete: the commitment is rejected, no longer listed, briefed or reminded of.
+    Its evidence stays with the source it came from; extraction does not bring it back."""
+    _check(commitment, expected_row_version)
+    commitment.confirmation = "rejected"
+    _touch(commitment, now)
+    result = session.execute(
+        update(ExtractionProposalRow)
+        .where(
+            ExtractionProposalRow.commitment_id == commitment.id,
+            ExtractionProposalRow.status == "pending",
+        )
+        .values(status="rejected", reject_reason="user_deleted", decided_by="user", decided_at=now)
+    )
+    settled = int(getattr(result, "rowcount", 0) or 0)
+    write_audit(
+        session,
+        at=now,
+        actor=Actor.USER,
+        action="commitment.deleted",
+        user_id=user_id,
+        target_type="commitment",
+        target_id=str(commitment.id),
+        details={"proposals_settled": settled},
+    )
     return commitment
