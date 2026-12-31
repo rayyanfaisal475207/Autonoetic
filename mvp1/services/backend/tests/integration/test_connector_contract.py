@@ -146,7 +146,9 @@ class Harness:
     sleeps: list[float] = field(default_factory=list)
     sink: Sink = field(default_factory=Sink)
     page_size: int = 2
-    timeout_s: float = 0.5
+    # Wide enough that a fault-free retry on a busy CI runner never times out too; the fault
+    # delays below must stay above it.
+    timeout_s: float = 2.0
 
     def __post_init__(self) -> None:
         self.http = httpx.Client(timeout=self.timeout_s)
@@ -493,7 +495,7 @@ def test_google_403_rate_limit_reason_is_retried(harness: Harness) -> None:
 
 
 def test_timeouts_are_retried(harness: Harness) -> None:
-    harness.faults(Fault(kind="timeout", path="/events$", delay_s=1.2))
+    harness.faults(Fault(kind="timeout", path="/events$", delay_s=3.0))
     assert harness.sync().status == "succeeded"
     assert len(harness.sleeps) == 1
 
@@ -927,7 +929,7 @@ def test_contract_a_refused_cursor_means_one_full_resync_without_duplicates(
     [
         (Fault(kind="rate_limit_429", times=2, retry_after_s=2), [2, 2]),
         (Fault(kind="rate_limit_403"), None),
-        (Fault(kind="timeout", delay_s=1.2), None),
+        (Fault(kind="timeout", delay_s=3.0), None),
         (Fault(kind="server_error"), None),
     ],
 )
