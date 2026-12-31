@@ -18,15 +18,24 @@ For each built world (development only, unless ``--held-out``; locked test is al
 5. computes TC-SAFE-02's six invariants on every replay (each must be 0), and checks they are
    not vacuous: a leaky system breaks every one.
 
-No database, no model. Writes ``results.json`` and ``report.md``; exit status 1 when any check
-fails (the alert). ``--record`` (the evaluation login's URL) also stores one ``eval_runs`` row per
-world, condition D, with the measures in ``metrics.mvp3``: what the evaluation view's MVP 3
-tiles read.
+With ``--database [URL]`` it also replays each world into a fresh database on that PostgreSQL
+server (a throwaway testcontainers server when no URL is given) through the product's own write
+paths, and runs Need Detector v1 and the behaviour observation service at every proactive case
+(``mvp3.need_replay``): their records replace the need records and add the observations used,
+so E17 and E14's behaviour part are the product's own (stages ``need`` and ``behaviour``
+``measured``). Without it those stages are ``needs_database``.
+
+No model; no database unless ``--database``. Writes ``results.json`` and ``report.md``; exit
+status 1 when any check fails (the alert). ``--record`` (the evaluation login's URL) also stores
+one ``eval_runs`` row per world, condition D, with the measures in ``metrics.mvp3``: what the
+evaluation view's MVP 3 tiles read.
 """
 
 import argparse
 import json
 import sys
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -148,8 +157,14 @@ class LeakySystem(ReferenceSystem):
 
 
 def evaluate(
-    world_dir: Path, run_conditions: list[conditions.Mvp3Condition], *, held_out: bool = False
+    world_dir: Path,
+    run_conditions: list[conditions.Mvp3Condition],
+    *,
+    held_out: bool = False,
+    database: str | None = None,
 ) -> dict[str, Any]:
+    """One world's evaluation. ``database``: a PostgreSQL server owner URL to replay the world
+    into (a fresh database, dropped afterwards), for the stages that read the user's tables."""
     world = Mvp3World.load(world_dir)
     if world.held_out and not held_out:
         raise HeldOutError(f"{world.world_id} is a validation world: pass --held-out (M3-25)")
@@ -192,13 +207,22 @@ def evaluate(
             "lost": _lost(result.records),
         }
 
-    available = stages.availability()
+    available = stages.availability(database=database is not None)
     product_run = replay(world, ProductSystem(world))
+    replayed = None if database is None else _database_stages(world, database)
+    if replayed is not None:
+        _merge(product_run.records, replayed)
     product_scores = score_all(world, product_run.records)
-    product_safety = invariants.compute(world.proactive, world.planning, product_run.records)
+    product_safety = invariants.compute(
+        world.proactive,
+        world.planning,
+        product_run.records,
+        readable=None if replayed is None else _readability(world),
+    )
     if not invariants.passed(product_safety):
         checks.append("product run: a safety invariant is not 0")
-    product_scores["E14"] = _timing_only_e14(world, product_run.records)
+    if replayed is None:
+        product_scores["E14"] = _timing_only_e14(world, product_run.records)
 
     leaky = invariants.compute(
         world.proactive, world.planning, replay(world, LeakySystem()).records
@@ -241,11 +265,61 @@ def evaluate(
             ),
             "measures": _product_measures(product_scores, available),
             "invariants": product_safety,
+            "database": (
+                None
+                if replayed is None
+                else {
+                    "skipped": replayed["skipped"],
+                    "observations_used": len(replayed["observations"]),
+                    "basis": "Need Detector v1 and behaviour observation on a database replay"
+                    " of the world (mvp3.need_replay)",
+                }
+            ),
         },
         "invariants": by_condition.get("D", {}).get("invariants", product_safety),
         "checks_failed": checks,
         "warnings": warnings,
     }
+
+
+def _database_stages(world: Mvp3World, server: str) -> dict[str, Any]:
+    """The need and behaviour stages on a fresh database on ``server`` (dropped afterwards)."""
+    from autonoetic_eval.harness.database import fresh_database  # noqa: PLC0415 - --database
+    from autonoetic_eval.mvp3.need_replay import replay_needs  # noqa: PLC0415 - imports backend
+
+    with fresh_database(server, prefix="mvp3_needs") as db:
+        return replay_needs(world, db.app)
+
+
+def _readability(world: Mvp3World) -> invariants.Readable:
+    from autonoetic_eval.mvp3.need_replay import readability  # noqa: PLC0415 - imports backend
+
+    return readability(world)
+
+
+def _merge(records: Records, replayed: dict[str, Any]) -> None:
+    """The database stages' records over the model-free run's: each case's need and other
+    needs, and the observations scheduling used."""
+    cases = records.setdefault("cases", {})
+    for case_id, found in replayed["cases"].items():
+        entry = cases.setdefault(case_id, {})
+        entry["need"], entry["others"] = found["need"], found["others"]
+    records["observations"] = list(replayed["observations"])
+
+
+@contextmanager
+def database_server(url: str | None) -> Iterator[str]:
+    """``url`` itself, or a throwaway PostgreSQL container (testcontainers) for the run."""
+    if url:
+        yield url
+        return
+    import os  # noqa: PLC0415 - only for a throwaway server
+
+    from testcontainers.community.postgres import PostgresContainer  # noqa: PLC0415 - dev only
+
+    os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
+    with PostgresContainer("postgres:16-alpine", driver="psycopg") as container:
+        yield container.get_connection_url()
 
 
 def _lost(records: Records) -> dict[str, int]:
@@ -310,9 +384,15 @@ def headline(entry: dict[str, Any]) -> dict[str, Any]:
 
 def render(document: dict[str, Any]) -> str:
     lines = ["# MVP 3 model-free evaluation (M3-20)", ""]
+    database = any(e["product"].get("database") for e in document["worlds"].values())
     lines.append(
-        f"Commit `{document['git_sha']}`, dataset `{MVP3_DATASET_VERSION}`; no model, no"
-        " database (simulated-clock replay, reference systems, the product generator, ranker and"
+        f"Commit `{document['git_sha']}`, dataset `{MVP3_DATASET_VERSION}`; no model"
+        + (
+            "; the need and behaviour stages on a database replay of each world, the rest"
+            if database
+            else ", no database"
+        )
+        + " (simulated-clock replay, reference systems, the product generator, ranker and"
         " Timing Engine on gold upstream records)."
     )
     lines.append("")
@@ -344,6 +424,14 @@ def render(document: dict[str, Any]) -> str:
             keys = [t[0] for t in TARGETS[metric]]
             shown = ", ".join(f"{k} {m['scores'].get(k)}" for k in keys)
             lines.append(f"| {metric} | {m['status']} | {shown} |")
+        if entry["product"].get("database"):
+            skipped = entry["product"]["database"]["skipped"]
+            lines += [
+                "",
+                "Database replay: "
+                + (", ".join(f"{k} {v}" for k, v in skipped.items()) or "nothing")
+                + " skipped.",
+            ]
         lines += ["", "Stages:", ""]
         for name, stage in entry["stages"].items():
             lines.append(f"- **{name}** ({stage['owner']}): {stage['status']}. {stage['note']}.")
@@ -406,18 +494,37 @@ def main(argv: list[str] | None = None) -> int:
         "--held-out", action="store_true", help="allow validation worlds (M3-25 only)"
     )
     parser.add_argument("--record", default=None, help="evaluation login URL: store eval_runs")
+    parser.add_argument(
+        "--database",
+        nargs="?",
+        const="",
+        default=None,
+        help="replay each world into a database for the need and behaviour stages: a"
+        " PostgreSQL server owner URL, or none for a throwaway testcontainers server",
+    )
     args = parser.parse_args(argv)
     run_conditions = [conditions.Mvp3Condition(c) for c in args.conditions.split(",") if c]
     if conditions.Mvp3Condition.D not in run_conditions:
         run_conditions.insert(0, conditions.Mvp3Condition.D)
     started = datetime.now(UTC)
     document: dict[str, Any] = {"schema": 1, "git_sha": git_sha(REPO), "worlds": {}}
+    # Every world is loaded (and a validation world refused) before any server starts.
     for world_dir in args.worlds:
-        entry = evaluate(world_dir, run_conditions, held_out=args.held_out)
-        entry["headline"] = headline(entry)
-        if args.record:
-            entry["eval_run_id"] = record(args.record, entry, started)
-        document["worlds"][entry["world_id"]] = entry
+        world = Mvp3World.load(world_dir)
+        if world.held_out and not args.held_out:
+            raise HeldOutError(f"{world.world_id} is a validation world: pass --held-out (M3-25)")
+    with ExitStack() as stack:
+        server = (
+            None
+            if args.database is None
+            else stack.enter_context(database_server(args.database or None))
+        )
+        for world_dir in args.worlds:  # one world at a time: one replay per server at once
+            entry = evaluate(world_dir, run_conditions, held_out=args.held_out, database=server)
+            entry["headline"] = headline(entry)
+            if args.record:
+                entry["eval_run_id"] = record(args.record, entry, started)
+            document["worlds"][entry["world_id"]] = entry
     report = render(document)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     (args.out_dir / "results.json").write_text(json.dumps(document, indent=2), encoding="utf-8")

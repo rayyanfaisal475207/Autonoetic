@@ -426,6 +426,32 @@ def test_a_deadline_is_at_risk_within_72_hours(
     assert weak.status is NeedStatus.NO_NEED and "NOT_INDEPENDENT" in weak.reasons
 
 
+@pytest.mark.parametrize(("predicate", "need"), [("event_time", True), ("event_location", False)])
+def test_a_moved_exam_or_review_date_is_a_changed_deadline_too(
+    plain: GraphPipeline,
+    tenant: Tenant,  # noqa: F811
+    script: Script,  # noqa: F811
+    predicate: str,
+    need: bool,
+) -> None:
+    """The dated predicates a brief lists as deadlines: a moved ``event_time`` counts; a
+    predicate that holds no date never does."""
+    kind = NeedType.DEADLINE_CHANGED
+    item_id = with_plan(plain, tenant, script)
+    revise(plain, tenant, script, item_id)
+    assert len(found(plain, tenant, kind)) == 1
+    rewrite_versions(
+        plain,
+        "UPDATE facts SET predicate = :p WHERE user_id = :u AND predicate = 'has_deadline'",
+        p=predicate,
+        u=tenant.user_id,
+    )
+    got = found(plain, tenant, kind)
+    assert len(got) == (1 if need else 0)
+    if need:
+        assert got[0].status is NeedStatus.DETECTED and got[0].finding.margin == 3
+
+
 @pytest.mark.parametrize(
     ("previous", "moved"),
     [("2026-01-12", None), ("2026-01-11", 1), ("2026-01-13", -1), ("2026-01-02", 10)],

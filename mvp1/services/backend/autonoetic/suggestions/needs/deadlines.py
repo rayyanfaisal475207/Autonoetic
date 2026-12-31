@@ -7,7 +7,9 @@
   check-in only (REQ-4.15-11).
 * ``deadline_changed``: the current value replaced one that differs by at least a day, came from
   an authoritative source, not from the user, and is still ahead. It holds for a week, or until
-  the new deadline if that is sooner.
+  the new deadline if that is sooner. The dated predicates are the ones a brief lists as
+  deadlines (``briefs.slots.DEADLINES``): a moved exam or review (``event_time``) is a changed
+  date the user plans around, like a moved due date.
 """
 
 from datetime import date, datetime
@@ -18,6 +20,7 @@ from zoneinfo import ZoneInfo
 from autonoetic_contracts.proactive import NeedType, SubjectKind
 from sqlalchemy import text
 
+from autonoetic.briefs.slots import DEADLINES as DATED
 from autonoetic.suggestions import detector as v0
 from autonoetic.suggestions.needs.base import Finding, RuleContext, register, subject, subject_of
 from autonoetic.suggestions.needs.evidence import fact_signals, subject_confidence
@@ -97,12 +100,12 @@ def deadline_changed(ctx: RuleContext) -> list[Finding]:
             " v.valid_until, v.created_at FROM facts f"
             " JOIN fact_versions v ON v.id = f.current_version_id"
             " JOIN fact_versions p ON p.id = v.supersedes_version_id"
-            " WHERE f.predicate IN ('has_deadline', 'due_date') AND v.claim_status = 'current'"
+            " WHERE f.predicate = ANY(:dated) AND v.claim_status = 'current'"
             " AND v.created_by <> 'user' AND p.claim_status <> 'deleted'"
             " AND f.group_status = 'resolved' AND v.valid_until > :now AND v.created_at > :since"
             " ORDER BY v.created_at, f.id"
         ),
-        {"now": ctx.now, "since": ctx.now - valid},
+        {"now": ctx.now, "since": ctx.now - valid, "dated": list(DATED)},
     ).all()
     out = []
     for fact_id, owner, version_id, previous_id, value, previous, due, created_at in rows:

@@ -20,7 +20,7 @@ With `v0`, nothing in this document happens: no record, no event consumer, and t
 | `meeting_prep_due` | a timed event starts within 24 h, has another participant or a linked project, and its brief has not been viewed | the event starts |
 | `deadline_at_risk` | a stated deadline is within 72 h | the deadline |
 | `commitment_due` | a commitment the user confirmed as their own is due within 48 h | the due time |
-| `deadline_changed` | a new version moved a deadline by a day or more | 7 days, or the deadline if sooner |
+| `deadline_changed` | a new version moved a deadline (`has_deadline`, `due_date`, or the date of an exam or review, `event_time`) by a day or more | 7 days, or the deadline if sooner |
 | `contradiction_detected` | an open conflict concerns something an event in the next 7 days, or an active goal, depends on | the event starts |
 | `catchup_due` | the user is back after 3 days or more and something changed meanwhile | 24 hours; recorded only, never a card |
 | `goal_stalled`, `missing_milestone`, `schedule_conflict` | no rule yet: M3-09 registers them (`needs/goals.py`) | – |
