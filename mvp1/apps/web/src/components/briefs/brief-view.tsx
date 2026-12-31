@@ -14,10 +14,9 @@ import {
   Milestone,
   Target,
   Users,
-  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useId, useState } from "react";
+import { useId, useState } from "react";
 
 import { PrepareMe } from "@/components/briefs/prepare-me";
 import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
@@ -28,6 +27,7 @@ import { StateBadge } from "@/components/memory-ui/state-badge";
 import { initials, nameHue } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DocumentSection } from "@/components/ui/document-section";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -97,29 +97,6 @@ function Cites({ ids, chips }: { ids: readonly string[] | undefined; chips: Chip
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  children,
-  empty,
-}: {
-  title: string;
-  icon: LucideIcon;
-  children: ReactNode;
-  empty?: boolean;
-}) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-2.5 border-t pt-5 first:border-t-0 first:pt-0">
-      <h2 id={id} className="flex items-center gap-2 text-h3 text-foreground">
-        <Icon aria-hidden className="size-4 text-primary" />
-        {title}
-      </h2>
-      {empty ? <p className="text-sm text-muted-foreground italic">Nothing found in your sources.</p> : children}
-    </section>
-  );
-}
-
 /** Initials drawn by CSS, so they are not part of the item's text. */
 function Initials({ name, className }: { name: string; className?: string }) {
   return (
@@ -142,13 +119,13 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
   const names = new Map((b.participants ?? []).map((p) => [p.entity_id, p.display_name]));
   return (
     <div className="flex flex-col gap-5">
-      <Section title="Purpose" icon={Target} empty={!b.meeting_purpose}>
+      <DocumentSection title="Purpose" icon={Target} empty={!b.meeting_purpose}>
         <p className="text-answer">
           {b.meeting_purpose?.text}
           <Cites ids={b.meeting_purpose?.evidence_ids} chips={chips} />
         </p>
-      </Section>
-      <Section title="Participants" icon={Users} empty={(b.participants ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Participants" icon={Users} empty={(b.participants ?? []).length === 0}>
         <ul className="grid gap-2 text-sm sm:grid-cols-2">
           {(b.participants ?? []).map((p) => (
             <li key={p.entity_id} className="flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2">
@@ -159,8 +136,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Project state" icon={Milestone} empty={!b.project_state}>
+      </DocumentSection>
+      <DocumentSection title="Project state" icon={Milestone} empty={!b.project_state}>
         <p className="text-answer">
           {b.project_state?.summary}
           <Cites ids={b.project_state?.evidence_ids} chips={chips} />
@@ -176,8 +153,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             ))}
           </ul>
         ) : null}
-      </Section>
-      <Section
+      </DocumentSection>
+      <DocumentSection
         title={`Changes since ${dueText(out.window_start.slice(0, 10))}`}
         icon={GitCompareArrows}
         empty={(b.changes_since_last ?? []).length === 0}
@@ -190,8 +167,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Commitments" icon={ClipboardList} empty={(b.commitments ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Commitments" icon={ClipboardList} empty={(b.commitments ?? []).length === 0}>
         <ul className="flex flex-col gap-2 text-sm">
           {(b.commitments ?? []).map((c, i) => {
             const owner = c.uncertain || !c.owner_entity_id ? null : names.get(c.owner_entity_id);
@@ -208,8 +185,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             );
           })}
         </ul>
-      </Section>
-      <Section title="Deadlines" icon={CalendarClock} empty={(b.deadlines ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Deadlines" icon={CalendarClock} empty={(b.deadlines ?? []).length === 0}>
         <ul className="flex flex-col gap-1.5 text-sm">
           {(b.deadlines ?? []).map((d) => (
             <li key={`${d.subject}-${d.due}`} className="tabular">
@@ -218,8 +195,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Documents to review" icon={FileText} empty={(b.documents_to_review ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Documents to review" icon={FileText} empty={(b.documents_to_review ?? []).length === 0}>
         <ul className="flex flex-col gap-1.5 text-sm">
           {(b.documents_to_review ?? []).map((d) => (
             <li key={d.document_version_id}>
@@ -228,8 +205,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Talking points" icon={MessageSquareText} empty={(b.talking_points ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Talking points" icon={MessageSquareText} empty={(b.talking_points ?? []).length === 0}>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm marker:text-primary/60">
           {(b.talking_points ?? []).map((t) => (
             <li key={t.text}>
@@ -238,8 +215,8 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
-      <Section title="Questions" icon={CircleHelp} empty={(b.questions ?? []).length === 0}>
+      </DocumentSection>
+      <DocumentSection title="Questions" icon={CircleHelp} empty={(b.questions ?? []).length === 0}>
         <ul className="flex flex-col gap-1.5 text-sm">
           {(b.questions ?? []).map((q) => (
             <li key={q.text}>
@@ -252,14 +229,14 @@ function Body({ out, chips, timeZone }: { out: BriefOut; chips: Chips; timeZone?
             </li>
           ))}
         </ul>
-      </Section>
+      </DocumentSection>
       {b.narrative ? (
-        <Section title="In short" icon={MessageSquareText}>
+        <DocumentSection title="In short" icon={MessageSquareText}>
           <p className="text-answer">
             {b.narrative.text}
             <Cites ids={b.narrative.evidence_ids} chips={chips} />
           </p>
-        </Section>
+        </DocumentSection>
       ) : null}
     </div>
   );

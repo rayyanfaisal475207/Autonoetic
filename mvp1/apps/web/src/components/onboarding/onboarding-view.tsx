@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { api, describeError, queryKeys, unwrap } from "@/lib/api";
-import { formatDue, goalKeys, type Onboarding, type OnboardingAnswers } from "@/lib/goals";
+import { formatDue } from "@/lib/due";
+import { goalKeys, type Onboarding, type OnboardingAnswers } from "@/lib/goals";
 
 type Question = Onboarding["questions"][number];
 type Answers = { [K in keyof OnboardingAnswers]: OnboardingAnswers[K] };

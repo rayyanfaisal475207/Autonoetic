@@ -9,6 +9,7 @@ import { PanelError } from "@/components/panel-state";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DueChip } from "@/components/ui/due-chip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
@@ -17,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import { describeError, queryKeys, type CommitmentView } from "@/lib/api";
+import { isPast } from "@/lib/due";
 import {
   type CommitmentFilter,
   confirmOwner,
@@ -153,19 +155,12 @@ function GoalLink({ item, busy, onLink }: { item: CommitmentView; busy: boolean;
   );
 }
 
-/** Overdue in the conflict colour, due within two days in the possible colour (plan §7.7). */
-function dueTone(item: CommitmentView, now: number): string {
-  const due = item.due_at ? Date.parse(item.due_at) : item.due_date ? Date.parse(`${item.due_date}T23:59:59`) : NaN;
-  if (item.status !== "open" || Number.isNaN(due)) return "bg-muted text-muted-foreground";
-  if (due < now) return "bg-state-conflict-soft text-state-conflict";
-  if (due - now < 2 * 24 * 3600 * 1000) return "bg-state-possible-soft text-state-possible";
-  return "bg-muted text-muted-foreground";
-}
-
 function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: string) => void; now: number }) {
   const queryClient = useQueryClient();
   const [addingDue, setAddingDue] = useState(false);
   const titleId = useId();
+  const due = item.due_at ?? item.due_date;
+  const open = item.status === "open";
   const act = useMutation({
     mutationFn: async (run: () => Promise<CommitmentView>) => run(),
     onSuccess: (updated) => {
@@ -184,7 +179,6 @@ function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: stri
     },
   });
   const busy = act.isPending || remove.isPending;
-  const open = item.status === "open";
   const evidenceText = statusEvidenceText(item);
   return (
     <li>
@@ -210,9 +204,12 @@ function Item({ item, onDone, now }: { item: CommitmentView; onDone: (text: stri
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <h2 id={titleId} className="text-h3 text-pretty">{item.description}</h2>
-            <p className={cn("inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium tabular", dueTone(item, now))}>
-              <Clock aria-hidden className="size-3.5 shrink-0" />
-              {`${whoShort(item)} · ${dueText(item)}`}
+            {/* Overdue in the conflict colour, due within two days in the possible colour (plan §7.7). */}
+            <p className="flex">
+              <DueChip due={due} open={open} overdue={open && isPast(due, now)} now={now} icon={Clock} shape="pill"
+                className="gap-1.5 whitespace-normal tabular">
+                {`${whoShort(item)} · ${dueText(item)}`}
+              </DueChip>
             </p>
           </div>
         </div>

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { DueChip } from "@/components/goals/due-chip";
+import { DueChip } from "@/components/ui/due-chip";
 import { emptyFields, GoalDialog, type GoalFields } from "@/components/goals/goal-form";
 import { PanelError } from "@/components/panel-state";
 import { PlanMyWeekButton } from "@/components/plans/plan-my-week";

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Person, PersonDetail as Detail, ReviewItem } from "@/lib/api";
-import { relationText, reviewReasons } from "@/lib/people";
+import { groupByQuestion, namesText, relationText, reviewReasons } from "@/lib/people";
 import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery, router } from "@/test/render";
 
@@ -182,6 +182,67 @@ describe("IdentityReview", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("You won't be asked again for 30 days.");
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ decision: "not_sure" });
     expect(await screen.findByText("Nothing to review.")).toBeInTheDocument();
+  });
+});
+
+describe("IdentityReview by question", () => {
+  const Q = "c1000000-0000-4000-8000-0000000000aa";
+  const P2 = "c1000000-0000-4000-8000-000000000002";
+  const P3 = "c1000000-0000-4000-8000-000000000003";
+  const AK = "e1000000-0000-4000-8000-0000000000a1";
+  const HS = "e1000000-0000-4000-8000-0000000000b1";
+  const HS2 = "e1000000-0000-4000-8000-0000000000b2";
+  const who = (id: string, name: string) => ({ id, display_name: name, names: [name], emails: [], source_types: ["gmail"] });
+  // Ali Khan (SARA2) ~ Ali Khan (SARA) and Ali Khan (SARA) ~ A. Khan: one question of two pairs.
+  const first = pair({ question_id: Q });
+  const second = pair({ id: P2, question_id: Q, first: who(AK, "A. Khan"), second: first.second });
+  const alone = pair({ id: P3, question_id: null, first: who(HS, "Hira Siddiqui"), second: who(HS2, "Hira S.") });
+
+  it("groups pairs by question, keeps one alone, and keeps a question until its last pair is answered", async () => {
+    const answered = new Set<string>();
+    const calls = mockApi({
+      "GET /api/v1/identity-review": () => ({ status: 200, body: [first, alone, second].filter((p) => !answered.has(p.id)) }),
+      [`POST /api/v1/identity-review/${PAIR}`]: () => {
+        answered.add(PAIR);
+        return { status: 200, body: pair({ status: "separate", answer: "different", question_id: null }) };
+      },
+      [`POST /api/v1/identity-review/${P2}`]: () => {
+        answered.add(P2);
+        return { status: 200, body: { ...second, status: "separate", answer: "different", question_id: null } };
+      },
+    });
+    renderWithQuery(<IdentityReview />);
+    const user = userEvent.setup();
+    const question = await screen.findByRole("region", { name: "Are any of Ali Khan, Ali Khan and A. Khan the same person?" });
+    expect(within(question).getByText("1 of 2")).toBeInTheDocument();
+    const parts = within(question).getAllByRole("article");
+    expect(parts).toHaveLength(2);
+    expect(within(parts[1]!).getByRole("heading", { level: 3, name: "Is A. Khan the same person as Ali Khan?" })).toBeInTheDocument();
+    expect(within(parts[1]!).getByText("Pair 2 of 2")).toBeInTheDocument();
+    // A pair with no question is a question of its own, after the first in the order given.
+    const own = screen.getByRole("article", { name: "Is Hira Siddiqui the same person as Hira S.?" });
+    expect(within(own).getByRole("heading", { level: 2 })).toBeInTheDocument();
+    expect(within(own).getByText("2 of 2")).toBeInTheDocument();
+    await expectAccessible();
+
+    await user.click(within(parts[0]!).getByRole("button", { name: "Different people" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Kept as two people.");
+    // One pair left: still the same question, now of one part.
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    const left = screen.getByRole("article", { name: "Is A. Khan the same person as Ali Khan?" });
+    await user.click(within(left).getByRole("button", { name: "Different people" }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([
+      `/api/v1/identity-review/${PAIR}`,
+      `/api/v1/identity-review/${P2}`,
+    ]);
+  });
+
+  it("groups in the order given and names everyone once", () => {
+    const questions = groupByQuestion([first, alone, second]);
+    expect(questions.map((q) => q.pairs.map((p) => p.id))).toEqual([[PAIR, P2], [P3]]);
+    expect(namesText(questions[0]!.people)).toBe("Ali Khan, Ali Khan and A. Khan");
+    expect(namesText([{ display_name: "Sara" }, { display_name: "S. Ahmed" }])).toBe("Sara and S. Ahmed");
   });
 });
 

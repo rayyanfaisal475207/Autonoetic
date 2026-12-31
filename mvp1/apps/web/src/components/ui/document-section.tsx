@@ -4,8 +4,9 @@ import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * One section of a document-like page (wireframe §18c `DocumentSection`): an icon heading and
- * its content, divided from the section above by a hairline. Drawn like the brief's sections.
+ * One section of a document-like page (wireframe §18c `DocumentSection`), shared by the brief and
+ * the plan: an icon heading and its content, divided from the section above by a hairline. An
+ * `empty` section says so in a line instead of its content.
  */
 export function DocumentSection({
   title,
@@ -13,12 +14,16 @@ export function DocumentSection({
   children,
   className,
   tone = "default",
+  empty = false,
+  emptyText = "Nothing found in your sources.",
 }: {
   title: ReactNode;
   icon: LucideIcon;
   children: ReactNode;
   className?: string;
   tone?: "default" | "warning";
+  empty?: boolean;
+  emptyText?: string;
 }) {
   const id = useId();
   return (
@@ -27,7 +32,7 @@ export function DocumentSection({
         <Icon aria-hidden className={cn("size-4", tone === "warning" ? "text-state-possible" : "text-primary")} />
         {title}
       </h2>
-      {children}
+      {empty ? <p className="text-sm text-muted-foreground italic">{emptyText}</p> : children}
     </section>
   );
 }
