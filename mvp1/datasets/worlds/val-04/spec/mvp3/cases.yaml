@@ -27,7 +27,6 @@ proactive:
     need_type: meeting_prep_due
     subject: {event: camp-briefing}
     expect: {need: true, decision: now, level: normal}
-    recommendation: "Your camp call with Bronte Sinclair starts at 16:00. Read the brief first?"
   - id: p05
     at: "2026-04-06T10:00:00+10:00"
     trigger: schedule_tick

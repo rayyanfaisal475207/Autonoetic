@@ -349,3 +349,20 @@ def test_kappa() -> None:
     assert kappa([]) is None
     assert kappa([("now", "now"), ("silent", "silent")]) == 1.0
     assert kappa([("now", "now"), ("now", "silent"), ("silent", "now"), ("silent", "silent")]) == 0
+
+
+def test_an_authors_recommendation_must_pass_the_e19_judges_text_rules() -> None:
+    """The author's words become the gold's example, which the E19 oracle copies: one that
+    leaves out a value to mention, or states a superseded one, is a build problem."""
+    from autonoetic_worldgen.mvp3_gold import _example_problems
+    from autonoetic_worldgen.mvp3_rules import Judgement
+
+    judged = Judgement(need=True, mention=["Hira", "14:00"], avoid=["Friday"])
+    assert _example_problems("p01", "Prepare for Hira's meeting at 14:00.", judged, True) == []
+    assert _example_problems("p01", "prepare for HIRA, at 14:00", judged, True) == []
+    left_out = _example_problems("p01", "Prepare for the meeting at 14:00.", judged, True)
+    assert left_out == ["p01: the author's recommendation leaves out ['Hira']"]
+    stated = _example_problems("p01", "Hira at 14:00, not Friday.", judged, True)
+    assert stated == ["p01: the author's recommendation states ['Friday']"]
+    assert _example_problems("p01", "Anything.", judged, False) == []  # a silent case shows none
+    assert _example_problems("p01", None, judged, True) == []  # the generated example is used

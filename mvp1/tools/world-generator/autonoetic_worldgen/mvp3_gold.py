@@ -283,6 +283,25 @@ def _mismatch(case_id: str, expected: Any, judged: Judgement, delivery: Delivery
     return problems
 
 
+def _norm(value: object) -> str:
+    """As the E19 judge compares text: case, commas and spacing ignored."""
+    return " ".join(str(value).casefold().replace(",", " ").split())
+
+
+def _example_problems(case_id: str, text: str | None, judged: Judgement, speaks: bool) -> list[str]:
+    """An author's recommendation is the gold's example, so it must pass the E19 judge's own
+    text rules: name every value the rules say to mention, state none they say to avoid."""
+    if not (text and speaks):
+        return []
+    said = _norm(text)
+    problems = []
+    if missing := [v for v in judged.mention if _norm(v) not in said]:
+        problems.append(f"{case_id}: the author's recommendation leaves out {missing}")
+    if stated := [v for v in judged.avoid if _norm(v) in said]:
+        problems.append(f"{case_id}: the author's recommendation states {stated}")
+    return problems
+
+
 # --- planning -----------------------------------------------------------------------------------
 
 
@@ -606,6 +625,8 @@ def _variant(
     else:
         row, judged, delivery = proactive_row(changed, base, at)
         problems += _mismatch(case.id, case.expect, judged, delivery)
+        speaks = delivery.decision != "silent"
+        problems += _example_problems(case.id, base.recommendation, judged, speaks)
     change = case.change.model_dump(mode="json", exclude_defaults=True)
     differs = [d for key in _COMPARED for d in _differences(base_row.get(key), row.get(key), key)]
     if not differs:
@@ -681,6 +702,8 @@ def build_mvp3_gold(state: Mvp3State, cases: CasesSpec) -> Mvp3Gold:
             gold.problems.append(f"{case.id}: {exc!r}")
             continue
         gold.problems += _mismatch(case.id, case.expect, judged, delivery)
+        speaks = delivery.decision != "silent"
+        gold.problems += _example_problems(case.id, case.recommendation, judged, speaks)
         if (row["family"] == "proactive") != case.id.startswith("p"):
             gold.problems.append(f"{case.id}: a p case is a need to act on, an s case is silent")
         if judged.need and not row["evidence"]:
