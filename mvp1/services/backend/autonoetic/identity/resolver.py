@@ -17,6 +17,12 @@ lock (``identity.lock``) until it ends, so two workers never create the same new
    band becomes a ``needs_review`` candidate with an insight-feed item; the rest are recorded
    ``separate`` by the system. Every pair records ``policy_version``.
 
+**One question per cluster** (M3-22b). The open review pairs that join, directly or through
+one another, the same entities are one question for the user: "these may be one person". The
+insight feed holds one item per question (:func:`announce`), not one per pair, so a first name
+that may be any of three people asks once. The item moves to another open pair of its question
+when the pair it named is answered, and closes with the question's last pair.
+
 A pair the user already answered is never asked again ("Different people"), or not before its
 suppression ends ("Not sure", 30 days). Aliases are never moved between entities: a merge is a
 redirect, so unmerge restores them exactly.
@@ -27,7 +33,7 @@ from datetime import datetime, timedelta
 from uuid import UUID, uuid5
 
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import delete, func, select, tuple_
+from sqlalchemy import delete, func, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -284,16 +290,113 @@ def feed_item(session: Session, candidate: IdentityCandidate, now: datetime) -> 
     return nid
 
 
+def _open_edges(session: Session) -> list[tuple[UUID, UUID, UUID]]:
+    """Every open review pair as (pair, side, side), sides followed through redirects, oldest
+    first."""
+    rows = session.execute(
+        text(
+            "SELECT id, entity_canonical_id(entity_id), entity_canonical_id(candidate_entity_id)"
+            " FROM identity_candidates WHERE status = 'needs_review' ORDER BY created_at, id"
+        )
+    ).all()
+    return [(UUID(str(i)), UUID(str(a)), UUID(str(b))) for i, a, b in rows]
+
+
+def questions(session: Session) -> dict[UUID, UUID]:
+    """Each open pair's question: the oldest open pair of its connected group (the pairs
+    that join, directly or through one another, the same entities)."""
+    edges = _open_edges(session)
+    parent: dict[UUID, UUID] = {}
+
+    def root(x: UUID) -> UUID:
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for _, a, b in edges:
+        parent[root(a)] = root(b)
+    first: dict[UUID, UUID] = {}
+    out = {}
+    for pair, a, _ in edges:
+        out[pair] = first.setdefault(root(a), pair)
+    return out
+
+
+def question_pairs(session: Session, entity_ids: list[UUID]) -> list[UUID]:
+    """The open pairs of the question these entities are in, oldest first."""
+    edges = _open_edges(session)
+    reached = {canonical_id(session, e) for e in entity_ids}
+    found: list[UUID] = []
+    grew = True
+    while grew:
+        grew = False
+        for pair, a, b in edges:
+            if pair not in found and (a in reached or b in reached):
+                found.append(pair)
+                reached |= {a, b}
+                grew = True
+    order = {pair: n for n, (pair, _, _) in enumerate(edges)}
+    return sorted(found, key=order.__getitem__)
+
+
+def _unread_items(session: Session, pair_ids: list[UUID]) -> list[Notification]:
+    if not pair_ids:
+        return []
+    return list(
+        session.scalars(
+            select(Notification)
+            .where(
+                Notification.kind == "identity_review",
+                Notification.topic_key.in_([f"identity:{p}" for p in pair_ids]),
+                Notification.status == "unread",
+            )
+            .order_by(Notification.created_at, Notification.id)
+        )
+    )
+
+
+def announce(session: Session, rows: list[IdentityCandidate], now: datetime) -> None:
+    """Put new open pairs to the user: one feed item for their question. A question that
+    already has an item asks nothing new; two questions that the new pairs join keep the older
+    item, and the other is withdrawn."""
+    if not rows:
+        return
+    sides = [e for r in rows for e in (r.entity_id, r.candidate_entity_id)]
+    items = _unread_items(session, question_pairs(session, sides))
+    if not items:
+        feed_item(session, rows[0], now)
+        return
+    for extra in items[1:]:
+        extra.status, extra.withdrawn_at = "withdrawn", now
+
+
 def close_feed_items(
     session: Session, candidate_id: UUID, now: datetime, *, withdraw: bool
 ) -> None:
-    for n in session.scalars(
-        select(Notification).where(
-            Notification.kind == "identity_review",
-            Notification.topic_key == f"identity:{candidate_id}",
-            Notification.status == "unread",
-        )
-    ):
+    """The pair is no longer open (its status already says so). Its feed item moves to
+    another open pair of its question, or, when none is left, is marked read (answered) or
+    withdrawn (moot)."""
+    items = _unread_items(session, [candidate_id])
+    if not items:
+        return
+    pair = session.get(IdentityCandidate, candidate_id)
+    groups = []
+    if pair is not None:
+        for side in (pair.entity_id, pair.candidate_entity_id):
+            group = question_pairs(session, [side])
+            if group and group not in groups:
+                groups.append(group)
+    if groups:
+        for n in items:
+            n.topic_key = f"identity:{groups[0][0]}"  # the question goes on
+        for group in groups[1:]:  # an answer split the question in two: each is asked
+            if not _unread_items(session, group):
+                rest = session.get(IdentityCandidate, group[0])
+                if rest is not None:
+                    feed_item(session, rest, now)
+        return
+    for n in items:
         if withdraw:
             n.status, n.withdrawn_at = "withdrawn", now
         else:
@@ -454,16 +557,16 @@ def resolve_mention(
     add_aliases(session, user_id, entity.id, mention, now)
     reason = scored[0][3].reason_code if scored else "NO_CANDIDATE"
     decide(session, user_id, "create", [entity.id], reason, now, policy_version=policy.version)
-    review = []
+    asked = []
     for score, features, profile, decision in scored:
         row = record_pair(
             session, user_id, entity.id, profile, mention, features.as_json(),
             score, decision.band, policy, now,
         )  # fmt: skip
         if row is not None:
-            feed_item(session, row, now)
-            review.append(row.id)
-    return Resolution(entity.id, reason, created=True, review=review)
+            asked.append(row)
+    announce(session, asked, now)  # one question for the new person and all they may be
+    return Resolution(entity.id, reason, created=True, review=[r.id for r in asked])
 
 
 def intake_item(session: Session, user_id: UUID, item_id: UUID, now: datetime) -> int:

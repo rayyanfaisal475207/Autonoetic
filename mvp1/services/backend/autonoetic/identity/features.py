@@ -20,7 +20,13 @@ it is reached only through the user's addresses, "I"/"me" and the user's name in
 * ``role_account`` — either side is a shared or automated mailbox;
 * ``source_type`` — where the mention came from;
 * ``conflicting_attribute`` — the mention brings an address and the entity has a *verified*
-  address (the user's confirmation or an authoritative contact) that differs.
+  address (the user's confirmation or an authoritative contact) that differs;
+* ``same_name_new_address`` — the mention brings an address the entity does not have, the
+  entity has an address of its own, and the mention's full name (two words or more) is one of
+  the entity's names: one person writing from a second address, or a namesake;
+* ``short_name`` — neither side brings an exact shared address and one side's name is a
+  shorter form of a name of the other (:func:`short_form`): "Usman" or "U. Tariq" beside
+  "Usman Tariq". A short name is a question at most, never a merge (REQ-4.8-03).
 """
 
 from collections.abc import Iterable
@@ -65,6 +71,8 @@ class Features:
     role_account: bool
     source_type: str
     conflicting_attribute: bool
+    same_name_new_address: bool = False
+    short_name: bool = False
 
     def as_json(self) -> dict[str, Any]:
         out = asdict(self)
@@ -124,7 +132,39 @@ def pair_features(
         conflicting_attribute=bool(mention.email)
         and bool(profile.verified_emails)
         and mention.email not in profile.emails,
+        same_name_new_address=bool(mention.email)
+        and bool(profile.emails)
+        and mention.email not in profile.emails
+        and len(words) >= 2
+        and key in profile.names,
+        short_name=bool(key)
+        and not (bool(mention.email) and mention.email in profile.emails)
+        and any(short_form(key, n) or short_form(n, key) for n in profile.names),
     )
+
+
+def short_form(short: str, full: str) -> bool:
+    """``short`` (a name key) is a shorter form of ``full``: each of its words is a word of
+    ``full`` or the initial of one ("b." or "b" for "bilal"), at least one is a whole word of
+    three letters or more, and it has fewer words or uses an initial ("Usman", "U. Tariq" for
+    "Usman Tariq"). No nickname or per-name table: "Mimi" is not a form of "Maryam"."""
+    words = [w.rstrip(".") for w in name_tokens(short)]
+    whole = name_tokens(full)
+    if not words or len(words) > len(whole) or "" in words:
+        return False
+    if not any(len(w) >= MIN_BLOCK_TOKEN and w in whole for w in words):
+        return False
+    left = list(whole)
+    initials = 0
+    for w in words:
+        match = next((t for t in left if t == w), None)
+        if match is None and len(w) == 1:
+            match = next((t for t in left if t.startswith(w) and len(t) > 1), None)
+            initials += match is not None
+        if match is None:
+            return False
+        left.remove(match)
+    return len(words) < len(whole) or initials > 0
 
 
 # --- database side -------------------------------------------------------------------------------

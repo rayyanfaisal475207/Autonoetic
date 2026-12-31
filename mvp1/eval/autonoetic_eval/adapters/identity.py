@@ -160,6 +160,12 @@ def _tables(session: Session) -> dict[str, Any]:
         "redirects": int(
             session.execute(text("SELECT count(*) FROM entity_redirects")).scalar_one()
         ),
+        # The questions put to the user: one insight-feed item each (one per cluster of open
+        # pairs since M3-22b, one per pair before), by status.
+        "review_items_by_status": counts(
+            "SELECT status, count(*) FROM notifications WHERE kind = 'identity_review'"
+            " GROUP BY status"
+        ),
     }
 
 

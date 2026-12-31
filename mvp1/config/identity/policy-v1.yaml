@@ -20,6 +20,13 @@
 #   * candidates never cross users (row-level security) and never include the user's own
 #     entity, which is reached only through the user's addresses, "I"/"me" and their name.
 #
+# Two name-only cases reach the review band in code, never a merge (M3-22b, decided 2026-12-26):
+#   * a short name (a first name, or initials with a surname: "Usman", "U. Tariq") beside a
+#     known full name, when the two share context; the score has no feature for it;
+#   * from a Gmail, Calendar, .eml or Drive header, a known person's full name with an address
+#     that person does not have yet (a second, often personal, address), even without context.
+# Open review pairs that join the same people are one question: one insight-feed item.
+#
 # Per-source bands. "auto_merge" says what may link a mention to an existing person without
 # asking: "exact_email" (an exact, non-role address), "verified_email" (an exact, verified,
 # non-role address), "score_and_context" (score above auto_merge_min and context_overlap),

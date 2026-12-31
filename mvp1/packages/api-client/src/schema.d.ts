@@ -6367,6 +6367,8 @@ export interface components {
             id: string;
             /** Policy Version */
             policy_version: string;
+            /** Question Id */
+            question_id?: string | null;
             /** Score */
             score: number;
             second: components["schemas"]["ReviewPersonOut"] | null;
