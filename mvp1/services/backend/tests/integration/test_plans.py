@@ -339,7 +339,7 @@ def test_tc_4_13_05_accept_edit_reject_and_add_to_calendar(world: World) -> None
         r.event_type
         for r in world.rows(
             "SELECT event_type FROM outbox_events WHERE user_id = :u AND event_type LIKE 'plan.%'"
-            " ORDER BY created_at, aggregate_version"
+            " ORDER BY seq"  # write order: one transaction gives its events one created_at
         )
     ]
     assert events[0] == EventType.PLAN_PROPOSED.value
