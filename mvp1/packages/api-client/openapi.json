@@ -11250,6 +11250,18 @@
             "title": "Policy Version",
             "type": "string"
           },
+          "question_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
+          },
           "score": {
             "title": "Score",
             "type": "number"

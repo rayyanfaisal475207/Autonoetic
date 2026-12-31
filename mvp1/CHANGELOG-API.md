@@ -2,6 +2,15 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-22b identity asks per cluster (REQ-4.8-03, REQ-4.8-05)
+
+Open review pairs that join the same people, directly or through one another, are now one question: the insight feed holds one `identity_review` item per question, not one per pair. A first name or initials beside a known full name with shared context, and a known full name from an address new to that person, can now reach review. They are only ever asked about, never merged.
+
+**Changed**
+
+| Route | Change |
+|---|---|
+| `GET /identity-review`, `POST /identity-review/{candidate_id}` | `ReviewItemOut.question_id` (UUID or null, added): the question the pair belongs to, the id of its oldest open pair, shared by every pair of the question; null once the pair is answered. |
 ## 2026-12-31 — MVP 3 M3-04 GitHub App (REQ-4.6-05 to -07; REQ-4.8-01, -02; REQ-4.2-02 to -04)
 
 A GitHub App with read-only permissions (metadata, issues, pull requests, contents) is installed by the user at GitHub on the repositories they pick there; back in Autonoetic they choose which of those to collect. Each chosen repository is one `github_repo` source with its own REST cursor, consent and per-purpose permissions. Only issues, pull request titles, descriptions and states, commit messages and times, and releases are stored, never diffs, files or code. Authors' and assignees' GitHub logins are alias evidence for identity resolution. A repository's activity, or its absence, never feeds a behaviour, need or suggestion.

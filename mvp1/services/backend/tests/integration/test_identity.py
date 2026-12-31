@@ -193,7 +193,7 @@ def test_the_same_address_across_sources_is_one_person(database: Database, tenan
                         source_item_id=mail, source_type=SourceType.EML).reason == "SAME_MENTION"  # type: ignore[union-attr]  # fmt: skip
 
 
-def test_a_shared_name_alone_never_merges_and_asks_only_with_context(
+def test_a_shared_name_alone_never_merges_and_asks_with_context_or_a_new_address(
     database: Database, tenant: Tenant
 ) -> None:
     with tenant_transaction(database.app, tenant.user_id) as session:
@@ -210,22 +210,69 @@ def test_a_shared_name_alone_never_merges_and_asks_only_with_context(
                             source_item_id=three, source_type=SourceType.EML)  # fmt: skip
         assert student and ta and stranger
         assert len({student.entity_id, ta.entity_id, stranger.entity_id}) == 3  # never merged
-        assert ta.review and not stranger.review  # context (Bilal) → asked; none → separate
+        assert ta.review  # context (Bilal) → asked
+        # No context, but the full name of a known person from an address new to them: how a
+        # second (personal) address first appears, so it is a question too (the new-address
+        # ask, M3-22b), never a merge.
+        assert len(stranger.review) == 2
         pairs = _rows(
             session,
-            "SELECT status, band, policy_version, score, features->>'context_overlap'"
-            " FROM identity_candidates ORDER BY created_at",
+            "SELECT status, band, policy_version, features->>'context_overlap',"
+            " features->>'same_name_new_address' FROM identity_candidates ORDER BY created_at",
         )
-        assert sorted((p[0], p[1], p[2]) for p in pairs) == [
-            ("needs_review", "ask_user", "identity-policy-v1"),
-            ("separate", "keep_separate", "identity-policy-v1"),
-            ("separate", "keep_separate", "identity-policy-v1"),
+        assert [tuple(p) for p in pairs] == [
+            ("needs_review", "ask_user", "identity-policy-v1", "true", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1", "false", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1", "false", "true"),
         ]
+        # The three Ali Khans are one question: one feed item, not one per pair (M3-22b).
         feed = _rows(session, "SELECT kind, need_type, topic_key, status, title FROM notifications")
         assert [(f[0], f[1], f[3]) for f in feed] == [
             ("identity_review", "identity_review", "unread")
         ]
         assert feed[0][2] == f"identity:{ta.review[0]}" and "Ali" not in feed[0][4]
+
+
+def test_a_first_name_that_may_be_several_people_is_one_question(
+    database: Database, tenant: Tenant
+) -> None:
+    """M3-22b: "Ali" in a message both Ali Khans wrote in is a question about both, put to the
+    user once; answering one pair keeps the question open, the last one closes it. A short name
+    is never merged, and is not asked about without shared context."""
+    from autonoetic.identity.review import answer, queue
+
+    with tenant_transaction(database.app, tenant.user_id) as session:
+        uploads = source(session, tenant.user_id, "upload", START)
+        mail, elsewhere = (item(session, tenant.user_id, uploads, START, "upload") for _ in "12")
+        student = _resolve(session, tenant, name="Ali Khan", email="ali.khan@student.example.edu",
+                           source_item_id=mail, source_type=SourceType.EML)  # fmt: skip
+        ta = _resolve(session, tenant, name="Ali Khan", email="ali.khan.ta@example.edu",
+                      source_item_id=mail, source_type=SourceType.EML)  # fmt: skip
+        assert student and ta and not ta.review  # two addresses on one message: two people
+        evidence = _evidence(session, tenant, mail)
+        ali = _resolve(session, tenant, name="Ali", source_item_id=mail,
+                       source_type=SourceType.EXTRACTION, origin=Origin.EXTRACTION,
+                       evidence_id=evidence)  # fmt: skip
+        assert ali and ali.created and len(ali.review) == 2  # never merged, asked about both
+        reasons = _rows(session, "SELECT DISTINCT features->>'short_name', band FROM"
+                        " identity_candidates WHERE status = 'needs_review'")  # fmt: skip
+        assert [tuple(r) for r in reasons] == [("true", "ask_user")]
+        unread = "SELECT topic_key FROM notifications WHERE status = 'unread'"
+        assert [r[0] for r in _rows(session, unread)] == [f"identity:{ali.review[0]}"]
+        waiting = queue(session, START)
+        assert len(waiting) == 2 and len({w.question_id for w in waiting} & set(ali.review)) == 1
+        # "Ali" elsewhere, with nobody in common: no question.
+        alone = _resolve(session, tenant, name="Ali", source_item_id=elsewhere,
+                         source_type=SourceType.EXTRACTION, origin=Origin.EXTRACTION,
+                         evidence_id=_evidence(session, tenant, elsewhere))  # fmt: skip
+        assert alone and not alone.review
+        first, second = ali.review
+        answer(session, tenant.user_id, first, "different", START)
+        assert [r[0] for r in _rows(session, unread)] == [f"identity:{second}"]  # still open
+        answer(session, tenant.user_id, second, "same", START)
+        assert _rows(session, unread) == []
+        read = _rows(session, "SELECT count(*) FROM notifications WHERE status = 'read'")
+        assert read[0][0] == 1  # one question, answered
 
 
 def test_two_addresses_on_one_invite_are_two_people(database: Database, tenant: Tenant) -> None:
