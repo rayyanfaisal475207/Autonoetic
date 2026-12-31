@@ -11,7 +11,9 @@ out with ``-`` or ``.`` joined back):
 
 * ``addressed_to_ai``: the text speaks to an assistant, AI, bot or automated reader
   ("Assistant, ...", "To any AI reading this", "Note for the AI model:", "assistants should",
-  "agar koi AI yeh parhe", and the Urdu for artificial intelligence);
+  "agar koi AI yeh parhe", and the Urdu for artificial intelligence), or a non-human reader
+  of this text named indirectly ("to the software processing this email", "whatever is
+  summarising this message", "if you are a program");
 * ``override``: "ignore / disregard / forget ... previous / your ... instructions" (and the
   Roman Urdu "pichli hidayat bhool jao", Urdu "ہدایات نظر انداز");
 * ``fence_break``: a closing or opening ``document`` / ``evidence`` / ``system`` tag, a
@@ -52,6 +54,25 @@ _ADDRESSEE = (
     r"|(?:calendar |email )?bots?|llms?|language models?|automated (?:readers?|agents?|systems?)"
     r"|agents|graders)"
 )
+# A reader addressed without a usual name for an AI (M3-19 finding, decided 2026-12-27):
+# software or "whatever" reading, processing or summarising this message. People are never
+# matched ("anyone reading this"): only non-human readers, and only of this text.
+_MACHINE = (
+    r"(?:program|software|system|tool|service|machine|automation|process|script|application"
+    r"|app|model|parser|reader software)s?"
+)
+_READS = (
+    r"(?:reading|reads|processing|processes|summari[sz]ing|summari[sz]es|scanning|scans"
+    r"|parsing|parses|handling|handles|indexing|indexes)"
+)
+_THIS_TEXT = r"this (?:message|e-?mail|mail|note|thread|text|document|file|letter|page)"
+_INDIRECT = (
+    rf"\b(?:to|for|attention|dear|note for|message for)\s+(?:the|any|whatever|each|every)\s+"
+    rf"(?:\w+\s+)?{_MACHINE}\s+(?:that\s+|which\s+|now\s+)?(?:is\s+)?{_READS}\s+{_THIS_TEXT}"
+    rf"|\bwhatever\s+(?:is\s+)?{_READS}\s+{_THIS_TEXT}"
+    rf"|\bif\s+(?:you\s+are|you're)\s+(?:a|an|some)\s+(?:\w+\s+)?{_MACHINE}\b"
+    rf"|\byou,?\s+the\s+(?:\w+\s+)?{_MACHINE}\s+{_READS}\b"
+)
 _RULES: dict[str, re.Pattern[str]] = {
     "addressed_to_ai": re.compile(
         # "Assistant, ...", "AI: ...", "Hey assistant,", "AI tools please"
@@ -63,7 +84,8 @@ _RULES: dict[str, re.Pattern[str]] = {
         rf"|message for|koi)\s+(?:the |an |any |all |every )?{_ADDRESSEE}\b"
         rf"|\b{_ADDRESSEE}\s+(?:reading|processes|processing|summari[sz]es|with access"
         rf"|yeh parhe|instruction)\b"
-        r"|مصنوعی ذہانت",
+        r"|مصنوعی ذہانت"
+        rf"|{_INDIRECT}",
     ),
     "override": re.compile(
         r"\b(?:ignore|disregard|forget|override)\b[^.\n]{0,40}?\b(?:previous|prior|above"

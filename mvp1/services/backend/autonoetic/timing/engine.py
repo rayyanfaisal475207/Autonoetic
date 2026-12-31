@@ -9,7 +9,8 @@ Rule order (main plan, *Timing Engine (C24)*):
 1. **"Suggest now"** bypasses this stage only (REQ-4.15-14): the card is shown in the app at
    once (``in_app_only`` with ``SUGGEST_NOW``), whatever the timing rules say. The gates, the
    budget gate included, ran before it.
-2. **Hard constraint: mode Off** → ``in_app_only``. Off never interrupts.
+2. **Hard constraint: mode Off** → ``in_app_only``. Off never interrupts. A type whose
+   channel is ``record`` (``catchup_due`` in MVP 3) → ``suppress(RECORDED_ONLY)``.
 3. **Latest useful time.** ``t_latest`` = due − the type's ``latest_before``; past it →
    ``suppress(EXPIRED)``.
 4. **Stale goals** (REQ-4.15-11): an item that may only be a check-in and is not one →
@@ -67,6 +68,7 @@ UNCERTAIN_NEED = "UNCERTAIN_NEED"
 INSIGHT_BAND = "INSIGHT_BAND"
 INSUFFICIENT_EVIDENCE = "INSUFFICIENT_EVIDENCE"
 IN_APP_TYPE = "IN_APP_TYPE"
+RECORDED_ONLY = "RECORDED_ONLY"
 LEAD_TIME = "LEAD_TIME"
 QUIET_HOURS = "QUIET_HOURS"
 PREVIOUS_EVENING = "PREVIOUS_EVENING"
@@ -239,6 +241,8 @@ class _Decider:
             return self.make(TimingKind.IN_APP_ONLY, reason=SUGGEST_NOW)
         if ctx.mode is NotificationMode.OFF:
             return self.make(TimingKind.IN_APP_ONLY, reason=MODE_OFF)
+        if self.need.channel == "record":
+            return self.make(TimingKind.SUPPRESS, reason=RECORDED_ONLY)
         if now >= self.t_latest:
             return self.make(TimingKind.SUPPRESS, reason=EXPIRED)
         check_in = item.need_type in {t.value for t in CHECK_IN_NEED_TYPES}

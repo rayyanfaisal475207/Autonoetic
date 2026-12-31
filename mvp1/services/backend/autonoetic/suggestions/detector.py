@@ -123,15 +123,18 @@ class Need:
 
 
 def when_text(moment: datetime, now: datetime, timezone: str, *, has_time: bool = True) -> str:
-    """'today 14:00', 'tomorrow 14:00', or 'Friday 13 March 14:00' in the user's time zone."""
+    """'today, 12 March 14:00', 'tomorrow, 13 March 14:00', or 'Friday 13 March 14:00' in the
+    user's time zone. A near day keeps its date too, so the text can be checked against the
+    evidence (team decision 2026-12-27)."""
     zone = ZoneInfo(timezone)
     local, today = moment.astimezone(zone), now.astimezone(zone).date()
     clock = f" {local:%H:%M}" if has_time else ""
+    date = f"{local.day} {local:%B}"
     if local.date() == today:
-        return f"today{clock}"
+        return f"today, {date}{clock}"
     if local.date() == today + timedelta(days=1):
-        return f"tomorrow{clock}"
-    return f"{local:%A} {local.day} {local:%B}{clock}"
+        return f"tomorrow, {date}{clock}"
+    return f"{local:%A} {date}{clock}"
 
 
 def until_text(moment: datetime, now: datetime) -> str:

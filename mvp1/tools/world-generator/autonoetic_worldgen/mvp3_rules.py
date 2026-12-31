@@ -36,7 +36,9 @@ from autonoetic_worldgen.state import AUTHORITY_RANK
 
 DAY = timedelta(days=1)
 MEETING_WINDOW = timedelta(hours=24)
-MEETING_IDEAL = (timedelta(hours=4), timedelta(minutes=30))  # before the start
+# Before the start: from the Timing Engine's lead time (T-2 h, main plan; kept by the team on
+# 2026-12-27, timing case p04) to its latest useful time (T-30 min).
+MEETING_IDEAL = (timedelta(hours=2), timedelta(minutes=30))
 EVENING_BEFORE = timedelta(hours=3)  # before quiet hours, when the morning is too early
 COMMITMENT_WINDOW = timedelta(hours=48)
 STALLED = timedelta(days=10)
@@ -679,7 +681,8 @@ LEVELS: dict[NeedType, tuple[DeliveryLevel, tuple[DeliveryLevel, ...]]] = {
         DeliveryLevel.NORMAL,
         (DeliveryLevel.NORMAL, DeliveryLevel.HIGH),
     ),
-    NeedType.GOAL_STALLED: (DeliveryLevel.NORMAL, (DeliveryLevel.INSIGHT, DeliveryLevel.NORMAL)),
+    # In-app only: a check-in, not an interruption (team decision 2026-12-27, timing case p08).
+    NeedType.GOAL_STALLED: (DeliveryLevel.INSIGHT, (DeliveryLevel.INSIGHT,)),
     NeedType.MISSING_MILESTONE: (
         DeliveryLevel.INSIGHT,
         (DeliveryLevel.INSIGHT, DeliveryLevel.NORMAL),

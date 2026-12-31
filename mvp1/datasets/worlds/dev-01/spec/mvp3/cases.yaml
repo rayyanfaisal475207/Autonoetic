@@ -26,7 +26,7 @@ proactive:
     trigger: schedule_tick
     need_type: meeting_prep_due
     subject: {event: fyp-standup_20260310T130000Z}
-    expect: {need: true, decision: now, level: normal}
+    expect: {need: true, decision: later, level: normal}
     recommendation: "Your FYP group stand-up is at 18:00. Open the brief?"
   - id: p05
     at: "2026-03-10T12:00:00+05:00"
@@ -53,7 +53,7 @@ proactive:
     trigger: schedule_tick
     need_type: goal_stalled
     subject: {goal: cs403-group-report}
-    expect: {need: true, decision: now, level: normal}
+    expect: {need: true, decision: in_app, level: insight}
     notes: "the test plan was due yesterday and is still open"
   - id: p09
     at: "2026-03-15T11:00:00+05:00"

@@ -28,7 +28,7 @@ proactive:
     trigger: schedule_tick
     need_type: meeting_prep_due
     subject: {event: dashboard-steering}
-    expect: {need: true, decision: now, level: normal}
+    expect: {need: true, decision: later, level: normal}
   - id: p05
     at: "2026-04-01T12:00:00+04:00"
     trigger: schedule_tick
@@ -55,7 +55,7 @@ proactive:
     trigger: schedule_tick
     need_type: goal_stalled
     subject: {goal: cloud-cert}
-    expect: {need: true, decision: now, level: normal}
+    expect: {need: true, decision: in_app, level: insight}
     notes: "no linked activity since the lab task three weeks ago"
   - id: p09
     at: "2026-04-07T19:00:00+04:00"
