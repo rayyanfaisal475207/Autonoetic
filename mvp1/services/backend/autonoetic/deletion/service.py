@@ -50,6 +50,7 @@ from autonoetic.briefing.service import briefing_residue
 from autonoetic.briefing.service import forget_item as forget_item_briefings
 from autonoetic.briefs.store import brief_residue
 from autonoetic.briefs.store import redact_item as redact_item_briefs
+from autonoetic.calendar.cleanup import calendar_residue, remove_item_calendar
 from autonoetic.contacts.cleanup import contact_residue, remove_item_contacts
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import (
@@ -438,6 +439,7 @@ def residue(
             + task_residue(session, item_id)
             + contact_residue(session, item_id)
             + github_residue(session, item_id)
+            + calendar_residue(session, item_id)
             + weight_residue(session, item_id, [UUID(c) for c in chunk_ids])
             + int(
                 session.scalar(
@@ -817,6 +819,8 @@ def _delete_rows(
         count += remove_item_contacts(session, user_id=user_id, item_id=item_id, now=now)
         # A GitHub issue's, pull request's, commit's or release's record (MVP3 M3-04).
         count += remove_item_github(session, item_id=item_id)
+        # A calendar event and its meeting briefs (REQ-4.2-14).
+        count += remove_item_calendar(session, item_id=item_id)
         count += remove_item_memory(
             session, user_id=user_id, item_id=item_id, version_ids=versions, now=now
         )

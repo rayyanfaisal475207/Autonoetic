@@ -70,6 +70,7 @@ from autonoetic.connectors.google_tasks.connector import (
     TaskListInfo,
 )
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
+from autonoetic.connectors.sdk.failures import sync_progress
 from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.oauth import (
     OAuthStateError,
@@ -176,6 +177,19 @@ RuntimeDep = Annotated[CalendarRuntime, Depends(get_calendar_runtime)]
 # --- response models --------------------------------------------------------------------------
 
 
+class SyncProgressOut(BaseModel):
+    """How the current full read of the source is going (REQ-4.2-08): summed over the runs
+    since it began. Items are stored at the end of each run."""
+
+    initial_complete: bool
+    since: datetime | None
+    runs: int
+    items_seen: int
+    items_changed: int
+    items_deleted: int
+    items_stored: int
+
+
 class SyncStatusOut(BaseModel):
     state: (
         str  # connected | syncing | up_to_date | delayed | reauth_required | error | disconnected
@@ -185,6 +199,10 @@ class SyncStatusOut(BaseModel):
     last_attempt_at: datetime | None
     next_sync_at: datetime | None
     events: int
+    progress: SyncProgressOut | None = None
+    # Items that couldn't be processed (REQ-4.2-12): retry or discard them through
+    # /sources/{source_id}/failures.
+    failed_items: int = 0
 
 
 class CalendarOut(BaseModel):
@@ -397,6 +415,7 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
     else:
         state = "up_to_date"
     active = state not in ("disconnected", "reauth_required", "error")
+    progress = sync_progress(session, source.id)
     return SyncStatusOut(
         state=state,
         error_code=code,
@@ -404,6 +423,16 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
         last_attempt_at=last.started_at if last else None,
         next_sync_at=schedule.next_poll_at if schedule and active else None,
         events=events or 0,
+        progress=SyncProgressOut(
+            initial_complete=progress.initial_complete,
+            since=progress.since,
+            runs=progress.runs,
+            items_seen=progress.items_seen,
+            items_changed=progress.items_changed,
+            items_deleted=progress.items_deleted,
+            items_stored=progress.items_stored,
+        ),
+        failed_items=progress.failed_items,
     )
 
 
