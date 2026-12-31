@@ -26,6 +26,8 @@ Each user has one row per job kind (per-user kinds are created by the scheduler 
 | `plan_upkeep` | every hour; pulled forward to 120 s after a planning trigger | – | M3-08: expires undecided plans, asks about ended sessions, ends paused runs whose plan closed, and plans once for pending event triggers |
 | `goal_checkins` | every hour | – | M3-05: asks about milestones whose date has come and raises a check-in for goals and milestones past their date; changes no status |
 | `goal_drift` | every hour | – | M3-09: raises one "Still on track?" check-in per drifting goal (10 days idle, a milestone date passed, 3 plan suggestions put off in 14 days) and withdraws an unread one whose drift is gone; changes no status ([goal-drift.md](goal-drift.md)) |
+| `snooze_reentry` | every hour; pulled forward to each snooze end | – | M3-12: snoozed items re-enter the timing stage, gated again; does nothing while `AUTONOETIC_TIMING_ENGINE` is `v0` ([timing-engine.md](timing-engine.md)) |
+| `email_digest` | 18:00 local | 6 h | M3-14: the optional email digest to the account holder's verified address; sends nothing unless the user turned it on and the SMTP relay is configured ([runbook](../runbooks/email-digest.md)) |
 | `job_runs_prune` | 04:00 local; finished runs older than 30 days | – | M3-01 |
 
 Values not given by the SRS are proposed, not in SRS, and listed as such in the configuration file. Until a kind's owner registers its handler, its runs are recorded `skipped` with outcome `no_handler`.
@@ -46,6 +48,8 @@ A run found later than its kind's grace (the scheduler was down) is recorded `mi
 | The scheduler | Due jobs wait in PostgreSQL; the next scheduler claims them. Each missed slot of an interval job is one run, not a burst; a daily job past its grace is `missed`. |
 
 ## Health
+
+Procedures (last runs and failures, pause and resume, a manual re-run, after downtime): [runbooks/scheduler.md](../runbooks/scheduler.md).
 
 * `GET /healthz` (API): liveness only.
 * `GET /readyz` (API): `database`, `redis` and `scheduler`. The scheduler is `ok`, `lagging` (a due job waited more than `lag_degraded_s`), `stale` (a scheduler's heartbeat is older than `heartbeat_stale_s`: it died without stopping) or `not_running` (no scheduler: a clean stop removes the heartbeat). `lagging` and `stale`, or Redis down, give `degraded` (200); the database down gives `unavailable` (503). Both endpoints are at the root, not proxied by the web app and not in the OpenAPI description.
