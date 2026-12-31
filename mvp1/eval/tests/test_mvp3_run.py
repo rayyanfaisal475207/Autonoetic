@@ -216,28 +216,73 @@ def test_a_broken_check_fails_the_run(
     assert any(f.startswith("E18: oracle scored") for f in entry["checks_failed"])
 
 
-def test_a_module_on_main_that_is_not_wired_is_flagged(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_database_stages_are_measured_only_with_a_database(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(stages, "_present", lambda module: True)
     found = stages.availability()
-    assert found["behaviour"]["status"] == "unwired"  # M3-07: not wired into the eval yet
-    assert found["notifications"]["status"] == "measured"
-    assert found["drift"]["status"] == "measured"
-    assert found["suggestion"]["status"] == "measured"
-    assert found["timing"]["status"] == "measured"
-    assert found["planning"]["status"] == "measured"
-    assert found["need"]["status"] == "needs_database"
-    assert found["notifications"]["status"] == "measured"  # M3-13's delivery policy
+    assert found["need"]["status"] == "needs_database"  # M3-10: Need Detector v1
+    assert found["behaviour"]["status"] == "needs_database"  # M3-07: observation service
+    for name in ("notifications", "drift", "suggestion", "timing", "planning"):
+        assert found[name]["status"] == "measured", name
     assert stages.product_status("E20", found) == "measured"
+    assert stages.product_status("E17", found) == "not_available"
+    assert stages.product_status("E14", found) == "partial"
+    replayed = stages.availability(database=True)
+    assert {s["status"] for s in replayed.values()} == {"measured"}
+    assert stages.product_status("E17", replayed) == "measured"
+    assert stages.product_status("E14", replayed) == "measured"
 
 
 def test_an_unwired_module_warns_without_failing_the_run(
     dev01_mvp3: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(stages, "_present", lambda module: True)
+    later = stages.Stage("later", "M3-99", ("E14",), ("autonoetic.later",), "none", "not wired")
+    monkeypatch.setattr(stages, "STAGES", (*stages.STAGES, later))
     entry = run.evaluate(dev01_mvp3, [conditions.Mvp3Condition.D])
     assert entry["checks_failed"] == []
-    assert any(w.startswith("stage behaviour:") for w in entry["warnings"])
+    assert any(w.startswith("stage later:") for w in entry["warnings"])
     assert entry["product"]["measures"]["E14"]["status"] == "partial"
+    assert entry["product"]["measures"]["E17"]["status"] == "not_available"
+    assert entry["product"]["database"] is None
+
+
+def test_the_database_records_replace_the_need_records_and_add_observations() -> None:
+    records = empty()
+    records["cases"]["p1"] = {"need": {"status": "detected"}, "others": [], "timing": {"x": 1}}
+    replayed = {
+        "cases": {
+            "p1": {"need": {"status": "no_need"}, "others": [{"need_type": "catchup_due"}]},
+            "p2": {"need": {"status": "detected"}, "others": []},
+        },
+        "observations": [{"case_id": "p1", "observation_id": "o1", "status": "active"}],
+    }
+    run._merge(records, replayed)
+    assert records["cases"]["p1"]["need"] == {"status": "no_need"}
+    assert records["cases"]["p1"]["timing"] == {"x": 1}  # the model-free stages' own records
+    assert records["cases"]["p2"]["need"]["status"] == "detected"
+    assert records["observations"] == replayed["observations"]
+
+
+def test_a_validation_world_is_refused_before_any_database_starts(
+    dev01_mvp3: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world = tmp_path / "val-y"
+    world.mkdir()
+    for part in ("spec", "mvp3", "calendar", "timeline"):
+        shutil.copytree(dev01_mvp3 / part, world / part)
+    spec_path = world / "spec" / "world.yaml"
+    spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    spec_path.write_text(yaml.safe_dump({**spec, "partition": "validation"}), encoding="utf-8")
+
+    def no_server(url: str | None) -> None:
+        raise AssertionError("a database started for a validation world")
+
+    monkeypatch.setattr(run, "database_server", no_server)
+    with pytest.raises(run.HeldOutError):
+        run.main([str(world), "--out-dir", str(tmp_path / "out"), "--database"])
+    assert not (tmp_path / "out").exists()
 
 
 def test_the_world_loader_refuses_locked_test_and_missing_parts(

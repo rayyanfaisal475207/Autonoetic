@@ -5,6 +5,10 @@ adapter (tested against the M3-00 contract), and the run marks it ``not_availabl
 is reported for the product, and nothing stands in for it. The reference systems (condition D
 and its ablations) are scored for every measure regardless, so the plumbing is always checked.
 
+A ``database`` stage reads the user's tables: it is measured when the run replays each world into
+a fresh database (``--database``), and ``needs_database`` otherwise, so the model-free run and CI
+are unchanged.
+
 ``modules`` names the package each stage lands in; when one appears on ``main`` without its
 stage being wired here, the run says so (``unwired``), so a landed module is never silently
 left out.
@@ -32,8 +36,9 @@ STAGES = (
         ("E17",),
         ("autonoetic.suggestions.needs",),
         "database",
-        "Need Detector v1 is on main; its rules read the user's tables, so a product E17 needs"
-        " the database replay of the world with goals, which the model-free run doesn't do",
+        "Need Detector v1 runs on a database replay of the world (mvp3.need_replay, --database):"
+        " every case's pass at its moment, as the scheduler's tick runs it; without a database"
+        " the stage needs one",
     ),
     Stage(
         "suggestion",
@@ -88,8 +93,10 @@ STAGES = (
         "M3-07",
         ("E14",),
         ("autonoetic.behaviour",),
-        "none",
-        "behaviour observation is not on main",
+        "database",
+        "the observation service recomputes on the same replay before each case's pass, and"
+        " the observations scheduling may use then are recorded with their status (E14's"
+        " observations); without a database the stage needs one",
     ),
 )
 
@@ -114,14 +121,16 @@ def _present(module: str) -> bool:
         return False
 
 
-def availability() -> dict[str, Any]:
+def availability(*, database: bool = False) -> dict[str, Any]:
+    """Each stage's status. ``database``: the run replays the worlds into a database, so the
+    stages that read the user's tables are measured too."""
     out: dict[str, Any] = {}
     for stage in STAGES:
         on_main = all(_present(m) for m in stage.modules)
         if stage.product == "model_free" and on_main:
             status = "measured"
         elif stage.product == "database" and on_main:
-            status = "needs_database"
+            status = "measured" if database else "needs_database"
         elif on_main:
             status = "unwired"
         else:

@@ -15,9 +15,10 @@ through ``RuleContext.cache``) and turns the answer into findings:
 * ``deadline_at_risk`` (``deadline_at_risk:milestone:<m>``): goal slack below zero at a
   milestone's deadline.
 
-The evidence is the user's own goal records (``app_record``: the history record of the goal's
-confirmation, the accepted session) and, for an overlap, the calendar event. A goal is the user's
-own record, so its entity confidence is 1.
+An overlap's subjects are its goal, the event or the other session's goal, then the sessions
+(``plan``: a plan session's ID). The evidence is the user's own goal records (``app_record``:
+the history record of the goal's confirmation, the accepted session) and, for an overlap, the
+calendar event. A goal is the user's own record, so its entity confidence is 1.
 
 REQ-4.15-11: a changed or abandoned goal, or an active goal past its own date, is measured like
 any other but its findings carry ``check_in_only``: the engine records a deadline risk for it as
@@ -254,6 +255,11 @@ def schedule_conflict(ctx: RuleContext) -> list[Finding]:
             signals.append(_session_signal(o.other_session_id, o.other_goal_id))
             if o.other_goal_id != o.goal_id:
                 subjects.append(subject(SubjectKind.GOAL, o.other_goal_id))
+        # The sessions themselves, after the goal (a card's target stays the goal): what the
+        # conflict is about, so a resolution can name the session to move.
+        subjects.append(subject(SubjectKind.PLAN, o.session_id))
+        if o.event_id is None and o.other_session_id is not None:
+            subjects.append(subject(SubjectKind.PLAN, o.other_session_id))
         out.append(
             Finding(
                 need_type=CONFLICT,

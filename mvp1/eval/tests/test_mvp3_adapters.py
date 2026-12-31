@@ -41,7 +41,7 @@ from autonoetic_contracts.proactive import (
 from mvp3_cases import ACCEPTABLE, case, plan_case
 
 from autonoetic_eval.mvp3 import adapters
-from autonoetic_eval.mvp3.records import empty
+from autonoetic_eval.mvp3.records import empty, topic_of
 from autonoetic_eval.scorers import needs, planning, suggestions, timing
 
 NOW = datetime(2026, 3, 10, 5, 0, tzinfo=UTC)
@@ -92,6 +92,57 @@ def test_need_predictions_become_need_records_for_e17() -> None:
     assert needs.score(gold, out)["decision_f1"] == 1.0
     stranger = adapters.subject(REFS, [SubjectRef(kind=SubjectKind.FACT, id=uuid.uuid4())])
     assert stranger["fact"].startswith("unknown:")
+
+
+EVENT, SESSION, PROJECT, SOURCE = (uuid.uuid4() for _ in range(4))
+NAMED = adapters.MapRefs(
+    names={
+        **REFS.names,
+        (SubjectKind.CALENDAR_EVENT, EVENT): "standup",
+        (SubjectKind.PLAN, SESSION): "ps-1",
+        (SubjectKind.PROJECT, PROJECT): "fyp",
+    }
+)
+
+
+def ref(kind: SubjectKind, ident: uuid.UUID) -> SubjectRef:
+    return SubjectRef(kind=kind, id=ident)
+
+
+def test_a_need_is_about_its_identifying_subject_not_its_context() -> None:
+    """The product lists context beside what a need is about (a meeting's projects, a stalled
+    goal's passed milestones, the goal a session serves); the world's subject is the latter."""
+    cases = [
+        (NeedType.MEETING_PREP_DUE, [ref(SubjectKind.CALENDAR_EVENT, EVENT),
+                                     ref(SubjectKind.PROJECT, PROJECT)], {"event": "standup"}),
+        (NeedType.GOAL_STALLED, [ref(SubjectKind.GOAL, GOAL), ref(SubjectKind.MILESTONE, MS)],
+         {"goal": "cgpa"}),
+        (NeedType.MISSING_MILESTONE, [ref(SubjectKind.GOAL, GOAL)], {"goal": "cgpa"}),
+        (NeedType.DEADLINE_AT_RISK, [ref(SubjectKind.MILESTONE, MS), ref(SubjectKind.GOAL, GOAL)],
+         {"milestone": "ms-1"}),
+        (NeedType.DEADLINE_AT_RISK, [ref(SubjectKind.FACT, FACT)], {"fact": "midterm"}),
+        (NeedType.SCHEDULE_CONFLICT, [ref(SubjectKind.GOAL, GOAL), ref(SubjectKind.GOAL, OTHER),
+                                      ref(SubjectKind.MILESTONE, MS)],
+         {"goal": "cgpa", "other_goal": "fyp"}),
+        (NeedType.SCHEDULE_CONFLICT, [ref(SubjectKind.GOAL, GOAL),
+                                      ref(SubjectKind.CALENDAR_EVENT, EVENT),
+                                      ref(SubjectKind.PLAN, SESSION)],
+         {"session": "ps-1", "event": "standup"}),
+        (NeedType.CATCHUP_DUE, [ref(SubjectKind.SOURCE, SOURCE)], {"app": True}),
+    ]  # fmt: skip
+    for kind, refs, expected in cases:
+        found = prediction(NeedStatus.DETECTED, refs, kind)
+        assert adapters.need_subject(NAMED, found) == expected, kind
+
+
+def test_a_goal_pair_is_one_topic_whichever_goal_comes_first() -> None:
+    pair = {"goal": "cgpa", "other_goal": "fyp"}
+    assert topic_of(pair) == topic_of({"goal": "fyp", "other_goal": "cgpa"})
+    assert topic_of({"goal": "cgpa"}) != topic_of(pair)
+    reversed_pair = [ref(SubjectKind.GOAL, OTHER), ref(SubjectKind.GOAL, GOAL)]
+    found = [prediction(NeedStatus.DETECTED, reversed_pair, NeedType.SCHEDULE_CONFLICT)]
+    record = adapters.need_records(found, NAMED, pair, "schedule_conflict")
+    assert record["need"] is not None and record["others"] == []
 
 
 def candidate(rank: int, winner: uuid.UUID | None, kind: CandidateType) -> SuggestionCandidate:

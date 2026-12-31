@@ -32,6 +32,7 @@ from autonoetic_contracts.planning import PlanProposal
 from autonoetic_contracts.proactive import (
     CandidateSet,
     NeedPrediction,
+    NeedType,
     SubjectKind,
     SubjectRef,
     TimingDecision,
@@ -95,11 +96,46 @@ def sources(refs: Refs, evidence_ids: Iterable[UUID]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+# What a need is about, by type: the subject kinds that name it, in the order the product lists
+# them. The other refs are context (a meeting's projects, a stalled goal's passed milestones, the
+# goal a session or a contradiction affects) and are not part of the world's subject.
+IDENTIFYING: dict[NeedType, tuple[SubjectKind, ...]] = {
+    NeedType.MEETING_PREP_DUE: (SubjectKind.CALENDAR_EVENT,),
+    NeedType.COMMITMENT_DUE: (SubjectKind.COMMITMENT,),
+    NeedType.CONTRADICTION_DETECTED: (SubjectKind.FACT,),
+    NeedType.DEADLINE_CHANGED: (SubjectKind.FACT,),
+    NeedType.GOAL_STALLED: (SubjectKind.GOAL,),
+    NeedType.MISSING_MILESTONE: (SubjectKind.GOAL,),
+}
+APP = {"app": True}  # catchup_due is about the user's return, whatever sources changed
+
+
+def need_subject(refs: Refs, prediction: NeedPrediction) -> Row:
+    """The world subject a prediction is about (:data:`IDENTIFYING`). ``deadline_at_risk`` is
+    about its milestone (a goal's slack) or its fact (a stated deadline); ``schedule_conflict``
+    about a session and what it overlaps, or else a goal pair; ``catchup_due`` about the
+    app."""
+    kind, found = prediction.need_type, list(prediction.subject_refs)
+    if kind is NeedType.CATCHUP_DUE:
+        return dict(APP)
+    if kind is NeedType.DEADLINE_AT_RISK:
+        milestones = [r for r in found if r.kind is SubjectKind.MILESTONE]
+        return subject(refs, milestones[:1] or [r for r in found if r.kind is SubjectKind.FACT][:1])
+    if kind is NeedType.SCHEDULE_CONFLICT:
+        sessions = [r for r in found if r.kind is SubjectKind.PLAN]
+        if sessions:
+            other = [r for r in found if r.kind is SubjectKind.CALENDAR_EVENT]
+            return subject(refs, [*sessions, *other][:2])
+        return subject(refs, [r for r in found if r.kind is SubjectKind.GOAL][:2])
+    wanted = IDENTIFYING.get(kind, ())
+    return subject(refs, [r for r in found if r.kind in wanted][:1])
+
+
 def need_record(prediction: NeedPrediction, refs: Refs) -> Row:
     return {
         "status": prediction.status.value,
         "need_type": prediction.need_type.value,
-        "subject": subject(refs, prediction.subject_refs),
+        "subject": need_subject(refs, prediction),
         "sources": sources(refs, prediction.evidence_ids),
         "confidence": prediction.need_confidence,
     }
@@ -223,6 +259,7 @@ __all__: list[str] = [
     "check_in",
     "interruption",
     "need_record",
+    "need_subject",
     "need_records",
     "plan_record",
     "sources",
