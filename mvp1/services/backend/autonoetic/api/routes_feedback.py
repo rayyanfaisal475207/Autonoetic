@@ -141,7 +141,7 @@ class FeedbackOut(BaseModel):
 
 def _context(request: Request) -> HandlerContext:
     return HandlerContext(
-        embedder=request.app.state.answers().embedder,
+        embedder=lambda: request.app.state.answers().embedder,
         timing_engine=request.app.state.settings.timing_engine,
     )
 

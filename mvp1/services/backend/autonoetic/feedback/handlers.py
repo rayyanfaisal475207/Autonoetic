@@ -41,7 +41,7 @@ events in the order they were stored, agrees with what was applied.
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -257,7 +257,9 @@ def foreign_target(session: Session, target_type: str, target_id: UUID) -> bool:
 class HandlerContext:
     """What the handlers need from the process they run in (the API's or the worker's)."""
 
-    embedder: Embedder
+    # Called only by a citation's relevance (the reranking weights need the query embedding), so
+    # every other type never builds the answers service or opens the vector store.
+    embedder: Callable[[], Embedder]
     timing_engine: str = "v0"  # AUTONOETIC_TIMING_ENGINE: "v1" puts snoozes back through timing
 
 
@@ -296,7 +298,7 @@ def apply(
         return record_relevance(
             session,
             event.user_id,
-            ctx.embedder,
+            ctx.embedder(),
             answer_id=event.target_id,
             ref=event.citation_ref,
             label=kind,

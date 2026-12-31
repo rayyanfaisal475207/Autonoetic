@@ -351,7 +351,7 @@ def _feedback(deps: WorkerDeps, event: EventEnvelope) -> None:
     feedback_id = event.payload.get("feedback_id")
     if not isinstance(feedback_id, str):
         return
-    ctx = HandlerContext(embedder=deps.embedder, timing_engine=deps.timing_engine)
+    ctx = HandlerContext(embedder=lambda: deps.embedder, timing_engine=deps.timing_engine)
     try:
         done = attempt(deps.engine, event.user_id, UUID(feedback_id), ctx, deps.clock.now())
     except MissingFeedbackError:
