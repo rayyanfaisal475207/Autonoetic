@@ -72,6 +72,7 @@ PER_USER |= {
     "goal_drift",
     "notification_delivery",
     "email_digest",  # M3-14: every user has it; it sends nothing until the digest is turned on
+    "connection_expiry",  # R3: warns only from 24 hours before a Testing-mode expiry
 }
 
 
