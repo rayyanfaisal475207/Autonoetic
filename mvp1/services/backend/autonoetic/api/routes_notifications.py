@@ -48,7 +48,19 @@ from autonoetic.timing import reentry
 
 router = APIRouter(prefix="/api/v1")
 
-NeedType = Literal["meeting_prep_due", "deadline_at_risk", "commitment_due"]
+# Need Detector v1's nine types (REQ-4.15-01, ``autonoetic_contracts.proactive.NeedType``): with
+# v1 on, a suggestion of any of them can be a feed item (v0 makes only the first three).
+NeedType = Literal[
+    "meeting_prep_due",
+    "deadline_at_risk",
+    "commitment_due",
+    "deadline_changed",
+    "contradiction_detected",
+    "goal_stalled",
+    "missing_milestone",
+    "schedule_conflict",
+    "catchup_due",
+]
 # Identity review items (MVP2 1, REQ-4.8-05) are feed items too, so they count toward
 # the insight budget; their text names nobody.
 # Goal check-ins (MVP3 M3-05, REQ-4.13-13) say that a goal's or milestone's date has passed;

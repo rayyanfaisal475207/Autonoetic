@@ -6094,7 +6094,7 @@ export interface components {
              */
             kind: "suggestion" | "identity_review" | "goal_checkin" | "daily_briefing";
             /** Need Type */
-            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due") | ("identity_review" | "goal_checkin" | "daily_briefing");
+            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due" | "deadline_changed" | "contradiction_detected" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "catchup_due") | ("identity_review" | "goal_checkin" | "daily_briefing");
             /** Read At */
             read_at: string | null;
             /** Scheduled For */
