@@ -148,7 +148,11 @@ EMPTY_TENANT_TABLES = (
     "plan_triggers",
     "daily_briefings",
     "digest_settings",
+    "scheduled_notifications",
 )
+# Tables the API role cannot read at all: write-only for it (the audit log and the outbox, read
+# by their own roles), or closed (sign-in secrets, the evaluation role's results).
+CLOSED_TO_API_TABLES = ("audit_log", "outbox_events", "auth_identities", "eval_case_results")
 DOCUMENT_TABLES = (
     "source_items",
     "artifacts",
@@ -212,6 +216,23 @@ def test_every_user_table_has_rls_enabled(database: Database) -> None:
     )
     assert rows, "no tables found"
     assert [r.relname for r in rows if not r.relrowsecurity] == []
+
+
+def test_every_table_with_a_user_is_in_an_isolation_list(database: Database) -> None:
+    """A table that holds a user's rows must be in one of the lists above, so the suite reads it
+    as no tenant (and, for the seeded lists, as the other tenant) (SEC-02, SEC-03). A new table
+    left out fails here instead of going unchecked."""
+    rows = owner_rows(
+        database,
+        "SELECT DISTINCT c.table_name FROM information_schema.columns c "
+        "JOIN information_schema.tables t ON t.table_schema = c.table_schema "
+        "AND t.table_name = c.table_name "
+        "WHERE c.table_schema = 'public' AND c.column_name = 'user_id' "
+        "AND t.table_type = 'BASE TABLE'",
+    )
+    listed = set(TENANT_TABLES + DOCUMENT_TABLES + EMPTY_TENANT_TABLES + CLOSED_TO_API_TABLES)
+    unlisted = sorted(r.table_name for r in rows if r.table_name not in listed)
+    assert not unlisted, f"add to an isolation list: {unlisted}"
 
 
 # --- (d) missing tenant fails closed ----------------------------------------------------------
@@ -724,6 +745,16 @@ def test_secrets_schema_is_closed_to_the_api_role(database: Database) -> None:
         " WHERE n.nspname = 'secrets' AND c.relname = 'oauth_tokens'",
     )
     assert rows == [(False, True, True)]
+
+
+@pytest.mark.parametrize("table", CLOSED_TO_API_TABLES)
+def test_tables_closed_to_the_api_role_are_unreadable(
+    database: Database, tenants: tuple[Tenant, Tenant], table: str
+) -> None:
+    a, _ = tenants
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(text(f"SELECT * FROM {table}")).all()
 
 
 def test_auth_identities_are_unreadable(database: Database, tenants: tuple[Tenant, Tenant]) -> None:
