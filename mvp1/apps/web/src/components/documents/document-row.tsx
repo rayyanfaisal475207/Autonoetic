@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useDocumentProgress } from "@/components/documents/use-progress";
 import { AlreadyUploaded, UploadProblem, useUpload } from "@/components/documents/upload-panel";
+import { GoalsAtRisk } from "@/components/goals/goals-at-risk";
 import { PipelineSteps } from "@/components/memory-ui/pipeline-steps";
 import { SourceTile } from "@/components/memory-ui/source";
 import { PanelError, Pending } from "@/components/panel-state";
@@ -192,6 +193,8 @@ export function DocumentRow({
             from every store within a minute; you&apos;ll see when that is verified. Uploading the same file
             later asks you first.
           </AlertDialogDescription>
+          {/* Mounted only while the dialog is open: it reads goals only when asked to delete. */}
+          <GoalsAtRisk documentId={document.id} />
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>
             <AlertDialogAction destructive onClick={() => remove.mutate()}>

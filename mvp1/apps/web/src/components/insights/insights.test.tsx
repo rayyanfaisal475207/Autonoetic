@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Insight, InsightSnooze } from "@/lib/api";
 import { badgeLabel, parseBadge, snoozeText, useUnreadCount } from "@/lib/notifications";
+import { expectAccessible } from "@/test/axe";
+import { CHECKIN_ITEM, CHECKPOINT, feedItem, goal, GOAL2_ID, scheduled, SUGG1, suggestion, summary } from "@/test/mvp3-fixtures";
 import { mockApi, renderWithQuery } from "@/test/render";
 
 import { InsightsView } from "./insights-view";
@@ -107,6 +109,100 @@ describe("InsightsView", () => {
   });
 });
 
+describe("InsightsView, MVP 3 additions", () => {
+  const routes = () => ({
+    "GET /api/v1/notifications": { status: 200, body: { items: [feedItem(), CHECKIN_ITEM], unread: 2 } },
+    "GET /api/v1/snoozes": { status: 200, body: [] },
+    "GET /api/v1/suggestions": { status: 200, body: [suggestion()] },
+    "GET /api/v1/goals": { status: 200, body: [summary(goal({ goal_id: GOAL2_ID, title: "HCI prototype" }))] },
+    "GET /api/v1/checkpoints": { status: 200, body: [CHECKPOINT] },
+    "GET /api/v1/notifications/scheduled": {
+      status: 200,
+      body: [
+        scheduled(),
+        scheduled({ notification_id: "6c000000-0000-4000-8000-000000000002", status: "cancelled", cancel_reason: "EVIDENCE_DELETED", cancelled_at: "2027-03-01T09:00:00Z" }),
+      ],
+    },
+  });
+
+  it("shows the band, why now, citations, a check-in link, what is coming up and what was not sent", async () => {
+    mockApi(routes());
+    const view = renderWithQuery(<InsightsView />);
+    const user = userEvent.setup();
+    const item = await screen.findByRole("article", { name: "Thesis chapter 3: 5 h spare left" });
+    expect(await within(item).findByText("High priority")).toBeInTheDocument();
+    expect(within(item).getByText("Notified you")).toBeInTheDocument();
+    expect(within(item).getByText("Why now: your supervisor moved the date 3 days earlier.")).toBeInTheDocument();
+    expect(within(item).getByRole("button", { name: "Citation 1: Thesis plan.pdf, page 2" })).toBeInTheDocument();
+    expect(within(item).getByRole("link", { name: "Plan it" })).toHaveAttribute("href", "/plans");
+
+    const checkIn = screen.getByRole("article", { name: "Check in: HCI prototype" });
+    expect(await within(checkIn).findByRole("link", { name: "Answer the check-in on the goal" })).toHaveAttribute(
+      "href",
+      `/goals/${GOAL2_ID}#check-in`,
+    );
+
+    const waiting = screen.getByRole("region", { name: "Waiting for your answer" });
+    expect(await within(waiting).findByRole("article", { name: "How did it go?" })).toBeInTheDocument();
+
+    const coming = screen.getByRole("region", { name: "Coming up" });
+    expect(await within(coming).findByText(/Notifies you at .*, if it still applies then/)).toBeInTheDocument();
+    await user.click(within(coming).getByText("Not sent (1)"));
+    expect(within(coming).getByText(": A source it cited was deleted.")).toBeInTheDocument();
+    await expectAccessible(view.container);
+  });
+
+  it("explains why an item is shown, and takes not now and a convincing rating", async () => {
+    const calls = mockApi({
+      ...routes(),
+      "POST /api/v1/feedback": (call) => {
+        const body = call.body as { feedback_type: string };
+        return {
+          status: 200,
+          body: { id: "fb1", feedback_type: body.feedback_type, handler_status: "applied", result: {}, target_id: SUGG1, target_type: "suggestion", undo_until: "2099-01-01T00:00:00Z" },
+        };
+      },
+    });
+    renderWithQuery(<InsightsView />);
+    const user = userEvent.setup();
+    const item = await screen.findByRole("article", { name: "Thesis chapter 3: 5 h spare left" });
+    await user.click(await within(item).findByRole("button", { name: "Why you see this" }));
+    const panel = await screen.findByRole("dialog", { name: "Why you see this" });
+    expect(within(panel).getByText("because of what it rests on:")).toBeInTheDocument();
+    await user.click(within(panel).getByText("Why not something else?"));
+    expect(within(panel).getByText(/Ask for a check-in/)).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(within(item).getByRole("button", { name: "Not now" }));
+    expect(await within(item).findByText(/Okay, not now/)).toBeInTheDocument();
+    await user.click(within(item).getByRole("button", { name: "Partly" }));
+    expect(await within(item).findByText(/Thanks, noted/)).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === "/api/v1/feedback").map((c) => (c.body as { feedback_type: string }).feedback_type)).toEqual([
+      "not_now",
+      "partial",
+    ]);
+  });
+
+  it("gives each panel its own error with retry", async () => {
+    let fail = true;
+    mockApi({
+      ...routes(),
+      "GET /api/v1/suggestions": () => (fail ? { status: 500, body: { status: 500, code: "internal_error" } } : { status: 200, body: [suggestion()] }),
+      "GET /api/v1/notifications/scheduled": () => (fail ? { status: 500, body: { status: 500, code: "internal_error" } } : { status: 200, body: [] }),
+    });
+    renderWithQuery(<InsightsView />);
+    const user = userEvent.setup();
+    expect(await screen.findByText("Why now and the controls of each item couldn't load")).toBeInTheDocument();
+    expect(await screen.findByText("The schedule couldn't load")).toBeInTheDocument();
+    // The feed itself still shows.
+    expect(screen.getByRole("article", { name: "Thesis chapter 3: 5 h spare left" })).toBeInTheDocument();
+    fail = false;
+    for (const retry of screen.getAllByRole("button", { name: "Retry" })) await user.click(retry);
+    expect(await screen.findByText("Nothing is scheduled. Each item is checked again before it is shown.")).toBeInTheDocument();
+    expect(await screen.findByText("High priority")).toBeInTheDocument();
+  });
+});
+
 describe("identity review items", () => {
   it("shows a review item as an identity review, snoozable only on its own topic", async () => {
     mockApi({
@@ -184,13 +280,17 @@ describe("useUnreadCount", () => {
 
   it("starts from the feed and follows the badge stream", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
-    mockApi({ "GET /api/v1/notifications": { status: 200, body: { items: [], unread: 0 } } });
+    const calls = mockApi({ "GET /api/v1/notifications": { status: 200, body: { items: [], unread: 0 } } });
     const view = renderWithQuery(<Badge />);
     expect(await screen.findByText("Insights, none unread")).toBeInTheDocument();
     const source = FakeEventSource.last!;
     expect(source.url).toBe("/api/v1/notifications/stream");
     act(() => source.emit("notifications.badge", '{"event":"notifications.badge","unread":2}'));
     await waitFor(() => expect(screen.getByText("Insights, 2 unread")).toBeInTheDocument());
+    // A new item arrives as IDs only; the feed is read again.
+    const before = calls.length;
+    act(() => source.emit("notification.created", JSON.stringify({ notification_id: N1, kind: "suggestion", need_type: "deadline_at_risk", interrupt: true })));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
     view.unmount();
     expect(source.closed).toBe(true);
   });

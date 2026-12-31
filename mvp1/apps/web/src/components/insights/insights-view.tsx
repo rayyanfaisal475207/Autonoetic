@@ -1,10 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOff, CheckCheck, Clock, Users } from "lucide-react";
+import { BellOff, CalendarClock, CheckCheck, Clock, ListTodo, Target, Users } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 
+import { EvidenceDrawer, type EvidenceTarget } from "@/components/chat/evidence-drawer";
+import { CheckpointCard, WhyNow } from "@/components/goals/checkpoint-card";
+import { SuggestionControls } from "@/components/insights/suggestion-controls";
+import { WhyPanel } from "@/components/insights/why-panel";
+import { CitationChip } from "@/components/memory-ui/citation-chip";
 import { PanelError } from "@/components/panel-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,9 +19,23 @@ import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
-import { api, describeError, type Insight, type InsightFeed, queryKeys, type SnoozeScope, unwrap } from "@/lib/api";
+import { api, describeError, type Insight, type InsightFeed, queryKeys, type SnoozeScope, type Suggestion, unwrap } from "@/lib/api";
+import { fetchCheckpoints, fetchGoals, goalKeys } from "@/lib/goals";
 import { formatWhen } from "@/lib/memory";
-import { fetchFeed, insightStatus, NEED_TEXT, SNOOZE_DURATIONS, snoozeText } from "@/lib/notifications";
+import {
+  ANNOUNCE_KEY,
+  bandBadge,
+  cancelText,
+  checkInGoal,
+  fetchFeed,
+  fetchScheduled,
+  insightStatus,
+  NEED_TEXT,
+  SCHEDULED_KEY,
+  SNOOZE_DURATIONS,
+  snoozeText,
+} from "@/lib/notifications";
+import { RULE_TEXT } from "@/lib/suggestions";
 
 function useFeedUpdate() {
   const queryClient = useQueryClient();
@@ -102,11 +121,26 @@ function SnoozeMenu({ insight, onDone }: { insight: Insight; onDone: (text: stri
   );
 }
 
-function InsightItem({ insight }: { insight: Insight }) {
+function InsightItem({
+  insight,
+  suggestion,
+  goalIds,
+  onEvidence,
+}: {
+  insight: Insight;
+  suggestion: Suggestion | undefined;
+  goalIds: ReadonlySet<string>;
+  onEvidence: (target: EvidenceTarget) => void;
+}) {
   const update = useFeedUpdate();
   const [menu, setMenu] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const status = insightStatus(insight);
+  const live = insight.status !== "withdrawn";
+  const band = bandBadge(suggestion?.delivery_band);
+  // A check-in's topic names a goal, or a milestone of one: link to the goal when it is known.
+  const topicId = checkInGoal(insight);
+  const checkIn = insight.kind === "goal_checkin" ? (topicId && goalIds.has(topicId) ? topicId : null) : undefined;
   const read = useMutation({
     mutationFn: () =>
       unwrap(api().POST("/api/v1/notifications/{notification_id}/read", { params: { path: { notification_id: insight.id } } })),
@@ -140,15 +174,39 @@ function InsightItem({ insight }: { insight: Insight }) {
             {insight.title}
           </h4>
           <Badge tone={status.tone}>{status.text}</Badge>
+          {band && insight.status !== "withdrawn" ? <Badge tone={band.tone}>{band.text}</Badge> : null}
+          {insight.interrupt ? <Badge tone="neutral">Notified you</Badge> : null}
         </div>
-        <p className="text-sm text-muted-foreground">{insight.body}</p>
+        <p className="text-sm text-muted-foreground">
+          {insight.body}
+          {live && suggestion
+            ? suggestion.citations.map((c, i) => (
+                <CitationChip
+                  key={`${c.evidence_kind}-${c.evidence_ref}`}
+                  label={i + 1}
+                  sourceType={c.evidence_kind === "calendar_event" ? "calendar" : null}
+                  className="ml-1"
+                  aria-label={`Citation ${i + 1}: ${c.label}`}
+                  onClick={() => onEvidence({ kind: c.evidence_kind, ref: c.evidence_ref, label: `Citation ${i + 1}` })}
+                />
+              ))
+            : null}
+        </p>
+        {live && suggestion ? <WhyNow>{suggestion.why_now}</WhyNow> : null}
+        {live && checkIn !== undefined ? (
+          <Link href={checkIn ? `/goals/${checkIn}#check-in` : "/goals"}
+            className="flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline">
+            <Target aria-hidden className="size-4" />
+            {checkIn ? "Answer the check-in on the goal" : "Open your goals"}
+          </Link>
+        ) : null}
         {insight.kind === "identity_review" && insight.status !== "withdrawn" ? (
           <Link href="/people/review" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">
             Review possible duplicates
           </Link>
         ) : null}
         <p className="flex items-center gap-1 text-caption text-muted-foreground">
-          {NEED_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
+          {suggestion ? RULE_TEXT[suggestion.rule] : NEED_TEXT[insight.need_type]} · {formatWhen(insight.created_at)}
           {insight.read_at ? ` · read ${formatWhen(insight.read_at)}` : ""}
         </p>
         {insight.status !== "withdrawn" ? (
@@ -164,8 +222,10 @@ function InsightItem({ insight }: { insight: Insight }) {
               <BellOff aria-hidden />
               Snooze…
             </Button>
+            {suggestion ? <WhyPanel suggestion={suggestion} onEvidence={onEvidence} /> : null}
           </div>
         ) : null}
+        {live && suggestion ? <SuggestionControls suggestion={suggestion} /> : null}
         {menu && insight.status !== "withdrawn" ? (
           <div id={`${titleId}-snooze`}>
             <SnoozeMenu insight={insight} onDone={(text) => {
@@ -220,6 +280,89 @@ function Snoozes({ feed }: { feed: readonly Insight[] }) {
   );
 }
 
+/** Progress questions waiting for an answer (wireframe §21, §23; REQ-4.13-12): placed in the
+ * feed's page so they are answered where suggestions are. */
+function Checkpoints() {
+  const checkpoints = useQuery({ queryKey: goalKeys.checkpoints(), queryFn: () => fetchCheckpoints() });
+  if (checkpoints.isSuccess && checkpoints.data.length === 0) return null;
+  return (
+    <section aria-labelledby="checkpoints-title" className="flex flex-col gap-3">
+      <h2 id="checkpoints-title" className="flex items-center gap-2 text-h2">
+        <ListTodo aria-hidden className="size-5 text-muted-foreground" />
+        Waiting for your answer
+      </h2>
+      {checkpoints.isPending ? <Skeleton className="h-24 w-full" /> : null}
+      {checkpoints.isError ? (
+        <PanelError error={checkpoints.error} onRetry={() => void checkpoints.refetch()} title="Progress questions couldn't load" />
+      ) : null}
+      {checkpoints.isSuccess ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {checkpoints.data.map((c) => (
+            <CheckpointCard key={c.checkpoint.checkpoint_id} row={c} />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** What is scheduled to arrive, and what was not sent and why (REQ-4.16-04, -06; M3-13). */
+function ComingUp({ suggestions }: { suggestions: ReadonlyMap<string, Suggestion> }) {
+  const scheduled = useQuery({ queryKey: SCHEDULED_KEY, queryFn: fetchScheduled });
+  const pending = (scheduled.data ?? []).filter((s) => s.status === "pending" && s.channel === "in_app");
+  const cancelled = (scheduled.data ?? []).filter((s) => s.status === "cancelled").slice(0, 5);
+  const title = (id: string) => suggestions.get(id)?.title ?? "A suggestion";
+  return (
+    <section aria-labelledby="coming-up-title" className="flex flex-col gap-3">
+      <h2 id="coming-up-title" className="flex items-center gap-2 text-h2">
+        <CalendarClock aria-hidden className="size-5 text-muted-foreground" />
+        Coming up
+      </h2>
+      {scheduled.isPending ? <Skeleton className="h-14 w-full" /> : null}
+      {scheduled.isError ? <PanelError error={scheduled.error} onRetry={() => void scheduled.refetch()} title="The schedule couldn't load" /> : null}
+      {scheduled.isSuccess && pending.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nothing is scheduled. Each item is checked again before it is shown.</p>
+      ) : null}
+      {pending.length > 0 ? (
+        <ul className="flex flex-col divide-y rounded-lg border bg-card shadow-xs">
+          {pending.map((s) => (
+            <li key={s.notification_id} className="flex flex-wrap items-center gap-2 px-4 py-2.5 text-sm">
+              <span className="font-medium">{title(s.suggestion_id)}</span>
+              <span className="text-small text-muted-foreground">
+                {s.interrupt ? "Notifies you" : "In your feed"} at {formatWhen(s.scheduled_for)}, if it still applies then
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {cancelled.length > 0 ? (
+        <details className="text-sm">
+          <summary className="w-fit cursor-pointer font-medium">Not sent ({cancelled.length})</summary>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {cancelled.map((s) => (
+              <li key={s.notification_id}>
+                <span className="font-medium">{title(s.suggestion_id)}</span>
+                <span className="text-muted-foreground">: {cancelText(s)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+/** Announces an item that arrived as an interruption while the page is open (M3-13). */
+function Announcer({ items }: { items: readonly Insight[] }) {
+  const id = useQuery<string | null>({ queryKey: ANNOUNCE_KEY, queryFn: () => null, staleTime: Infinity, enabled: false });
+  const item = id.data ? items.find((n) => n.id === id.data) : undefined;
+  return (
+    <p role="status" aria-live="polite" className="sr-only">
+      {item ? `New in your feed: ${item.title}` : ""}
+    </p>
+  );
+}
+
 /** "Today", "Yesterday" or the weekday and date, in the browser's time zone. */
 function dayLabel(iso: string, now: number): { key: string; label: string } {
   const d = new Date(iso);
@@ -237,6 +380,12 @@ function dayLabel(iso: string, now: number): { key: string; label: string } {
 export function InsightsView() {
   const update = useFeedUpdate();
   const feed = useQuery({ queryKey: queryKeys.notifications, queryFn: fetchFeed });
+  // Each feed item's suggestion: its band, citations, why now and controls (MVP 3, §23).
+  const suggestions = useQuery({ queryKey: queryKeys.suggestions, queryFn: () => unwrap(api().GET("/api/v1/suggestions")) });
+  const goals = useQuery({ queryKey: goalKeys.list, queryFn: fetchGoals });
+  const [target, setTarget] = useState<EvidenceTarget | null>(null);
+  const byId = new Map((suggestions.data ?? []).map((x) => [x.id, x] as const));
+  const goalIds = new Set((goals.data ?? []).map((g) => g.goal.goal_id));
   const readAll = useMutation({
     mutationFn: () => unwrap(api().POST("/api/v1/notifications/read-all")),
     onSuccess: () =>
@@ -261,14 +410,16 @@ export function InsightsView() {
         title="Insights"
         description={
           <>
-            Every suggestion you were shown, newest first. A snoozed item, topic or kind stays quiet until the snooze
-            ends, then is checked again.{" "}
+            Every suggestion you were shown, newest first, with why now and what it rests on. A snoozed item, topic
+            or kind stays quiet until the snooze ends, then is checked again.{" "}
             <Link href="/suggestions" className="font-medium text-primary underline-offset-2 hover:underline">
               This session&apos;s suggestion
             </Link>
           </>
         }
       />
+      <Announcer items={items} />
+      <Checkpoints />
       <section aria-labelledby="feed-title" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="feed-title" className="text-h2">
@@ -305,7 +456,8 @@ export function InsightsView() {
                 <Card className="overflow-hidden">
                   <ul className="flex flex-col divide-y">
                     {day.items.map((n) => (
-                      <InsightItem key={n.id} insight={n} />
+                      <InsightItem key={n.id} insight={n} suggestion={n.suggestion_id ? byId.get(n.suggestion_id) : undefined}
+                        goalIds={goalIds} onEvidence={setTarget} />
                     ))}
                   </ul>
                 </Card>
@@ -314,8 +466,14 @@ export function InsightsView() {
           </div>
         ) : null}
         {readAll.isError ? <p role="alert" className="text-sm text-destructive">{describeError(readAll.error)}</p> : null}
+        {suggestions.isError ? (
+          <PanelError error={suggestions.error} onRetry={() => void suggestions.refetch()}
+            title="Why now and the controls of each item couldn't load" />
+        ) : null}
       </section>
+      <ComingUp suggestions={byId} />
       <Snoozes feed={items} />
+      <EvidenceDrawer target={target} onClose={() => setTarget(null)} />
     </div>
   );
 }
