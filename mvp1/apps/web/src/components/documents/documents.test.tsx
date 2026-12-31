@@ -167,6 +167,34 @@ describe("DocumentsView", () => {
     expect(screen.queryByText("Choose up to 100 files at a time. You chose 101.")).not.toBeInTheDocument();
   });
 
+  it("shows a source's deletion as one row and retries a failed one", async () => {
+    const failed: Deletion = {
+      id: "src1",
+      scope: "source",
+      target: "s-upload",
+      status: "partially_failed",
+      requested_at: "2026-11-25T09:00:00Z",
+      verified_at: null,
+      residue: { chroma: 3, object: 0, postgres: 0, neo4j: 0 },
+      tasks: [{ store: "chroma", status: "failed", removed: 0, attempts: 1, verified: false }],
+      items: 2,
+      items_completed: 1,
+      retryable: true,
+    };
+    const child: Deletion = { ...failed, id: "i1", scope: "item", target: ID, items: null, items_completed: null, parent_id: "src1" };
+    const calls = mockApi({
+      "GET /api/v1/documents": { status: 200, body: [] },
+      "GET /api/v1/deletions": { status: 200, body: [failed, child] },
+      "POST /api/v1/deletions/src1/retry": { status: 202, body: { ...failed, status: "pending" } },
+    });
+    renderWithQuery(<DocumentsView />);
+    expect(await screen.findByText(/all its data \(1 of 2 items deleted\)/)).toBeInTheDocument();
+    // The item request shows in its source's row, not as a row of its own.
+    expect(screen.getAllByText("Not finished yet; retrying")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/deletions/src1/retry"))).toBe(true));
+  });
+
   it("deletes after confirming and shows verification, never 'done' before it", async () => {
     let docs = [doc()];
     let deletion: Deletion = {

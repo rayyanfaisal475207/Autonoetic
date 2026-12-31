@@ -1101,10 +1101,12 @@ def test_stop_and_delete_removes_every_message_from_every_store(
     gmail.drain()  # the deletion coordinator
     requests = owner_rows(
         gmail.db,
-        "SELECT status, report FROM deletion_requests WHERE user_id = :u",
+        "SELECT scope, status, report FROM deletion_requests WHERE user_id = :u",
         u=tenant.user_id,
     )
-    assert len(requests) == len(items) and {r.status for r in requests} == {"completed"}
+    # One source request for the mailbox (REQ-4.21-01), running one item request per message.
+    assert sorted(r.scope for r in requests) == ["item"] * len(items) + ["source"]
+    assert {r.status for r in requests} == {"completed"}
     assert all(sum(r.report["residue"].values()) == 0 for r in requests)  # E12
     left = owner_rows(
         gmail.db,

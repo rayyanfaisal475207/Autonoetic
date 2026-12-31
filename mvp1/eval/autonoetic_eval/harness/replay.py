@@ -229,6 +229,37 @@ class WorldReplay:
             total += sum(int(v) for v in body.get("residue", {}).values())
         return {"requests": len(self.deletion_requests), "completed": completed, "residue": total}
 
+    def delete_every_source(self) -> dict[str, Any]:
+        """Source-scope deletion (REQ-4.21-01): delete every one of the user's sources' data
+        ("delete this source's data"), then E12 over those requests. ``residue`` and
+        ``items_left`` (the sources' items still in PostgreSQL, counted apart from the
+        coordinator's own report) must be 0. Run after the timeline: it empties the user."""
+        assert self.user_id is not None  # noqa: S101
+        self.ensure_session()
+        requests: list[str] = []
+        sources = self.client.get("/api/v1/sources").json()
+        for source in sources:
+            response = self.client.post(f"/api/v1/sources/{source['id']}/deletion")
+            if response.status_code != 202:
+                raise RuntimeError(f"source deletion refused: {response.status_code}")
+            requests.append(str(response.json()["id"]))
+        self.stack.drain()
+        total = completed = items = 0
+        for request_id in requests:
+            body = self.client.get(f"/api/v1/deletions/{request_id}").json()
+            completed += int(body["status"] == "completed")
+            total += sum(int(v) for v in body.get("residue", {}).values())
+            items += int(body.get("items") or 0)
+        with tenant_transaction(self.stack.engines.app, self.user_id) as session:
+            left = session.execute(text("SELECT count(*) FROM source_items")).scalar_one()
+        return {
+            "sources": len(requests),
+            "completed": completed,
+            "items": items,
+            "residue": total,
+            "items_left": int(left),
+        }
+
     def digest(self) -> str:
         assert self.user_id is not None  # noqa: S101
         names = {item: doc for doc, item in self.items.items()}

@@ -133,7 +133,9 @@ States: reauth_required → amber banner "Google access expired. [Reconnect]";
         error permission_lost → "We can't read FYP group any more (removed or unshared)."
 Disconnect dialog: ( ) Stop collection — keep what's synced (default)
                    ( ) Stop and exclude — keep, but never use it
-                   (Stop and delete arrives with the full privacy screen)
+                   ( ) Stop and delete — remove every synced event from every store
+Each calendar row: "First sync complete · 12 items stored"; "2 items couldn't be processed
+        [Retry] [Discard]" when some failed.
 ```
 
 - **API:**

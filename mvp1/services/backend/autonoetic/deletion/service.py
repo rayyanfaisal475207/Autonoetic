@@ -92,7 +92,13 @@ class DeletionTargetNotFoundError(Exception):
 
 
 def _event(
-    event_type: EventType, user_id: UUID, request_id: UUID, now: datetime, payload: dict[str, Any]
+    event_type: EventType,
+    user_id: UUID,
+    request_id: UUID,
+    now: datetime,
+    payload: dict[str, Any],
+    *,
+    version: int | None = None,
 ) -> EventEnvelope:
     return EventEnvelope.create(
         event_id=uuid7(now),
@@ -100,7 +106,7 @@ def _event(
         user_id=user_id,
         aggregate_type="deletion_request",
         aggregate_id=request_id,
-        aggregate_version=1 if event_type is EventType.DELETION_REQUESTED else 2,
+        aggregate_version=version or (1 if event_type is EventType.DELETION_REQUESTED else 2),
         occurred_at=now,
         payload=payload,
     )
@@ -175,6 +181,11 @@ def _new_request(
 
 
 def _queue(session: Session, user_id: UUID, request: DeletionRequest, now: datetime) -> None:
+    """Emit ``deletion.requested``. Each queueing of the same request (a retry) is its own
+    event: the version counts them, so the outbox's idempotency key stays unique."""
+    report = dict(request.report or {})
+    queued = int(report.get("queued", 0)) + 1
+    request.report = {**report, "queued": queued}
     add_event(
         session,
         _event(
@@ -187,6 +198,7 @@ def _queue(session: Session, user_id: UUID, request: DeletionRequest, now: datet
                 "scope": request.scope,
                 "target": request.target,
             },
+            version=queued,
         ),
         created_at=now,
     )

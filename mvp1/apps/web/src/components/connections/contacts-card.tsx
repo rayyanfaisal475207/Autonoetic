@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { contactsCounts, type ContactsDisconnectChoice, type ContactsPart, contactsView } from "@/lib/contacts";
 import { CONNECTIONS_PATH, rememberReturn } from "@/lib/drive";
@@ -223,6 +224,7 @@ export function ContactsCard({ connection }: { connection: Connection }) {
               <span className="text-muted-foreground">{contactsCounts(part)}</span>
             </p>
             {view.detail ? <p className={view.tone === "bad" ? "text-destructive" : "text-muted-foreground"}>{view.detail}</p> : null}
+            <SyncHealth sourceId={part.source_id} sync={part.sync} />
             {source ? (
               <details className="rounded-md border bg-card">
                 <summary className="cursor-pointer px-3 py-2 font-medium">What your contacts may be used for</summary>

@@ -29,6 +29,7 @@ def test_the_feed_and_the_suggestion_history_list_the_same_need_types() -> None:
         "identity_review",
         "goal_checkin",
         "daily_briefing",
+        "connection_expiry",  # the Testing-mode expiry warning (REQ-4.2-16)
     }
 
 
