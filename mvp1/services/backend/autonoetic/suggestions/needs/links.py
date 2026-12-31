@@ -7,11 +7,12 @@
   or one the title names (0.6 or 0.5), as the brief pipeline links them.
 """
 
+import dataclasses
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from autonoetic.briefs.resolve import (
     CONFIDENCE,
@@ -20,6 +21,8 @@ from autonoetic.briefs.resolve import (
     NAME_IDENTITY,
     keyword_matches,
 )
+from autonoetic.calendar.occurrences import next_of_each, occurrences
+from autonoetic.db.models import CalendarEvent, SourceItem
 from autonoetic.projection.graph.model import NodeLabel, RelType
 from autonoetic.suggestions.needs.base import PURPOSE, RuleContext
 
@@ -38,6 +41,7 @@ class UpcomingEvent:
     status: str
     participants: dict[UUID, float] = field(default_factory=dict)
     projects: dict[UUID, float] = field(default_factory=dict)
+    recurring: bool = False  # an occurrence of a series: ``start_at`` is that occurrence's
 
     @property
     def confidence(self) -> float:
@@ -112,22 +116,41 @@ def _linked(ctx: RuleContext, row: tuple[UUID, UUID, str, str, datetime, str]) -
 
 
 def upcoming(ctx: RuleContext, until: datetime) -> list[UpcomingEvent]:
-    """Timed events that start by ``until``, soonest first, each with its links. An event is
-    read from the graph once per pass."""
-    linked: dict[UUID, UpcomingEvent] = ctx.cache.setdefault("events", {})
-    rows = ctx.session.execute(
-        text(
-            "SELECT e.id, e.source_item_id, i.origin_fingerprint, coalesce(e.title, ''),"
-            " e.start_at, e.status FROM calendar_events e"
-            " JOIN source_items i ON i.id = e.source_item_id AND i.status = 'active'"
-            " WHERE NOT e.all_day AND e.start_at > :now AND e.start_at <= :until"
-            " ORDER BY e.start_at, e.id LIMIT :n"
-        ),
-        {"now": ctx.now, "until": until, "n": MAX_EVENTS},
-    ).all()
+    """Timed events that start after now and by ``until``, soonest first, each with its links:
+    a recurring event by its next occurrence (one per series). An event is read from the graph
+    once per pass."""
+    linked: dict[tuple[UUID, datetime], UpcomingEvent] = ctx.cache.setdefault("events", {})
+    found = occurrences(
+        ctx.session,
+        ctx.now,
+        until + timedelta(microseconds=1),
+        where=[
+            CalendarEvent.source_item_id.in_(
+                select(SourceItem.id).where(SourceItem.status == "active")
+            )
+        ],
+        include_all_day=False,
+        include_cancelled=True,
+    )
+    starting = next_of_each(
+        o for o in found if o.start_at is not None and ctx.now < o.start_at <= until
+    )[:MAX_EVENTS]
+    origins = dict(
+        ctx.session.execute(
+            select(SourceItem.id, SourceItem.origin_fingerprint).where(
+                SourceItem.id.in_({o.source_item_id for o in starting})
+            )
+        ).all()
+    )
     out = []
-    for row in rows:
-        if row[0] not in linked:
-            linked[row[0]] = _linked(ctx, tuple(row))
-        out.append(linked[row[0]])
+    for o in starting:
+        start = o.start_at
+        if start is None:
+            continue
+        key = (o.event_id, start)
+        if key not in linked:
+            row = (o.event_id, o.source_item_id, origins.get(o.source_item_id, ""),
+                   o.title or "", start, o.status)  # fmt: skip
+            linked[key] = dataclasses.replace(_linked(ctx, row), recurring=o.recurring)
+        out.append(linked[key])
     return out

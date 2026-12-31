@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from autonoetic.agents.tools import ToolCall, ToolResult, ToolSpec
 from autonoetic.behaviour.config import default_config as behaviour_config
 from autonoetic.behaviour.service import scheduling_observations
+from autonoetic.calendar.occurrences import occurrences
 from autonoetic.db.models import (
     CalendarEvent,
     CheckpointRow,
@@ -243,32 +244,18 @@ def read_quiet(profile: UserProfile | None) -> QuietWindow | None:
 def busy_from_calendar(
     session: Session, sources: Iterable[UUID], start: datetime, end: datetime
 ) -> list[BusyBlock]:
-    """Timed events of the given calendar sources that make the user busy in [start, end)."""
+    """Timed occurrences of the given calendar sources that make the user busy in [start, end):
+    every occurrence of a recurring event, not only its first."""
     allowed = list(sources)
     if not allowed:
         return []
-    rows = session.execute(
-        select(
-            CalendarEvent.id,
-            CalendarEvent.start_at,
-            CalendarEvent.end_at,
-            CalendarEvent.transparency,
-        )
-        .where(
-            CalendarEvent.source_id.in_(allowed),
-            CalendarEvent.status != "cancelled",
-            CalendarEvent.all_day.is_(False),
-            CalendarEvent.start_at.is_not(None),
-            CalendarEvent.end_at.is_not(None),
-            CalendarEvent.start_at < end,
-            CalendarEvent.end_at > start,
-        )
-        .order_by(CalendarEvent.start_at, CalendarEvent.id)
+    found = occurrences(
+        session, start, end, where=[CalendarEvent.source_id.in_(allowed)], include_all_day=False
     )
     return [
-        BusyBlock(s, e, event_id)
-        for event_id, s, e, transparency in rows
-        if s is not None and e is not None and transparency != "transparent" and e > s
+        BusyBlock(o.start_at, o.end_at, o.event_id)
+        for o in found
+        if o.start_at is not None and o.end_at is not None and o.busy and o.end_at > o.start_at
     ]
 
 

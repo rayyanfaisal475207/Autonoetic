@@ -8,7 +8,7 @@ from typing import get_args
 
 from autonoetic_contracts.proactive import NeedType
 
-from autonoetic.api.routes_notifications import FeedNeedType, NotificationOut
+from autonoetic.api.routes_notifications import SNOOZABLE_TYPES, FeedNeedType, NotificationOut
 from autonoetic.api.routes_suggestions import NeedTypeOut
 
 
@@ -48,3 +48,7 @@ def test_a_goal_stalled_suggestion_is_a_valid_feed_item() -> None:
         }
     )
     assert item.need_type == "goal_stalled"
+
+
+def test_every_need_type_can_be_snoozed() -> None:
+    assert {n.value for n in NeedType} | {"goal_checkin"} == SNOOZABLE_TYPES

@@ -11,7 +11,7 @@ from datetime import date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, exists, or_, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
 from autonoetic.briefing.compose import (
@@ -23,6 +23,7 @@ from autonoetic.briefing.compose import (
     MilestoneIn,
     TaskIn,
 )
+from autonoetic.calendar.occurrences import occurrences
 from autonoetic.commitments import views
 from autonoetic.conflicts.cards import cards
 from autonoetic.db.models import (
@@ -75,32 +76,31 @@ def _usable(session: Session, ids: list[UUID]) -> dict[UUID, UUID]:
 def _events(session: Session, today: date, zone: ZoneInfo) -> list[EventIn]:
     start = datetime.combine(today, time.min, zone)
     end = start + timedelta(days=1)
-    rows = session.execute(
-        select(CalendarEvent)
-        .join(Source, Source.id == CalendarEvent.source_id)
-        .join(SourceItem, SourceItem.id == CalendarEvent.source_item_id)
-        .where(
-            Source.connection_status == "connected",
-            SourceItem.status == "active",
-            CalendarEvent.status != "cancelled",
-            or_(
-                and_(CalendarEvent.start_at < end, CalendarEvent.end_at > start),
-                and_(CalendarEvent.start_date <= today, CalendarEvent.end_date > today),
+    rows = occurrences(
+        session,
+        start,
+        end,
+        where=[
+            CalendarEvent.source_id.in_(
+                select(Source.id).where(Source.connection_status == "connected")
             ),
-        )
-    ).scalars()
+            CalendarEvent.source_item_id.in_(
+                select(SourceItem.id).where(SourceItem.status == "active")
+            ),
+        ],
+    )  # today's occurrence of a recurring event too
     found = []
     for e in rows:
         timed = e.start_at is not None and e.end_at is not None and not e.all_day
         found.append(
             EventIn(
-                id=e.id,
+                id=e.event_id,
                 source_item_id=e.source_item_id,
                 title=(e.title or "Untitled event")[:200],
                 start=e.start_at if timed else None,
                 end=e.end_at if timed else None,
                 all_day_date=None if timed else today,
-                busy=e.transparency != "transparent",
+                busy=e.busy,
             )
         )
     return found

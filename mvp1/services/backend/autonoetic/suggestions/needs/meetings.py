@@ -5,6 +5,7 @@ and no brief the user has viewed. A brief that is ready but not opened leaves th
 card is that brief, at its delivery time (T−2 h, A19).
 """
 
+from datetime import datetime
 from uuid import UUID
 
 from autonoetic_contracts.proactive import NeedType, SubjectKind
@@ -13,22 +14,36 @@ from sqlalchemy import text
 from autonoetic.suggestions import detector as v0
 from autonoetic.suggestions.needs.base import Finding, RuleContext, register, subject, subject_of
 from autonoetic.suggestions.needs.evidence import chunk_signals, event_signal, fact_signals
-from autonoetic.suggestions.needs.links import upcoming
+from autonoetic.suggestions.needs.links import UpcomingEvent, upcoming
 
 TYPE = NeedType.MEETING_PREP_DUE
 MAX_PROJECTS = 5  # subjects named beside the event
 
 
-def _briefs(ctx: RuleContext) -> dict[UUID, bool]:
-    """Events with a live brief, and whether the user has viewed it."""
+def _briefs(ctx: RuleContext) -> dict[UUID, list[tuple[datetime | None, bool]]]:
+    """Events with a live brief: for each, the start it was made for and whether the user
+    has viewed it."""
     rows = ctx.session.execute(
         text(
-            "SELECT calendar_event_id, bool_or(viewed_at IS NOT NULL OR status = 'viewed')"
+            "SELECT calendar_event_id, event_start_at, viewed_at IS NOT NULL OR status = 'viewed'"
             " FROM meeting_briefs WHERE status <> 'outdated' AND calendar_event_id IS NOT NULL"
-            " GROUP BY calendar_event_id"
         )
     ).all()
-    return {event_id: viewed for event_id, viewed in rows}
+    out: dict[UUID, list[tuple[datetime | None, bool]]] = {}
+    for event_id, start, viewed in rows:
+        out.setdefault(event_id, []).append((start, viewed))
+    return out
+
+
+def _brief(
+    briefs: dict[UUID, list[tuple[datetime | None, bool]]], event: UpcomingEvent
+) -> bool | None:
+    """Whether this occurrence has a live brief that was viewed (None: no live brief). A
+    series' brief is for one occurrence only."""
+    entries = briefs.get(event.id, [])
+    if event.recurring:
+        entries = [e for e in entries if e[0] == event.start_at]
+    return any(viewed for _, viewed in entries) if entries else None
 
 
 def _cards(ctx: RuleContext) -> dict[UUID, v0.Need]:
@@ -45,7 +60,8 @@ def meeting_prep_due(ctx: RuleContext) -> list[Finding]:
     for event in upcoming(ctx, ctx.until(TYPE)):
         if not event.participants and not event.projects:
             continue
-        if briefs.get(event.id):
+        brief = _brief(briefs, event)
+        if brief:
             continue
         card = cards.get(event.id)
         signals = [event_signal(event.id, event.source_item_id, event.origin)]
@@ -55,7 +71,7 @@ def meeting_prep_due(ctx: RuleContext) -> list[Finding]:
             signals += fact_signals(
                 ctx, [r.ref for r in refs if r.kind == "fact_version"], actionable=False
             )
-        reasons = ["NO_BRIEF_VIEWED", "BRIEF_READY" if event.id in briefs else "NO_BRIEF"]
+        reasons = ["NO_BRIEF_VIEWED", "BRIEF_READY" if brief is not None else "NO_BRIEF"]
         if event.participants:
             reasons.append("HAS_OTHER_PARTICIPANT")
         if event.projects:
@@ -87,7 +103,9 @@ def has_live_brief(ctx: RuleContext) -> set[UUID]:
 
 
 def usable_for_planning(ctx: RuleContext, event_ids: list[UUID]) -> set[UUID]:
-    """Of these events, the ones a brief may be made from (its purpose is ``planning``)."""
+    """Of these events, the ones a brief may be made from (its purpose is ``planning``). A
+    series starts in the past, so it is left out: briefs are made for one-off events and
+    exceptions, which have their own start."""
     return set(
         ctx.session.scalars(
             text(

@@ -2,6 +2,14 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 Snooze by need type, citations on need cards, recurring events (REQ-4.15-01; fix)
+
+`POST /snoozes` with `scope: need_type` now accepts any of the nine need types of Need Detector v1 (`deadline_changed`, `deadline_at_risk`, `commitment_due`, `meeting_prep_due`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict`, `catchup_due`) and `goal_checkin`. Before, only the three Need Detector v0 rules and `goal_checkin` were accepted, so a v1 card's type couldn't be snoozed. Anything else is still 422 "unknown need type". The field is still a string; no schema change.
+
+A suggestion from a need found from its subjects (for example a meeting linked to the user's work by its participants) now has `citations`: the need's current evidence (the meeting, its chunks, its current fact versions), at most five, through the same evidence checks as other cards; a superseded version is never cited. Its Why shows them. Before, such a card had no citations and its Why had no evidence.
+
+A recurring calendar event counts at every occurrence, with its moved and cancelled occurrences and in its own time zone, in the planner's busy time, the Timing Engine's busy blocks, the daily briefing's schedule and the meeting preparation need. Before, only a series' first occurrence was busy. `GET /calendar/events` is unchanged: it still lists a series once.
+
 ## 2026-12-31 — MVP 3 M3-26 Feed items for every need type (REQ-4.15-01; fix)
 
 `NotificationOut.need_type` (`GET /notifications`, `POST /notifications/{notification_id}/read`) now lists all nine need types of Need Detector v1, as `SuggestionOut.rule` already did: `deadline_changed`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict` and `catchup_due` join `meeting_prep_due`, `deadline_at_risk` and `commitment_due` (with `identity_review`, `goal_checkin` and `daily_briefing` as before). Before, with `AUTONOETIC_NEED_DETECTOR=v1`, one such suggestion in the feed made the whole feed answer 500. Only the enum is wider; no field changes.

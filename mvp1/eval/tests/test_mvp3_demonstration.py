@@ -57,10 +57,6 @@ def test_the_mvp3_demonstration_passes_every_check(database: Any, chroma_url: st
     failed = [f"{s.number}. {s.title}: {name}" for s in steps for name, ok in s.checks if not ok]
     assert not failed, report
     assert [s.title for s in steps] == TITLES
-    # The defects it found on main, recorded until fixed; a fixed one shows as fixed.
-    deviations = {name: ok for s in steps for name, ok, _ in s.deviations}
-    assert set(deviations) == {
-        "no session over a weekly event",
-        "the card shows the meeting as a citation",
-    }, report
+    # No recorded deviation is left open.
+    assert not [name for s in steps for name, ok, _ in s.deviations if not ok], report
     assert "checks passed" in report

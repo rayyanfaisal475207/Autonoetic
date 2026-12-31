@@ -130,6 +130,11 @@ class Stack:
             extraction_relations=self.settings.extraction_relations,
             extraction_commitments=self.settings.extraction_commitments,
             graph=self.graph,
+            # The proactive pipeline's versions, as worker_deps() reads them in a deployment:
+            # the workers' detector, timing stage and generator are the API's.
+            need_detector=self.settings.need_detector,
+            timing_engine=self.settings.timing_engine,
+            suggestion_generator=self.settings.suggestion_generator,
         )
         self.consumers_run: list[str] = []
 

@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from autonoetic.calendar.occurrences import next_of_each, occurrences
 from autonoetic.commitments.views import REMINDER_SQL
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.retrieval.query import terms_of
@@ -213,6 +214,7 @@ class ReadyBrief:
     brief_id: UUID
     deliver_at: datetime
     evidence: list[EvidenceRef]
+    event_start_at: datetime | None = None  # the start it was made for
 
 
 def _ready_briefs(session: Session) -> dict[UUID, ReadyBrief]:
@@ -221,13 +223,13 @@ def _ready_briefs(session: Session) -> dict[UUID, ReadyBrief]:
     (``briefs.pipeline.DELIVERY_LEAD``, T−2 h)."""
     rows = session.execute(
         text(
-            "SELECT b.id, b.calendar_event_id, b.deliver_at FROM meeting_briefs b"
+            "SELECT b.id, b.calendar_event_id, b.deliver_at, b.event_start_at FROM meeting_briefs b"
             " WHERE b.status <> 'outdated' AND b.deliver_at IS NOT NULL"
             " AND b.calendar_event_id IS NOT NULL ORDER BY b.generated_at, b.id"
         )
     ).all()
     out: dict[UUID, ReadyBrief] = {}
-    for brief_id, event_id, deliver_at in rows:
+    for brief_id, event_id, deliver_at, event_start in rows:
         cited = session.execute(
             text(
                 "SELECT DISTINCT e.evidence_kind, e.evidence_ref, e.source_item_id,"
@@ -240,7 +242,7 @@ def _ready_briefs(session: Session) -> dict[UUID, ReadyBrief]:
         ).all()
         evidence = [EvidenceRef(kind, ref, item, label) for kind, ref, item, label in cited]
         if evidence:
-            out[event_id] = ReadyBrief(brief_id, deliver_at, evidence)
+            out[event_id] = ReadyBrief(brief_id, deliver_at, evidence, event_start)
     return out
 
 
@@ -283,15 +285,19 @@ def _brief_need(event: tuple[Any, ...], brief: ReadyBrief, now: datetime, timezo
 def meeting_prep_due(session: Session, now: datetime, until: datetime, timezone: str) -> list[Need]:
     # Suggest now looks past the lead window: a brief made ahead is shown before its time then.
     requested = until - now > LEAD["meeting_prep_due"]
-    events = session.execute(
-        text(
-            "SELECT e.id, e.source_item_id, coalesce(e.title, ''), e.start_at, e.status,"
-            " e.row_version FROM calendar_events e"
-            " WHERE NOT e.all_day AND e.start_at > :now AND e.start_at <= :until"
-            " ORDER BY e.start_at, e.title, e.provider_event_id"
-        ),
-        {"now": now, "until": until},
-    ).all()
+    # A recurring meeting by its next occurrence (calendar/occurrences.py).
+    found = occurrences(
+        session, now, until + timedelta(microseconds=1), include_all_day=False,
+        include_cancelled=True,
+    )  # fmt: skip
+    nexts = next_of_each(o for o in found if o.start_at is not None and now < o.start_at <= until)
+    nexts.sort(key=lambda o: (o.start_at, o.title or "", o.provider_event_id))
+    events = [
+        (o.event_id, o.source_item_id, o.title or "", o.start_at, o.status, o.row_version)
+        for o in nexts
+        if o.start_at is not None
+    ]
+    recurring = {o.event_id for o in nexts if o.recurring}
     if not events:
         return []
     documents = _documents(session)
@@ -301,6 +307,8 @@ def meeting_prep_due(session: Session, now: datetime, until: datetime, timezone:
     for event in events:
         event_id, event_item, title, start_at, status, _version = event
         brief = briefs.get(event_id)
+        if brief is not None and event_id in recurring and brief.event_start_at != start_at:
+            brief = None  # a series' brief is for one occurrence only
         if brief is not None:
             if requested or now >= brief.deliver_at:
                 needs.append(_brief_need(tuple(event), brief, now, timezone))

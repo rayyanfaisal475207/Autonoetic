@@ -48,7 +48,11 @@ NETWORK = {
 # The product's own modules that call out to providers, models or devices.
 CALLS_OUT = (
     "autonoetic.connectors",
-    "autonoetic.calendar",
+    # Calendar sync and its requests; reading occurrences (calendar.occurrences) and the
+    # event fields (calendar.normalize) stay local.
+    "autonoetic.calendar.service",
+    "autonoetic.calendar.schedule",
+    "autonoetic.calendar.sink",
     "autonoetic.drive",
     "autonoetic.email.digest",
     "autonoetic.gmail",

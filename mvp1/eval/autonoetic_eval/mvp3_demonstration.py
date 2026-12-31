@@ -66,18 +66,12 @@ PKT = ZoneInfo(TIMEZONE)
 START = datetime(2026, 4, 6, 9, 0, tzinfo=PKT)  # Monday of the week of the progress review
 GOAL_ID = "fyp-defence"
 REVIEW = "FYP progress review"
+STANDUP = "FYP group stand-up"  # weekly, Tuesdays 18:00
 
-# Defects the demonstration found on main (2026-12-31), recorded as deviations until fixed.
-DEFECT_SERIES = (
-    "The planner's busy time (`plans/tools.py` `busy_from_calendar`) reads each calendar row's"
-    " own start and end, and a synced series is one row, its first occurrence with an RRULE,"
-    " so every later occurrence of a weekly event looks free."
-)
-DEFECT_CITATIONS = (
-    "A need Need Detector v1 found from a subject (here the meeting, linked by its participants)"
-    " is packed with no evidence (`suggestions/package.py` `need_of`: `evidence = []`), so the"
-    " card has no citations and its Why no evidence; only its stored fields name the meeting."
-)
+# A check that fails because of a known defect can be recorded as a deviation (Step.deviation)
+# until it is fixed. The two this demonstration found on main on 2026-12-31 (a weekly event's
+# later occurrences looked free to the planner; a card from Need Detector v1's subject needs had
+# no citations) are fixed, so their checks are ordinary checks again.
 
 
 @dataclasses.dataclass
@@ -225,14 +219,7 @@ def make_stack(engines: Engines, chroma_url: str, root: Path, mock: MockServer) 
         mock=mock,
         settings=settings,
     )  # fmt: skip
-    # The workers read the same versions as the API, as worker_deps() does in a deployment.
-    stack.deps = dataclasses.replace(
-        stack.deps,
-        need_detector=settings.need_detector,
-        timing_engine=settings.timing_engine,
-        suggestion_generator=settings.suggestion_generator,
-    )
-    return stack
+    return stack  # the workers read the same versions as the API (Stack, as worker_deps())
 
 
 # --- the script ---------------------------------------------------------------------------------
@@ -481,7 +468,7 @@ class Demonstration:
         over = [c for x in sessions for c in self.clashes(x, series=True)]
         if over:
             s.saw.append(f"Sessions over a weekly event: {', '.join(over)}")
-        s.deviation("no session over a weekly event", not over, DEFECT_SERIES)
+        s.check("no session over a weekly event", not over)
         first = sessions[0]
         accepted = c.post(
             f"/api/v1/plans/{plan['proposal_id']}/sessions/{first['session_id']}/accept"
@@ -525,10 +512,16 @@ class Demonstration:
         )
         self.run_until(local(9, 13, 5))
         cards = [x for x in self.get("/suggestions") if x["rule"] == "meeting_prep_due"]
+        # A weekly meeting counts at each occurrence: Tuesday's stand-up had its own card.
+        weekly = [x for x in cards if STANDUP in x["title"]]
+        for x in weekly:
+            s.saw.append(f"Also: {x['title']} · delivered {_show(x['delivered_at'])}")
+        s.check("the weekly stand-up's occurrence this week had its own card", bool(weekly))
+        cards = [x for x in cards if REVIEW in x["title"]]
         s.check("a meeting-preparation suggestion was made", len(cards) >= 1)
         if not cards:
             return
-        card = cards[-1]
+        card = cards[0]
         self.card = card
         s.check("it is shown", card["status"] == "shown")
         s.saw.append(f"Suggestion: {card['title']} — {card['why_now']}")
@@ -587,7 +580,7 @@ class Demonstration:
             e["evidence_kind"] == "calendar_event"
             for c in card["why"]["components"] for e in c["evidence"]
         )  # fmt: skip
-        s.deviation("the card shows the meeting as a citation", shown, DEFECT_CITATIONS)
+        s.check("the card shows the meeting as a citation", shown)
 
     def feed_item(self) -> None:
         s = self.step(

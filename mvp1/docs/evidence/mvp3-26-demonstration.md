@@ -30,19 +30,18 @@ Create “Finish the FYP and pass the defence” (target 2026-06-12, priority hi
 
 Ask for a plan (“Plan my week”) and accept its first session.
 
-- Session: Mon 06 Apr 09:00–11:00 · EARLIEST_DEADLINE, FREE_TIME
+- Session: Mon 06 Apr 10:45–12:45 · EARLIEST_DEADLINE, FREE_TIME
 - Session: Tue 07 Apr 07:00–09:00 · EARLIEST_DEADLINE, FREE_TIME
 - Session: Wed 08 Apr 07:00–09:00 · EARLIEST_DEADLINE, FREE_TIME
 - Session: Thu 09 Apr 07:00–09:00 · EARLIEST_DEADLINE, FREE_TIME
 - Sessions proposed: 8 (status proposed)
-- Sessions over a weekly event: CS-401 Machine Learning lecture Mon 06 Apr 09:00
 - ✓ a plan was proposed
 - ✓ sessions for the demo milestone, before its date
 - ✓ no session in her quiet hours
 - ✓ no session over a one-off event
+- ✓ no session over a weekly event
 - ✓ first session accepted
 - ✓ the plan records it as scheduled
-- ⚠ no session over a weekly event: **recorded deviation**. The planner's busy time (`plans/tools.py` `busy_from_calendar`) reads each calendar row's own start and end, and a synced series is one row, its first occurrence with an RRULE, so every later occurrence of a weekly event looks free.
 
 ## 4. The scheduler runs her jobs — passed
 
@@ -60,10 +59,12 @@ Run the real scheduler (claim, send, maintenance worker) from Monday 09:00 to We
 
 Keep the scheduler running to Thursday 13:05. The FYP progress review (Thursday 15:00, with Dr. Malik and the group) comes within a day, with nothing prepared.
 
+- Also: Block time to prepare for “FYP group stand-up” (today, 7 April 18:00) · delivered Tue 07 Apr 16:00
 - Suggestion: Block time to prepare for “FYP progress review” (today, 9 April 15:00) — Why now: it starts in 2 h.
 - Delivered Thu 09 Apr 13:00 · band normal · timing confidence 0.3
 - Timing: first seen Wed 08 Apr 15:00: schedule_at (LEAD_TIME) for Thu 09 Apr 13:00; held at 22 hourly passes
 - Timing: deliver_now (ALLOWED_NOW) at Thu 09 Apr 13:00
+- ✓ the weekly stand-up's occurrence this week had its own card
 - ✓ a meeting-preparation suggestion was made
 - ✓ it is shown
 - ✓ the Timing Engine decided it
@@ -71,7 +72,7 @@ Keep the scheduler running to Thursday 13:05. The FYP progress review (Thursday 
 - ✓ delivered before the meeting
 - ✓ held until its lead time, not shown at once
 - ✓ each field of the card names the meeting as its evidence
-- ⚠ the card shows the meeting as a citation: **recorded deviation**. A need Need Detector v1 found from a subject (here the meeting, linked by its participants) is packed with no evidence (`suggestions/package.py` `need_of`: `evidence = []`), so the card has no citations and its Why no evidence; only its stored fields name the meeting.
+- ✓ the card shows the meeting as a citation
 
 ## 6. The notification in her feed — passed
 
@@ -115,4 +116,4 @@ Keep the scheduler running to Saturday 08:05: her 08:00 briefing is a scheduled 
 - ✓ announced in the feed
 - ✓ no scheduled run failed in five days
 
-**44 of 44 checks passed; 2 recorded deviations.**
+**47 of 47 checks passed; 0 recorded deviations.**

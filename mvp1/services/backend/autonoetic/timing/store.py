@@ -16,10 +16,11 @@ from uuid import UUID
 from autonoetic_contracts.notifications import NotificationMode
 from autonoetic_contracts.proactive import TimingDecision as TimingRecord
 from autonoetic_contracts.proactive import TimingKind
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from autonoetic.db.models import CalendarEvent, TimingDecision, User, UserProfile
+from autonoetic.calendar.occurrences import occurrences
+from autonoetic.db.models import TimingDecision, User, UserProfile
 from autonoetic.runs.config import register
 from autonoetic.timing.config import TimingConfig, default_config
 from autonoetic.timing.engine import TimingContext
@@ -40,22 +41,13 @@ def _mode(raw: str | None) -> NotificationMode:
 def busy_blocks(
     session: Session, now: datetime, until: datetime
 ) -> list[tuple[datetime, datetime]]:
-    """Timed Calendar events that make the user busy: not cancelled, not all-day, not marked
-    free (``transparency`` "transparent"), overlapping [now, until)."""
-    rows = session.execute(
-        select(CalendarEvent.start_at, CalendarEvent.end_at, CalendarEvent.transparency).where(
-            CalendarEvent.status != "cancelled",
-            CalendarEvent.all_day.is_(False),
-            CalendarEvent.start_at.is_not(None),
-            CalendarEvent.end_at.is_not(None),
-            CalendarEvent.start_at < until,
-            CalendarEvent.end_at > now,
-        )
-    ).all()
+    """Timed Calendar occurrences that make the user busy: not cancelled, not all-day, not
+    marked free (``transparency`` "transparent"), overlapping [now, until); a recurring event
+    in every occurrence."""
     return [
-        (start, end)
-        for start, end, transparency in rows
-        if start is not None and end is not None and transparency != "transparent"
+        (o.start_at, o.end_at)
+        for o in occurrences(session, now, until, include_all_day=False)
+        if o.start_at is not None and o.end_at is not None and o.busy
     ]
 
 

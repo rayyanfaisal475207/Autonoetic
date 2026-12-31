@@ -15,7 +15,7 @@ REQ-4.16-06) and the gate that stopped an item at delivery.
 import time
 from collections.abc import Iterator
 from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
@@ -43,7 +43,6 @@ from autonoetic.notifications.service import (
     unread,
 )
 from autonoetic.scheduling.config import default_config as scheduling_config
-from autonoetic.suggestions.detector import RULES
 from autonoetic.timing import reentry
 
 router = APIRouter(prefix="/api/v1")
@@ -120,9 +119,14 @@ class UnreadOut(BaseModel):
     unread: int
 
 
+# A need type can be snoozed whichever detector made its cards: v0's three are among v1's nine.
+SNOOZABLE_TYPES = frozenset({*get_args(NeedType), CHECKIN_KIND})
+
+
 class SnoozeIn(BaseModel):
     scope: Literal["item", "topic", "need_type"]
-    # item: a source item's ID; topic: a feed item's topic_key; need_type: a need type.
+    # item: a source item's ID; topic: a feed item's topic_key; need_type: a need type, any of
+    # Need Detector v1's nine (NeedType) or goal_checkin (SNOOZABLE_TYPES).
     target: Annotated[str, Field(min_length=1, max_length=200)]
     hours: Annotated[int, Field(ge=1, le=24 * 30)] = 24
 
@@ -300,7 +304,7 @@ def create_snooze(
                 item = None
             if item is None:  # RLS: another user's item is not found either
                 raise ProblemError(404, ErrorCode.NOT_FOUND, "no such item")
-        if body.scope == "need_type" and body.target not in (*RULES, CHECKIN_KIND):
+        if body.scope == "need_type" and body.target not in SNOOZABLE_TYPES:
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "unknown need type")
         row = snooze(
             session,

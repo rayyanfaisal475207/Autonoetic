@@ -22,7 +22,7 @@ from autonoetic.calendar.sink import CalendarSink
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
-from autonoetic.notifications.service import notification_id
+from autonoetic.notifications.service import notification_id, snoozed
 from tests.integration.helpers import PASSWORD, START, Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
     Script,
@@ -438,6 +438,25 @@ def test_dont_suggest_this_blocks_the_topic_and_too_many_means_minimal(
     with sign_in(pipe, tenant) as other:
         pipe.clock.advance(timedelta(hours=25))
         assert suggest_now(other) == {"suggestion": None, "reason": "duplicate"}  # blocked
+
+
+def test_every_need_type_can_be_snoozed(pipe: Pipeline, tenant: Tenant, client: TestClient) -> None:
+    """A need type of Need Detector v1 (here goal_stalled) can be snoozed as well as v0's
+    three and goal check-ins, and the snooze holds its needs back; an unknown type is 422."""
+    for kind in ("goal_stalled", "schedule_conflict", "meeting_prep_due", "goal_checkin"):
+        held = client.post("/api/v1/snoozes", json={"scope": "need_type", "target": kind})
+        assert held.status_code == 201, held.text
+    unknown = client.post("/api/v1/snoozes", json={"scope": "need_type", "target": "nope"})
+    assert unknown.status_code == 422, unknown.text
+    assert {s["target"] for s in client.get("/api/v1/snoozes").json()} == {
+        "goal_stalled", "schedule_conflict", "meeting_prep_due", "goal_checkin"
+    }  # fmt: skip
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        now = pipe.clock.now()
+        assert snoozed(session, topic_key="goal_stalled:x", need_type="goal_stalled",
+                       item_ids=[], now=now)  # fmt: skip
+        assert not snoozed(session, topic_key="goal_drift:x", need_type="missing_milestone",
+                           item_ids=[], now=now)  # fmt: skip
 
 
 # --- revalidation and withdrawal ------------------------------------------------------------
