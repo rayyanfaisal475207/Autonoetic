@@ -232,6 +232,7 @@ def proactive_row(
             "decision": delivery.decision,
             "level": delivery.level.value,
             "acceptable_levels": [x.value for x in delivery.acceptable_levels],
+            "need_level": delivery.need_level.value if delivery.need_level else None,
             "gate": delivery.gate,
             "notes": delivery.notes,
         },

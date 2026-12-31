@@ -87,7 +87,11 @@ class ProductTimingSystem(ReferenceSystem):
 
     def item(self, row: Row) -> TimingItem:
         need = row["need"]
-        level = row["delivery"]["level"]
+        # P comes from the need's own band, not the delivered one: Minimal lowers a normal need to
+        # an in-app insight, and scoring that would fail Minimal's own P >= 0.65 (p14). Gold built
+        # before need_level existed falls back to the delivered level.
+        delivery = row["delivery"]
+        level = delivery.get("need_level") or delivery["level"]
         due = need.get("valid_until") or row["at"]
         return TimingItem(
             candidate_id=uuid.uuid5(_NAMESPACE, row["case_id"]),

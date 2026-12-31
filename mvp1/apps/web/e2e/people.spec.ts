@@ -133,7 +133,7 @@ class People {
       return { id: e.id, display_name: e.name, names: [e.name], emails: e.emails, source_types: [e.sourceType] };
     };
     return {
-      id: p.id, status: p.status, answer: p.answer, score: 0.8176, band: "ask_user", policy_version: "identity-policy-v1",
+      id: p.id, status: p.status, answer: p.answer, score: 0.8176, band: "ask_user", policy_version: "identity-policy-v1.1",
       source_type: "gmail", context_overlap: p.context, email_domain_match: p.domain, suppressed_until: null,
       created_at: "2026-03-02T09:00:00Z", first: side(p.first), second: side(p.second),
     };

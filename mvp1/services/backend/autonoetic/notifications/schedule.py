@@ -454,7 +454,8 @@ def cancel_decision(
 def cancel_for_subjects(
     session: Session, user_id: UUID, subjects: Iterable[UUID], now: datetime, reason: str
 ) -> int:
-    """The pending items resting on any of ``subjects`` (the triggers do this in SQL)."""
+    """Cancel the pending items resting on any of ``subjects`` (the triggers do this in SQL).
+    Each gets its ``cancelled`` receipt and its ``notification.cancelled`` event (0056)."""
     ids = sorted(set(subjects), key=str)
     if not ids:
         return 0

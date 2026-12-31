@@ -185,8 +185,8 @@ def test_the_same_address_across_sources_is_one_person(database: Database, tenan
             " ORDER BY created_at, decision"
         )  # fmt: skip
         assert {tuple(d) for d in decisions} == {
-            ("create", "NO_CANDIDATE", "identity-policy-v1"),
-            ("link", "EMAIL_EXACT", "identity-policy-v1"),
+            ("create", "NO_CANDIDATE", "identity-policy-v1.1"),
+            ("link", "EMAIL_EXACT", "identity-policy-v1.1"),
         }
         # Seen again from the same item: the same mention, nothing new decided.
         assert _resolve(session, tenant, name="Sara Ahmed", email="sara@example.edu",
@@ -221,9 +221,9 @@ def test_a_shared_name_alone_never_merges_and_asks_with_context_or_a_new_address
             " features->>'same_name_new_address' FROM identity_candidates ORDER BY created_at",
         )
         assert [tuple(p) for p in pairs] == [
-            ("needs_review", "ask_user", "identity-policy-v1", "true", "true"),
-            ("needs_review", "ask_user", "identity-policy-v1", "false", "true"),
-            ("needs_review", "ask_user", "identity-policy-v1", "false", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.1", "true", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.1", "false", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.1", "false", "true"),
         ]
         # The three Ali Khans are one question: one feed item, not one per pair (M3-22b).
         feed = _rows(session, "SELECT kind, need_type, topic_key, status, title FROM notifications")

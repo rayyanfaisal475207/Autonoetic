@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { CheckInCard, checkInReason } from "@/components/goals/checkpoint-card";
-import { DueChip } from "@/components/goals/due-chip";
+import { DueChip } from "@/components/ui/due-chip";
 import { emptyFields, GoalDialog, type GoalFields } from "@/components/goals/goal-form";
 import { Milestones } from "@/components/goals/milestones";
 import { ChangeDiff } from "@/components/memory-ui/change-diff";

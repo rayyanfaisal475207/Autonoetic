@@ -18,12 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, describeError, queryKeys, unwrap } from "@/lib/api";
+import { formatDue } from "@/lib/due";
 import {
   CHECKIN_TEXT,
   type CheckInOption,
   type CheckpointReport,
   type CheckpointRow,
-  formatDue,
   type GoalDetail,
   goalKeys,
   REPORT_TEXT,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { dueTone, goalsRestingOn, goalTab, historyText, hoursNeeded, statusActions } from "@/lib/goals";
+import { dueTone, isPast } from "@/lib/due";
+import { goalsRestingOn, goalTab, historyText, hoursNeeded, statusActions } from "@/lib/goals";
 import { bandBadge, cancelText, checkInGoal, parseCreated } from "@/lib/notifications";
 import { correctionFor, inUse, observationState, preferenceText } from "@/lib/observations";
 import { isOpen, runText, sessionsByDay } from "@/lib/plans";
@@ -28,6 +29,10 @@ describe("goals", () => {
     expect(dueTone("2027-03-20", false, now)).toBe("neutral");
     expect(dueTone("2027-02-20", true, now)).toBe("bad");
     expect(dueTone(null, false, now)).toBe("neutral");
+    // A closed item is never urgent; a date alone falls due at the end of that day.
+    expect(dueTone("2027-02-20", true, now, false)).toBe("neutral");
+    expect(isPast("2027-02-20", now)).toBe(true);
+    expect(isPast(null, now)).toBe(false);
   });
 
   it("turns history into words with the old and new value of one field", () => {

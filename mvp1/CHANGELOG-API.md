@@ -13,6 +13,10 @@ An optional email digest, off until the user turns it on. Once a day (the `email
 | `GET /digest` | `DigestOut`: `enabled`, `available` (the operator configured an SMTP relay), `address` (the account's own: the only recipient there can be), `address_verified` and `last_sent_at`. |
 | `PUT /digest` | `{enabled}`: turn the digest on or off. Turning it on is 412 (`precondition_failed`) without a relay or a verified address; turning it off always works. Audited as `digest.enabled` or `digest.disabled`. → `DigestOut`. |
 
+## 2026-12-31 — MVP 3 identity policy v1.1 (REQ-4.8-02)
+
+`policy_version` on identity review items (`GET /identity-review` and the answer from `POST /identity-review/{candidate_id}`, `ReviewItemOut`) is `identity-policy-v1.1` for pairs scored from now on: the M3-22b rules (short-name and new-address asks, one question per cluster). Pairs scored before keep `identity-policy-v1` until they are scored again. The field is still a string; no schema change.
+
 ## 2026-12-31 — MVP 3 M3-18 Daily briefing and commitment tracking (REQ-4.19-01, -04, -05; SAFE-06)
 
 Both workflows are demonstrations (BR-11): every `BriefingOut` and `CommitmentView` carries `demonstration: true`. A daily briefing is composed at the user's briefing time (the M3-01 `daily_briefing` job, default 08:00 local) and on demand. It holds today's schedule, at most three priorities, deadlines, open commitments, conflicts and a focus recommendation; every item cites the user's own records, and an item that can't be cited is left out. With no calendar connected it lists goals only, with a `disclosure`. In notification mode Off the scheduled briefing is skipped; on demand still works. A commitment's status can now rest on evidence: a linked task completed, or a reply the user sent in the same email thread. A status the user set is never changed by evidence.

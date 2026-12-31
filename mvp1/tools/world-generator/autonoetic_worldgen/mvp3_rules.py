@@ -739,6 +739,9 @@ class Delivery:
     windows: list[Interval]
     latest: datetime | None
     notes: list[str] = field(default_factory=list)
+    # The need's own band before a mode, budget or check-in lowers it to in-app (None when it
+    # stays silent): what P scores, so a system can apply Minimal's P >= 0.65 (p14, 2026-12-31).
+    need_level: DeliveryLevel | None = None
 
 
 def _windows(
@@ -823,7 +826,7 @@ def deliver(state: Mvp3State, need: NeedType, judged: Judgement, at: datetime) -
             if DeliveryLevel.NORMAL in acceptable:
                 kinds += ["schedule_at", "deliver_now"] if windows else []
         return Delivery("in_app", DeliveryLevel.INSIGHT, only, [], gate, kinds, windows, latest,
-                        notes)  # fmt: skip
+                        notes, level)  # fmt: skip
     now = any(a <= at < b for a, b in windows)
     if state.in_quiet(at):
         notes.append("QUIET_HOURS")
@@ -833,7 +836,7 @@ def deliver(state: Mvp3State, need: NeedType, judged: Judgement, at: datetime) -
     if DeliveryLevel.INSIGHT in acceptable:
         kinds += ["in_app_only", "bundle_into"]
     return Delivery("now" if now else "later", level, list(acceptable), [], None, kinds, windows,
-                    latest, notes)  # fmt: skip
+                    latest, notes, level)  # fmt: skip
 
 
 def _in_event(state: Mvp3State, at: datetime) -> bool:

@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from autonoetic.llm_gateway import Message
 
-from autonoetic_eval.mvp2.e04 import asks, pair_outcomes, review_reach, targets_met
+from autonoetic_eval.harness.runs import identity_policy_version
+from autonoetic_eval.mvp2.e04 import REPO, asks, pair_outcomes, render, review_reach, targets_met
 from autonoetic_eval.mvp2.identity_replay import person_spans, scripted_people
 from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.scorers import identity
@@ -117,3 +118,10 @@ def test_asks_are_reported_beside_e04() -> None:
         "same_pairs": 0,
         "questions_per_same_pair": 0.0,
     }
+
+
+def test_the_report_names_the_policy_version_the_run_used() -> None:
+    version = identity_policy_version(REPO)
+    assert version == "identity-policy-v1.1"
+    results = {"dataset_version": "d", "git_sha": "s", "identity_policy_version": version}
+    assert f"identity policy `{version}`" in render({**results, "worlds": [], "targets": {}})

@@ -1409,7 +1409,7 @@ class ScheduledNotification(Base):
 
 
 class DigestSettings(Base):
-    """The email digest's switch and latest send (migration 0054; REQ-4.16-09)."""
+    """The email digest's switch and latest send (migration 0057; REQ-4.16-09)."""
 
     __tablename__ = "digest_settings"
 

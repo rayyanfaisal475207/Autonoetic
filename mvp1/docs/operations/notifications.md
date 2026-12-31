@@ -101,6 +101,17 @@ Other ways an item is cancelled:
 - a cited source item was deleted: `EVIDENCE_DELETED`, and the item is removed from
   `subject_ids`.
 
+Every cancellation writes a `cancelled` receipt and one `notification.cancelled` outbox event
+(`NotificationCancelledPayload`, aggregate `scheduled_notification`, at the item's
+`row_version` after the cancel). Cancellations made in Python write them in
+`notifications.schedule.cancel`. Those made in SQL by the triggers above, and by
+`cancel_for_subjects` for a deleted item, write them in `cancel_scheduled_notifications`
+(migration 0056), in the same statement that cancels the item. That keeps the outbox's write
+order and makes the event exactly once: only an item moved from `pending` is returned, and a
+cancelled item is never pending again. Its `subject_ids` are the item's subjects that changed,
+and its `trace_id` is null. The badge stream does not forward cancellations: a scheduled item
+that never reached the feed has nothing to withdraw there.
+
 ## Receipts (REQ-4.16-07)
 
 `delivery_receipts` holds at most one receipt per notification, channel and status:

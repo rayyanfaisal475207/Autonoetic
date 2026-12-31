@@ -45,7 +45,7 @@ def band(**kw: object) -> tuple[Band, str, float]:
 def test_the_policy_file_is_yaml_and_reads_the_same_without_a_yaml_library() -> None:
     raw = DEFAULT_PATH.read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
-    assert data["policy_version"] == POLICY.version == "identity-policy-v1"
+    assert data["policy_version"] == POLICY.version == "identity-policy-v1.1"
     assert data["weights"]["role_account"] == POLICY.weights["role_account"] == -3.0
     assert {s.value for s in SourceType} <= set(data["source_policy"])
     body = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
