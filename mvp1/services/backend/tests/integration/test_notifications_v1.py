@@ -28,6 +28,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from autonoetic_contracts.events import EventEnvelope, NotificationCancelledPayload
 from autonoetic_contracts.notifications import NotificationChannel, notification_id_for
 from celery import Celery
 from redis import Redis
@@ -37,7 +38,7 @@ from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.ingestion.service import upload_document
 from autonoetic.notifications.delivery import run_delivery
-from autonoetic.notifications.schedule import reconcile
+from autonoetic.notifications.schedule import cancel_for_subjects, reconcile
 from autonoetic.projections.relay import relay_once
 from autonoetic.scheduling.config import load_config as schedules
 from autonoetic.scheduling.handlers import default_registry
@@ -81,7 +82,8 @@ def scheduled(pipe: Pipeline, tenant: Tenant) -> list[dict[str, Any]]:
     rows = owner_rows(
         pipe.db,
         "SELECT notification_id, suggestion_id, status, cancel_reason, failed_gate, interrupt,"
-        " critical, scheduled_for, topic_key, subject_ids FROM scheduled_notifications"
+        " critical, scheduled_for, topic_key, subject_ids, row_version, cancelled_at"
+        " FROM scheduled_notifications"
         " WHERE user_id = :u ORDER BY created_at, notification_id",
         u=tenant.user_id,
     )
@@ -529,6 +531,38 @@ def _fact(pipe: Pipeline, tenant: Tenant) -> None:
     )
 
 
+def assert_one_cancelled_event(pipe: Pipeline, tenant: Tenant, row: dict[str, Any]) -> None:
+    """Exactly one ``notification.cancelled`` for the item, valid as the relay reads it, at
+    the item's version after the cancel and after its ``notification.scheduled``."""
+    rows = owner_rows(
+        pipe.db,
+        "SELECT seq, event_id, event_type, schema_version, user_id, aggregate_type, aggregate_id,"
+        " aggregate_version, occurred_at, trace_id, idempotency_key, payload"
+        " FROM outbox_events WHERE aggregate_id = :n ORDER BY seq",
+        n=row["notification_id"],
+    )
+    cancelled = [r for r in rows if r.event_type == "notification.cancelled"]
+    assert len(cancelled) == 1
+    [event] = cancelled
+    envelope = EventEnvelope.model_validate(
+        {k: v for k, v in event._mapping.items() if k != "seq"}  # as the relay reads it
+    )
+    assert envelope.event_id.version == 7
+    assert envelope.user_id == tenant.user_id
+    assert envelope.aggregate_type == "scheduled_notification"
+    assert envelope.aggregate_version == row["row_version"]
+    assert envelope.occurred_at == row["cancelled_at"]
+    payload = NotificationCancelledPayload.model_validate(envelope.payload)
+    assert payload.notification_id == row["notification_id"]
+    assert payload.reason_code == "STATE_CHANGED"
+    assert payload.failed_gate is None
+    assert payload.subject_ids and set(payload.subject_ids) <= set(row["subject_ids"])
+    scheduled_at = [r.seq for r in rows if r.event_type == "notification.scheduled"]
+    assert scheduled_at and max(scheduled_at) < event.seq
+    versions = [r.aggregate_version for r in rows]
+    assert versions == sorted(versions)
+
+
 CHANGES = {"goal": _goal, "task": _task, "event": _event, "source": _source, "fact": _fact}
 
 
@@ -542,6 +576,14 @@ def test_tc_4_16_04_a_state_change_cancels_the_pending_notification(
     [row] = scheduled(pipe, tenant)
     assert (row["status"], row["cancel_reason"]) == ("cancelled", "STATE_CHANGED")
     assert receipts(pipe, row["notification_id"]) == ["queued", "cancelled"]
+    assert_one_cancelled_event(pipe, tenant, row)
+    # Changing it again cancels nothing more and emits nothing more.
+    with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+        again = cancel_for_subjects(
+            session, tenant.user_id, row["subject_ids"], pipe.clock.now(), "STATE_CHANGED"
+        )
+    assert again == 0
+    assert_one_cancelled_event(pipe, tenant, row)
     # At the slot nothing is delivered from the cancelled item.
     pipe.clock.set(SLOT + timedelta(seconds=30))
     tick(pipe, tenant)
