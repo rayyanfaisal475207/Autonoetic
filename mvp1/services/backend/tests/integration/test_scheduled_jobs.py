@@ -71,6 +71,7 @@ PER_USER |= {
     "plan_upkeep",
     "goal_drift",
     "notification_delivery",
+    "email_digest",  # M3-14: every user has it; it sends nothing until the digest is turned on
 }
 
 

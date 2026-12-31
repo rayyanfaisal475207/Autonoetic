@@ -136,6 +136,17 @@ class Settings(BaseSettings):
     github_api_base: str = "https://api.github.com"
     github_web_base: str = "https://github.com"
     github_redirect_uri: str = "http://localhost:8000/api/v1/connections/github/callback"
+    # The operator's SMTP relay (SRS 3.3; MVP3 M3-14): the optional email digest, sent only to
+    # the account holder's own verified address (REQ-4.16-09, SAFE-06). Unset host or sender:
+    # no email is ever sent and the digest switch is unavailable. ``starttls`` (port 587) or
+    # ``tls`` (465); ``none`` only in local development and tests, against the mock relay.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_security: Literal["starttls", "tls", "none"] = "starttls"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None  # e.g. "Autonoetic <digest@example.org>"
+    smtp_timeout_s: float = 20.0
     # Google Picker for Drive (MVP2 4; docs/connectors/google-drive-checklist.md): a browser API
     # key restricted by referrer to our web origins and https://docs.google.com/*, and the Cloud
     # project number as the Picker's app ID. The key is public by design (the browser sends
@@ -481,6 +492,19 @@ class Settings(BaseSettings):
             if key is None or not key.get_secret_value().strip():
                 raise ValueError("set AUTONOETIC_GOOGLE_SIGNIN_FLOW_KEY to enable Google Sign-In")
         return self
+
+    @model_validator(mode="after")
+    def _smtp_is_encrypted(self) -> "Settings":
+        """Mail leaves in the clear only to a local relay in development and tests."""
+        local = self.environment in ("local", "test")
+        if self.smtp_host and self.smtp_security == "none" and not local:
+            raise ValueError("AUTONOETIC_SMTP_SECURITY=none is for local and test only")
+        return self
+
+    @property
+    def smtp_enabled(self) -> bool:
+        """The operator configured a relay and a sender address."""
+        return bool(self.smtp_host and self.smtp_from)
 
     @property
     def google_signin_enabled(self) -> bool:

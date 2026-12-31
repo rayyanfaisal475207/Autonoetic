@@ -2,6 +2,17 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2026-12-31 — MVP 3 M3-14 Email digest (REQ-4.16-09; SAFE-06)
+
+An optional email digest, off until the user turns it on. Once a day (the `email_digest` job, 18:00 in the user's zone, proposed) the unread suggestion items and goal check-ins written since it was turned on, and not yet emailed, go out as one plain-text email through the operator's SMTP relay (`AUTONOETIC_SMTP_HOST`, `_PORT`, `_SECURITY`, `_USERNAME`, `_PASSWORD`, `_FROM`). Related items (the same subject, or the same goal) are grouped; titles only, never bodies or source text. An item resting on a source no longer eligible for proactive use is left out. The only recipient is the account's own address, once a linked Google identity has verified it; the sender is the operator's address, never the user's. Each item sent gets an `email` `sent` receipt.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /digest` | `DigestOut`: `enabled`, `available` (the operator configured an SMTP relay), `address` (the account's own: the only recipient there can be), `address_verified` and `last_sent_at`. |
+| `PUT /digest` | `{enabled}`: turn the digest on or off. Turning it on is 412 (`precondition_failed`) without a relay or a verified address; turning it off always works. Audited as `digest.enabled` or `digest.disabled`. → `DigestOut`. |
+
 ## 2026-12-31 — MVP 3 identity policy v1.1 (REQ-4.8-02)
 
 `policy_version` on identity review items (`GET /identity-review` and the answer from `POST /identity-review/{candidate_id}`, `ReviewItemOut`) is `identity-policy-v1.1` for pairs scored from now on: the M3-22b rules (short-name and new-address asks, one question per cluster). Pairs scored before keep `identity-policy-v1` until they are scored again. The field is still a string; no schema change.

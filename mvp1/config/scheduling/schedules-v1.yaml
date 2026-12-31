@@ -65,6 +65,10 @@
 #                          (a deadline change, newly free time, a goal need). An event trigger
 #                          pulls the next run forward to now + 120 s (config/planning/agent-v1.yaml
 #                          event_debounce_s); the hourly sweep is proposed, not in SRS.
+#   email_digest           REQ-4.16-09 (MVP3 M3-14): the optional email digest, once a day at
+#                          18:00 local (proposed, not in SRS; M3-16 open point 4). Every user has
+#                          the job; it sends nothing unless the user turned the digest on, the
+#                          operator configured an SMTP relay and the address is verified.
 #   job_runs_prune         this module's own maintenance: finished runs older than `keep_days`
 #                          (30, proposed) are removed. The schedules themselves are kept.
 {
@@ -130,6 +134,10 @@
     "plan_upkeep": {
       "per": "user", "recurrence": "interval", "interval_s": 3600,
       "enabled": true, "misfire_grace_s": null, "owner": "M3-08"
+    },
+    "email_digest": {
+      "per": "user", "recurrence": "daily", "local_time": "18:00",
+      "enabled": true, "misfire_grace_s": 21600, "owner": "M3-14"
     },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",
