@@ -15,6 +15,19 @@
    residue. Otherwise it is ``partially_failed`` and the worker retries. Steps already done are
    skipped, and deleting something already gone is harmless.
 
+**Source scope** (REQ-4.21-01, REQ-4.2-14): "delete this source's data", from a connector's
+Stop and Delete or ``POST /sources/{id}/deletion``. One transaction stops collection, blocks
+the source (``delete_requested``, ``deleting``) and every item in it, and queues one
+``source`` request with one ``item`` request per item. The item requests carry ``parent`` and
+no event of their own: the coordinator runs them from the source request, adds any item that
+arrived meanwhile, and completes the source request only when every item request is verified
+at zero residue and the source has no item left. Its tasks and residue are its items' totals.
+The source row stays, with its policy, so the connector can collect again afresh; the upload
+source, which has no connector, is reopened when it is empty.
+
+**Retry** (REQ-4.21-01): the worker retries an incomplete request by itself; the user may also
+ask for it (``retry_deletion``), which queues the request again.
+
 The audit log, the tombstones and the deletion records themselves are kept. They hold IDs and
 hashes only.
 """
@@ -50,6 +63,7 @@ from autonoetic.db.models import (
     GmailLabelChange,
     GmailMessage,
     IdentityObservation,
+    Source,
     SourceItem,
     Tombstone,
 )
@@ -106,6 +120,77 @@ def _tombstone(session: Session, user_id: UUID, kind: str, key_hash: str, now: d
     )
 
 
+def _block_item(session: Session, user_id: UUID, item: SourceItem, now: datetime) -> None:
+    """The item becomes ``deleted`` (``chunk_eligible`` blocks every chunk at once) and its
+    content-hash and provider-item tombstones are written (a re-upload asks first)."""
+    item.status = "deleted"
+    item.row_version += 1
+    for sha in session.scalars(select(Artifact.sha256).where(Artifact.source_item_id == item.id)):
+        _tombstone(session, user_id, "content_hash", sha, now)
+    provider_hash = hashlib.sha256(f"{item.source_id}:{item.provider_item_id}".encode()).hexdigest()
+    _tombstone(session, user_id, "provider_item", provider_hash, now)
+
+
+def _new_request(
+    session: Session,
+    user_id: UUID,
+    *,
+    scope: str,
+    target: str,
+    now: datetime,
+    report: dict[str, Any] | None = None,
+    emit: bool = True,
+) -> DeletionRequest:
+    """A ``pending`` request with one task per store and, unless a parent runs it, its
+    ``deletion.requested`` event."""
+    request = DeletionRequest(
+        id=uuid7(now),
+        user_id=user_id,
+        scope=scope,
+        target=target,
+        requested_at=now,
+        status="pending",
+        report=report or {},
+    )
+    session.add(request)
+    session.flush()
+    for store in STORES:
+        session.add(
+            DeletionTask(
+                id=uuid7(now),
+                user_id=user_id,
+                request_id=request.id,
+                store=store,
+                status="pending",
+                removed=0,
+                attempts=0,
+                verified=False,
+                updated_at=now,
+            )
+        )
+    if emit:
+        _queue(session, user_id, request, now)
+    return request
+
+
+def _queue(session: Session, user_id: UUID, request: DeletionRequest, now: datetime) -> None:
+    add_event(
+        session,
+        _event(
+            EventType.DELETION_REQUESTED,
+            user_id,
+            request.id,
+            now,
+            {
+                "deletion_request_id": str(request.id),
+                "scope": request.scope,
+                "target": request.target,
+            },
+        ),
+        created_at=now,
+    )
+
+
 def request_document_deletion(
     engine: Engine, ctx: AuthContext, item_id: UUID, *, now: datetime
 ) -> UUID:
@@ -121,42 +206,9 @@ def request_document_deletion(
         )
         if item.status == "deleted" and existing is not None:
             return existing
-        item.status = "deleted"
-        item.row_version += 1
+        _block_item(session, ctx.user_id, item, now)
         forget_stored_responses(session, ctx.user_id)
-        for sha in session.scalars(
-            select(Artifact.sha256).where(Artifact.source_item_id == item_id)
-        ):
-            _tombstone(session, ctx.user_id, "content_hash", sha, now)
-        provider_hash = hashlib.sha256(
-            f"{item.source_id}:{item.provider_item_id}".encode()
-        ).hexdigest()
-        _tombstone(session, ctx.user_id, "provider_item", provider_hash, now)
-        request = DeletionRequest(
-            id=uuid7(now),
-            user_id=ctx.user_id,
-            scope="item",
-            target=str(item_id),
-            requested_at=now,
-            status="pending",
-            report={},
-        )
-        session.add(request)
-        session.flush()
-        for store in STORES:
-            session.add(
-                DeletionTask(
-                    id=uuid7(now),
-                    user_id=ctx.user_id,
-                    request_id=request.id,
-                    store=store,
-                    status="pending",
-                    removed=0,
-                    attempts=0,
-                    verified=False,
-                    updated_at=now,
-                )
-            )
+        request = _new_request(session, ctx.user_id, scope="item", target=str(item_id), now=now)
         write_audit(
             session,
             at=now,
@@ -167,18 +219,149 @@ def request_document_deletion(
             target_id=str(item_id),
             details={"deletion_request_id": str(request.id)},
         )
-        add_event(
-            session,
-            _event(
-                EventType.DELETION_REQUESTED,
-                ctx.user_id,
-                request.id,
-                now,
-                {"deletion_request_id": str(request.id), "scope": "item", "target": str(item_id)},
-            ),
-            created_at=now,
-        )
         return request.id
+
+
+def _live_items(session: Session, source_id: UUID) -> list[SourceItem]:
+    return list(
+        session.scalars(
+            select(SourceItem)
+            .where(SourceItem.source_id == source_id, SourceItem.status != "deleted")
+            .order_by(SourceItem.id)
+            .with_for_update()
+        )
+    )
+
+
+def _adopt_items(
+    session: Session, user_id: UUID, parent: DeletionRequest, source_id: UUID, now: datetime
+) -> list[str]:
+    """Block every item of the source not yet blocked and give it an item request run by
+    ``parent``. Returns the new item requests' IDs."""
+    added: list[str] = []
+    for item in _live_items(session, source_id):
+        _block_item(session, user_id, item, now)
+        child = _new_request(
+            session,
+            user_id,
+            scope="item",
+            target=str(item.id),
+            now=now,
+            report={"parent": str(parent.id)},
+            emit=False,
+        )
+        added.append(str(child.id))
+    return added
+
+
+def queue_source_deletion(
+    session: Session, user_id: UUID, source: Source, *, now: datetime, actor: Actor = Actor.USER
+) -> UUID:
+    """Stop collecting the source, block it and its items now, and queue their deletion, in the
+    caller's transaction. Asking again while a request for the source is unfinished returns it
+    (with any item that arrived since added to it)."""
+    source.connection_status = "disconnected"
+    source.collection_stopped_at = source.collection_stopped_at or now
+    source.retained_data_policy = "delete_requested"
+    source.retrieval_blocked_reason = "deleting"
+    source.row_version += 1
+    forget_stored_responses(session, user_id)
+    open_request = session.scalar(
+        select(DeletionRequest)
+        .where(
+            DeletionRequest.scope == "source",
+            DeletionRequest.target == str(source.id),
+            DeletionRequest.status != "completed",
+        )
+        .order_by(DeletionRequest.requested_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    parent = open_request or _new_request(
+        session, user_id, scope="source", target=str(source.id), now=now, report={"children": []}
+    )
+    children = list((parent.report or {}).get("children", []))
+    children += _adopt_items(session, user_id, parent, source.id, now)
+    parent.report = {**(parent.report or {}), "children": children}
+    if open_request is not None and open_request.status == "partially_failed":
+        _queue(session, user_id, open_request, now)
+    write_audit(
+        session,
+        at=now,
+        actor=actor,
+        action="source.deletion_requested",
+        user_id=user_id,
+        target_type="source",
+        target_id=str(source.id),
+        details={"deletion_request_id": str(parent.id), "items": len(children)},
+    )
+    return parent.id
+
+
+def source_deletion_pending(session: Session, source_id: UUID) -> bool:
+    """A source request for the source is unfinished, or one of its items is still blocked:
+    collecting it again must wait, or the new sync would meet the doomed items."""
+    unfinished = session.scalar(
+        select(DeletionRequest.id)
+        .where(
+            DeletionRequest.scope == "source",
+            DeletionRequest.target == str(source_id),
+            DeletionRequest.status != "completed",
+        )
+        .limit(1)
+    )
+    blocked = session.scalar(
+        select(SourceItem.id)
+        .where(SourceItem.source_id == source_id, SourceItem.status == "deleted")
+        .limit(1)
+    )
+    return unfinished is not None or blocked is not None
+
+
+def request_source_deletion(
+    engine: Engine, ctx: AuthContext, source_id: UUID, *, now: datetime
+) -> UUID:
+    """``POST /sources/{id}/deletion``: delete the source's data (REQ-4.21-01)."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        source = session.get(Source, source_id, with_for_update=True)
+        if source is None:
+            raise DeletionTargetNotFoundError(str(source_id))
+        return queue_source_deletion(session, ctx.user_id, source, now=now)
+
+
+class DeletionNotRetryableError(Exception):
+    """Only an unfinished item or source request can be retried."""
+
+
+RETRYABLE_SCOPES = frozenset({"item", "source"})
+
+
+def retry_deletion(engine: Engine, ctx: AuthContext, request_id: UUID, *, now: datetime) -> str:
+    """The user's retry (REQ-4.21-01): queue an incomplete request again. An item request run
+    by a source request is retried through its parent."""
+    with tenant_transaction(engine, ctx.user_id) as session:
+        request = session.get(DeletionRequest, request_id, with_for_update=True)
+        if request is None:
+            raise DeletionTargetNotFoundError(str(request_id))
+        parent_id = (request.report or {}).get("parent")
+        if parent_id is not None:
+            parent = session.get(DeletionRequest, UUID(parent_id), with_for_update=True)
+            if parent is not None:
+                request = parent
+        if request.scope not in RETRYABLE_SCOPES or request.status == "completed":
+            raise DeletionNotRetryableError(request.status)
+        _queue(session, ctx.user_id, request, now)
+        write_audit(
+            session,
+            at=now,
+            actor=Actor.USER,
+            action="deletion.retry_requested",
+            user_id=ctx.user_id,
+            target_type="deletion_request",
+            target_id=str(request.id),
+            details={"status": request.status},
+        )
+        return request.status
 
 
 @dataclass(frozen=True)
@@ -323,6 +506,168 @@ def run_deletion(
     model_versions: list[str],
     now: datetime,
     graph: GraphRepository | None = None,
+) -> DeletionOutcome:
+    with tenant_transaction(engine, user_id) as session:
+        request = session.get(DeletionRequest, request_id)
+        if request is None or request.status == "completed":
+            return DeletionOutcome(request.status if request else "missing", {})
+        scope = request.scope
+    if scope == "source":
+        return _run_source(
+            engine,
+            objects,
+            vectors,
+            user_id=user_id,
+            request_id=request_id,
+            model_versions=model_versions,
+            now=now,
+            graph=graph,
+        )
+    return _run_item(
+        engine,
+        objects,
+        vectors,
+        user_id=user_id,
+        request_id=request_id,
+        model_versions=model_versions,
+        now=now,
+        graph=graph,
+    )
+
+
+def _run_source(
+    engine: Engine,
+    objects: ObjectStore,
+    vectors: VectorStore,
+    *,
+    user_id: UUID,
+    request_id: UUID,
+    model_versions: list[str],
+    now: datetime,
+    graph: GraphRepository | None,
+) -> DeletionOutcome:
+    """A source request: adopt items that arrived since it was asked, run each unfinished item
+    request, then total their tasks and residue. Completed only when every item request is
+    verified and no item of the source is left (E12)."""
+    with tenant_transaction(engine, user_id) as session:
+        request = session.get(DeletionRequest, request_id, with_for_update=True)
+        if request is None or request.status == "completed":
+            return DeletionOutcome(request.status if request else "missing", {})
+        source_id = UUID(request.target)
+        request.status = "in_progress"
+        children = list((request.report or {}).get("children", []))
+        children += _adopt_items(session, user_id, request, source_id, now)
+        request.report = {**(request.report or {}), "children": children}
+    for child in children:
+        _run_item(
+            engine,
+            objects,
+            vectors,
+            user_id=user_id,
+            request_id=UUID(child),
+            model_versions=model_versions,
+            now=now,
+            graph=graph,
+        )
+    with tenant_transaction(engine, user_id) as session:
+        request = session.get(DeletionRequest, request_id, with_for_update=True)
+        if request is None:
+            raise LookupError("deletion request disappeared")
+        ids = [UUID(c) for c in children]
+        rows = list(session.scalars(select(DeletionRequest).where(DeletionRequest.id.in_(ids))))
+        child_tasks = (
+            list(session.scalars(select(DeletionTask).where(DeletionTask.request_id.in_(ids))))
+            if ids
+            else []
+        )
+        left = dict.fromkeys(STORES, 0)
+        errors: dict[str, str] = {}
+        graph_targets: list[Any] = []
+        for row in rows:
+            report = row.report or {}
+            for store, count in report.get("residue", {}).items():
+                left[store] = left.get(store, 0) + int(count)
+            for store, error in report.get("errors", {}).items():
+                errors.setdefault(store, error)
+            graph_targets += report.get("targets", {}).get("graph", [])
+        if any(row.status == "pending" for row in rows):
+            errors.setdefault("postgres", "an item request has not run")
+        remaining = int(
+            session.scalar(
+                select(func.count())
+                .select_from(SourceItem)
+                .where(SourceItem.source_id == source_id)
+            )
+            or 0
+        )
+        left["postgres"] = left.get("postgres", 0) + remaining
+        done = (
+            not errors
+            and all(v == 0 for v in left.values())
+            and all(row.status == "completed" for row in rows)
+        )
+        for task in session.scalars(
+            select(DeletionTask).where(DeletionTask.request_id == request_id)
+        ):
+            mine = [t for t in child_tasks if t.store == task.store]
+            task.attempts += 1
+            task.removed = sum(t.removed for t in mine)
+            task.verified = left.get(task.store, 0) == 0 and all(t.verified for t in mine)
+            task.status = "done" if task.verified else "failed"
+            task.last_error = errors.get(task.store)
+            task.updated_at = now
+        request.status = "completed" if done else "partially_failed"
+        request.verified_at = now if done else None
+        request.report = {
+            **request.report,
+            "residue": left,
+            "errors": errors,
+            "items": len(children),
+            "items_completed": sum(1 for row in rows if row.status == "completed"),
+            "graph_targets": graph_targets,  # verify_graph_deletions reads these
+        }
+        source = session.get(Source, source_id)
+        if done and source is not None and source.connected_account_id is None:
+            # The upload source has no connector to collect again: reopen it, now empty.
+            source.retained_data_policy, source.retrieval_blocked_reason = "usable", "none"
+            source.connection_status = "connected"
+            source.collection_started_at, source.collection_stopped_at = now, None
+            source.row_version += 1
+        write_audit(
+            session,
+            at=now,
+            actor=Actor.SYSTEM,
+            action="source.deletion_completed" if done else "source.deletion_incomplete",
+            user_id=user_id,
+            target_type="deletion_request",
+            target_id=str(request_id),
+            details={"residue_total": sum(left.values()), "items": len(children)},
+        )
+        if done:
+            add_event(
+                session,
+                _event(
+                    EventType.DELETION_COMPLETED,
+                    user_id,
+                    request_id,
+                    now,
+                    {"deletion_request_id": str(request_id), "target": str(source_id)},
+                ),
+                created_at=now,
+            )
+        return DeletionOutcome(request.status, left)
+
+
+def _run_item(
+    engine: Engine,
+    objects: ObjectStore,
+    vectors: VectorStore,
+    *,
+    user_id: UUID,
+    request_id: UUID,
+    model_versions: list[str],
+    now: datetime,
+    graph: GraphRepository | None,
 ) -> DeletionOutcome:
     with tenant_transaction(engine, user_id) as session:
         request = session.get(DeletionRequest, request_id, with_for_update=True)

@@ -93,12 +93,14 @@ from autonoetic.db.models import (
     GmailMessage,
     Source,
     SourceItem,
+    SyncCursor,
     SyncJob,
     SyncSchedule,
     TaskListCandidate,
     TaskRow,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.deletion.service import queue_source_deletion, source_deletion_pending
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -1110,6 +1112,16 @@ def select_calendars(
             elif source.connection_status in ("connected", "reauth_required"):
                 continue
             else:
+                if source.retained_data_policy == "delete_requested":
+                    if source_deletion_pending(session, source.id):
+                        raise ProblemError(
+                            409, ErrorCode.CONFLICT, "that calendar is still being deleted"
+                        )
+                    # Stop and Delete removed its events: collect it again from the start.
+                    source.retained_data_policy, source.retrieval_blocked_reason = "usable", "none"
+                    cursor = session.get(SyncCursor, source.id)
+                    if cursor is not None:
+                        cursor.value, cursor.full_sync_required = None, True
                 source.connection_status = "connected"
                 source.connected_account_id = account.id
                 source.collection_started_at, source.collection_stopped_at = now, None
@@ -1199,13 +1211,6 @@ def disconnect(
     body: DisconnectIn | None = None,
 ) -> ConnectionOut:
     choice = (body or DisconnectIn()).choice
-    if choice is DisconnectChoiceIn.STOP_AND_DELETE:
-        raise ProblemError(
-            422,
-            ErrorCode.VALIDATION_FAILED,
-            "disconnect-and-delete arrives with the full disconnect screen; stop collection "
-            "or exclude the data for now",
-        )
     now = clock.now()
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _account(session, account_id)
@@ -1220,6 +1225,10 @@ def disconnect(
                 source.retained_data_policy = "excluded"
                 source.retrieval_blocked_reason = "excluded"
                 forget_stored_responses(session, ctx.user_id)
+            elif choice is DisconnectChoiceIn.STOP_AND_DELETE:
+                # Every source of the Google account (REQ-4.2-14): blocked now, each deleted by
+                # one source request through the deletion coordinator (E12).
+                queue_source_deletion(session, ctx.user_id, source, now=now)
             source.row_version += 1
         request_revoke(session, ctx.user_id, account.id, now)
         write_audit(
