@@ -34,6 +34,7 @@ from sqlalchemy import Engine
 
 from autonoetic.behaviour import jobs as behaviour_jobs
 from autonoetic.db.engine import tenant_transaction
+from autonoetic.email import digest
 from autonoetic.github import jobs as github_jobs
 from autonoetic.goals.checkpoints import goal_checkins
 from autonoetic.goals.drift import goal_drift
@@ -188,4 +189,5 @@ def default_registry(
     registry.register(behaviour_jobs.NIGHTLY, behaviour_jobs.run)
     registry.register(behaviour_jobs.REFRESH, behaviour_jobs.run)
     registry.register(github_jobs.RECONCILE, github_jobs.run)
+    registry.register(digest.JOB_KIND, digest.run)
     return registry

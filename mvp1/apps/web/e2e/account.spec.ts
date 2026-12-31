@@ -26,6 +26,14 @@ function makeState() {
       critical_opt_in: false,
       language_prefs: ["en"],
     },
+    // The email digest (MVP3 M3-14): off until turned on, to the holder's verified address only.
+    digest: {
+      enabled: false,
+      available: true,
+      address: "ayesha@student.example.edu",
+      address_verified: true,
+      last_sent_at: null as string | null,
+    },
     sessions: [
       { id: "s1", created_at: "2026-11-25T08:00:00Z", last_seen_at: "2026-11-25T09:00:00Z", expires_at: "2026-12-02T08:00:00Z", current: true },
       { id: "s2", created_at: "2026-11-20T08:00:00Z", last_seen_at: "2026-11-21T09:00:00Z", expires_at: "2026-11-27T08:00:00Z", current: false },
@@ -86,6 +94,11 @@ async function mockApi(page: Page, s: State) {
     if (path === "/api/v1/profile" && method === "PATCH") {
       Object.assign(s.profile, request.postDataJSON());
       return json(200, s.profile);
+    }
+    if (path === "/api/v1/digest" && method === "GET") return json(200, s.digest);
+    if (path === "/api/v1/digest" && method === "PUT") {
+      s.digest.enabled = (request.postDataJSON() as { enabled: boolean }).enabled;
+      return json(200, s.digest);
     }
     if (path === "/api/v1/feedback/trust") return productActive(s) ? json(200, TRUST) : consentRequired();
     if (path === "/api/v1/sessions") return json(200, s.sessions);
@@ -151,6 +164,13 @@ test("settings: profile, sessions and consents are accessible and save", async (
   await expect(page.getByText("Saved.")).toBeVisible();
   expect(state.profile.display_name).toBe("Ayesha Malik");
   expect(state.profile.language_prefs).toEqual(["en"]);
+
+  const digest = page.getByRole("region", { name: "Email digest" });
+  await expect(digest).toContainText("Sent only to you, at ayesha@student.example.edu.");
+  await digest.getByRole("checkbox", { name: "Send me an email digest" }).check();
+  await digest.getByRole("button", { name: "Save" }).click();
+  await expect(digest.getByText("Saved.")).toBeVisible();
+  expect(state.digest.enabled).toBe(true);
 
   await page.getByRole("button", { name: "Sign out all other sessions" }).click();
   await expect(page.getByText(/No other sessions\./)).toBeVisible();

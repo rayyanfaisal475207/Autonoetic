@@ -22,6 +22,7 @@ from autonoetic.api import (
     routes_consents,
     routes_contacts,
     routes_deletions,
+    routes_digest,
     routes_documents,
     routes_drive,
     routes_eval,
@@ -277,6 +278,7 @@ def create_app(
     application.include_router(routes_feedback.router)
     application.include_router(routes_suggestions.router)
     application.include_router(routes_notifications.router)
+    application.include_router(routes_digest.router)  # the email digest switch (MVP3 M3-14)
     application.include_router(webhooks.router)  # Google and GitHub call these; no session
     install_error_handlers(application)
     install_idempotency(application)  # inside the CSRF check: refused requests claim nothing

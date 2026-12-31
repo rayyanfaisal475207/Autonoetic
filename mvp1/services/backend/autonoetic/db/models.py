@@ -1408,6 +1408,22 @@ class ScheduledNotification(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
+class DigestSettings(Base):
+    """The email digest's switch and latest send (migration 0057; REQ-4.16-09)."""
+
+    __tablename__ = "digest_settings"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    enabled_at: Mapped[datetime | None] = mapped_column(default=None)
+    last_digest_date: Mapped[date | None] = mapped_column(default=None)
+    last_status: Mapped[str | None] = mapped_column(Text, default=None)
+    last_sent_at: Mapped[datetime | None] = mapped_column(default=None)
+    last_error: Mapped[str | None] = mapped_column(Text, default=None)
+    updated_at: Mapped[datetime]
+    row_version: Mapped[int] = mapped_column(Integer, default=1)
+
+
 class DeliveryReceipt(Base):
     __tablename__ = "delivery_receipts"
 
