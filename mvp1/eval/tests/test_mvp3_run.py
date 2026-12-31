@@ -97,6 +97,30 @@ def test_the_product_timing_stage_is_scored_on_gold_upstream(dev01_mvp3: Path) -
     )
 
 
+def test_minimal_scores_the_needs_own_band_not_the_lowered_one(dev01_mvp3: Path) -> None:
+    """Minimal shows only P >= 0.65 and lowers what it shows to an in-app insight. P is the
+    need's own band (p14, 2026-12-31): a normal-level need is shown in the app, an insight-level
+    one is not."""
+    from autonoetic.notifications import policy
+
+    from autonoetic_eval.mvp3.product_notifications import ProductNotificationSystem
+
+    world = Mvp3World.load(dev01_mvp3)
+    minimal = [
+        r
+        for r in world.proactive
+        if "MODE_MINIMAL" in r["delivery"]["notes"] and r["delivery"]["need_level"] == "normal"
+    ]
+    assert minimal, "DEV-01 has a normal-level need in Minimal"
+    shown = replay(world, ProductNotificationSystem(world)).records["cases"]
+    assert all(shown[r["case_id"]]["timing"]["kind"] == "in_app_only" for r in minimal)
+    for r in minimal:
+        r["delivery"]["need_level"] = "insight"
+    lowered = replay(world, ProductNotificationSystem(world)).records["cases"]
+    for r in minimal:
+        assert lowered[r["case_id"]]["timing"]["suppress_reason"] == policy.MINIMAL_LOW_SCORE
+
+
 def test_the_product_planning_stage_is_scored_on_the_gold_cases(dev01_mvp3: Path) -> None:
     world = Mvp3World.load(dev01_mvp3)
     records = replay(world, ProductPlanningSystem(world)).records
