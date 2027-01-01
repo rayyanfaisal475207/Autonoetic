@@ -44,6 +44,7 @@ from autonoetic.llm_gateway.pricing import HOSTED_PRICES, Price
 from autonoetic.llm_gateway.registry import ModelRegistry, default_registry, params_of
 from autonoetic.llm_gateway.sinks import METRICS, AuditSink, DatabaseAuditSink, UsageSink
 from autonoetic.llm_gateway.types import ProviderKind
+from autonoetic.model_templates import default_templates
 
 log = logging.getLogger(__name__)
 
@@ -126,6 +127,10 @@ def build_gateway(
     registry is read and checked here, so a gateway never starts from an invalid one.
     ``adapters`` replaces the configured adapters of the same names (tests)."""
     registry = default_registry()
+    templates = default_templates()
+    templates.check(
+        {n: r.risk for n, r in registry.routes.items()}
+    )  # REQ-4.22-06: templates only on known R0/R1 routes
     adapters = {**build_adapters(settings), **(adapters or {})}
     routes = build_routes(settings, registry)
     targets = [(n, r) for n, r in routes.items()]
@@ -152,6 +157,7 @@ def build_gateway(
         retries=registry.retries,
         breakers=shared_breakers(registry.breaker),
         secrets=settings.secret_values(),
+        templates=templates,
     )
     gateway.add_usage_sink(METRICS)  # Prometheus: model latency, calls and tokens (MC6)
     return gateway

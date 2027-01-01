@@ -53,7 +53,10 @@ const REASON_TEXT: Record<string, string> = {
 
 /** 'Gmail label "Vendors" — not selected: emails with this label not considered'. */
 export function missingText(m: MissingAccess): string {
-  const what = m.detail && m.reason === "not_selected" ? m.detail : SOURCE_NAME[m.source_type] ?? m.source_type;
+  const what =
+    m.detail && m.reason === "not_selected"
+      ? m.detail
+      : (SOURCE_NAME[m.source_type] ?? m.source_type);
   const named = m.detail && m.reason !== "not_selected" ? ` (${m.detail})` : "";
   return `${what}${named} — ${REASON_TEXT[m.reason] ?? m.reason}: ${m.effect}`;
 }
@@ -89,7 +92,8 @@ export function modeText(mode: string): string | null {
     case "minimal":
       return "Not enough to prepare a full brief: no project state or documents found. The questions below say what is missing.";
     case "template":
-      return "Built from your records without the model, because generation failed.";
+      // The brief_shell template (config/models/template-replies-v1.json, REQ-4.22-06).
+      return "The model couldn't write this brief, so no AI text was written for it. It shows only what your records say, each point with its source.";
     case "structured_only":
       return "Built from your records only: the model's text didn't match its sources, so it was left out.";
     default:
@@ -108,7 +112,8 @@ export function citationLabel(c: BriefCitation | undefined): string {
 export function citationNumbers(brief: MeetingBrief): Map<string, number> {
   const order = new Map<string, number>();
   const add = (ids: readonly string[] | undefined) => {
-    for (const id of ids ?? []) if (!order.has(id)) order.set(id, order.size + 1);
+    for (const id of ids ?? [])
+      if (!order.has(id)) order.set(id, order.size + 1);
   };
   add(brief.meeting_purpose?.evidence_ids);
   for (const p of brief.participants ?? []) add(p.evidence_ids);
@@ -125,19 +130,39 @@ export function citationNumbers(brief: MeetingBrief): Map<string, number> {
 }
 
 /** "Tue 6 Jan 2026, 14:00" in the user's zone. */
-export function whenText(iso: string | null | undefined, timeZone?: string): string | null {
+export function whenText(
+  iso: string | null | undefined,
+  timeZone?: string,
+): string | null {
   if (!iso) return null;
   return new Intl.DateTimeFormat("en-GB", {
-    weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone,
-  }).format(new Date(iso)).replace(/^(\p{L}+),/u, "$1");
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone,
+  })
+    .format(new Date(iso))
+    .replace(/^(\p{L}+),/u, "$1");
 }
 
 /** A due value as written: a date ("2026-01-12") or a moment. */
-export function dueText(due: string | null | undefined, timeZone?: string): string {
+export function dueText(
+  due: string | null | undefined,
+  timeZone?: string,
+): string {
   if (!due) return "no date";
   if (/^\d{4}-\d{2}-\d{2}$/.test(due)) {
     const [y, m, d] = due.split("-").map(Number);
-    return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    return new Intl.DateTimeFormat("en-GB", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
       .format(new Date(Date.UTC(y!, m! - 1, d!)))
       .replace(/^(\p{L}+),/u, "$1");
   }
@@ -149,7 +174,8 @@ export function prepareError(error: unknown): string | null {
   if (error instanceof ApiError && error.status === 409) {
     return "No source may be used for meeting preparation. Allow one in Sources, then try again.";
   }
-  if (error instanceof ApiError && error.status === 404) return "That meeting or project is no longer available.";
+  if (error instanceof ApiError && error.status === 404)
+    return "That meeting or project is no longer available.";
   return null;
 }
 
@@ -158,13 +184,25 @@ export async function fetchBriefs(): Promise<BriefSummary[]> {
 }
 
 export async function fetchBrief(id: string): Promise<BriefOut> {
-  return unwrap(api().GET("/api/v1/briefs/{brief_id}", { params: { path: { brief_id: id } } }));
+  return unwrap(
+    api().GET("/api/v1/briefs/{brief_id}", {
+      params: { path: { brief_id: id } },
+    }),
+  );
 }
 
-export async function prepareBrief(body: { event_id?: string | null; project_id?: string | null }): Promise<BriefOut> {
+export async function prepareBrief(body: {
+  event_id?: string | null;
+  project_id?: string | null;
+}): Promise<BriefOut> {
   return unwrap(api().POST("/api/v1/briefs", { body }));
 }
 
 export async function sendBriefFeedback(id: string, body: BriefFeedbackIn) {
-  return unwrap(api().POST("/api/v1/briefs/{brief_id}/feedback", { params: { path: { brief_id: id } }, body }));
+  return unwrap(
+    api().POST("/api/v1/briefs/{brief_id}/feedback", {
+      params: { path: { brief_id: id } },
+      body,
+    }),
+  );
 }

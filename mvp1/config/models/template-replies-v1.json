@@ -1,0 +1,49 @@
+{
+  "config_version": "template-replies-v1",
+  "recorded": "2027-01-01",
+  "requirement": "REQ-4.22-06: champion, then the approved fallback (R0 and R1 only), then a template response, then abstention",
+  "rule": "A template is a fixed reply that states no fact of its own, and it says plainly that nothing was generated. Only a route named by a template below may use one, and only an R0 or R1 route. A route that states facts (answers, extraction, judgements, planning proposals, agent actions) is listed under never: when its models fail it abstains, and a caller that offers it a template is refused. A route named nowhere is treated as never.",
+  "loader": "autonoetic/model_templates.py (AUTONOETIC_MODEL_TEMPLATES for another file); the gateway refuses to start if a route is in both lists or a template names an unknown or R2+ route",
+
+  "templates": {
+    "brief_shell": {
+      "route": "brief",
+      "text": "The model couldn't write this brief, so no AI text was written for it. It shows only what your records say, each point with its source.",
+      "disclosure": "From your records (written without AI)",
+      "used_by": "briefs/pipeline.py: when every model step fails, the gateway gives the structured brief (the slots from your records, no narrative); the brief's generation_mode is template and the web shows the disclosure in the list and this text on the brief (lib/briefs.ts modeText)"
+    },
+    "catchup_shell": {
+      "route": null,
+      "text": "Nothing important changed.",
+      "disclosure": "From your records (written without AI)",
+      "used_by": "suggestions/needs/catchup.py: a catch-up with no material change records this template (REQ-4.19-02: say it rather than pad). The catch-up summary that shows it is MVP 4 (D-01)"
+    },
+    "notification": {
+      "route": null,
+      "text": "You have an update in Autonoetic. Open the app to see it.",
+      "disclosure": "Written without AI",
+      "used_by": "none yet: notifications are never model-written (notifications/); this is the fixed reply for a model-written one, should one be added"
+    },
+    "digest_shell": {
+      "route": null,
+      "text": "Here is what changed in your records. Nothing in this digest was generated.",
+      "disclosure": "Written without AI",
+      "used_by": "none yet: the daily briefing and digests are built from records by code (briefing/); this is the fixed reply for a model-written one, should one be added"
+    },
+    "retry": {
+      "route": null,
+      "text": "Autonoetic couldn't write this just now, so nothing was generated. Try again in a few minutes.",
+      "disclosure": "Written without AI",
+      "used_by": "none yet: the fixed error reply for a shell route whose caller has nothing from records to show"
+    }
+  },
+
+  "never": {
+    "answer": "states facts about the user's records: abstains (REQ-4.5, REQ-4.22-06)",
+    "extraction": "time-sensitive facts (dates, deadlines, commitments): abstains, the chunk stays unextracted",
+    "judge": "sufficiency and grounding verdicts decide what may be said: abstains",
+    "brief_judge": "verdicts on a brief's claims: abstains",
+    "embedding": "vectors, not text: no template can stand in",
+    "planning": "milestone proposals and agent actions carry claims and action payloads: abstains"
+  }
+}

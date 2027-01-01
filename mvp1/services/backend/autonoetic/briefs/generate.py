@@ -39,7 +39,9 @@ from autonoetic.briefs.prompt import (
     build_brief_messages,
 )
 from autonoetic.llm_gateway import CallContext, LlmGateway, Message
+from autonoetic.llm_gateway.errors import GatewayError
 from autonoetic.llm_gateway.prompts import prompt_text
+from autonoetic.llm_gateway.types import Provenance
 
 PROMPT_ID = "meeting-brief"
 PROMPT_VERSION = "1"
@@ -80,6 +82,17 @@ def prompt_of(choice: str) -> tuple[str, str]:
     raise ValueError(f"unknown brief prompt {choice!r} ({', '.join(PROMPT_CHOICES)})")
 
 
+class ShellGivenError(GatewayError):
+    """Every model step failed and the gateway gave the brief route's template (REQ-4.22-06,
+    ``config/models/template-replies-v1.json``): the pipeline shows the brief built from records
+    alone, with no narrative, and says it was written without AI."""
+
+    def __init__(self, provenance: Provenance) -> None:
+        super().__init__("the brief route gave its template")
+        self.template = str(provenance.params.get("template", ""))
+        self.template_version = str(provenance.params.get("template_version", ""))
+
+
 def generate(
     gateway: LlmGateway,
     ctx: CallContext,
@@ -92,8 +105,14 @@ def generate(
 ) -> MeetingBriefDraft:
     if prompt == R8_PROMPT:
         result = gateway.generate_structured(
-            ctx, ROUTE, messages_for(structured, time_point, feedback), MeetingBriefDraft
+            ctx,
+            ROUTE,
+            messages_for(structured, time_point, feedback),
+            MeetingBriefDraft,
+            template=lambda: structured,
         )
+        if result.provenance.template_used:
+            raise ShellGivenError(result.provenance)
         return result.value
     prompt_of(prompt)
     if frame is None:
@@ -102,8 +121,11 @@ def generate(
     messages = build_brief_messages(pack, prompt)
     if feedback:
         messages.append(Message("user", feedback + _PACK_FEEDBACK))
-    answer = gateway.generate_structured(ctx, ROUTE, messages, BriefAnswer).value
-    return model_sections(answer, pack, prompt)
+    # The template step's value is never shown: the pipeline shows the brief from records.
+    given = gateway.generate_structured(ctx, ROUTE, messages, BriefAnswer, template=BriefAnswer)
+    if given.provenance.template_used:
+        raise ShellGivenError(given.provenance)
+    return model_sections(given.value, pack, prompt)
 
 
 def template_draft(

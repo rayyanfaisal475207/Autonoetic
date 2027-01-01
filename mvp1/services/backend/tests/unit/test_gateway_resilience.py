@@ -6,6 +6,7 @@ Fault injection: adapters that fail on a script, so every chain step and every b
 reached without a real model.
 """
 
+import copy
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -40,7 +41,7 @@ from autonoetic.llm_gateway import (
 from autonoetic.llm_gateway.adapters.ollama import OllamaAdapter
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from autonoetic.llm_gateway.breaker import BreakerRule, Breakers, BreakerState
-from autonoetic.llm_gateway.errors import ModelUnavailableError, transient
+from autonoetic.llm_gateway.errors import ModelUnavailableError, TemplateRefusedError, transient
 from autonoetic.llm_gateway.factory import DEFAULT_ROUTES, build_routes
 from autonoetic.llm_gateway.registry import (
     MODEL_FACTS,
@@ -50,6 +51,12 @@ from autonoetic.llm_gateway.registry import (
     registry_path,
 )
 from autonoetic.llm_gateway.types import Completion, EmbeddingBatch
+from autonoetic.model_templates import (
+    TemplateConfigError,
+    default_templates,
+    parse_templates,
+    templates_path,
+)
 from autonoetic.runs.record import RunUsage, Steps
 
 NOW = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
@@ -124,7 +131,8 @@ def _gateway(
     usage = UsageLog()
     gateway = LlmGateway(
         adapters=adapters,
-        routes={"answer": route},
+        # "answer" states facts and abstains; "brief" may use its shell (template-replies-v1.json)
+        routes={"answer": route, "brief": route},
         clock=SimulatedClock(NOW),
         policy=ProviderPolicy(hosted_enabled=hosted_enabled),
         spend_cap=SpendCap(0.0),
@@ -376,20 +384,93 @@ def test_tc_4_22_06_an_invalid_structured_reply_also_falls_back() -> None:
 
 def test_tc_4_22_06_the_template_answers_when_every_model_step_fails() -> None:
     gateway, usage = _gateway(Flaky("champion", down(), down()), Flaky("fallback", down(), down()))
-    result = gateway.generate(SYNTHETIC, "answer", ASK, template=lambda: "fixed text")
+    result = gateway.generate(SYNTHETIC, "brief", ASK, template=lambda: "fixed text")
     assert result.text == "fixed text" and result.provenance.adapter == "template"
     assert _steps(result) == [
         ("champion", "error"),
         ("fallback", "error"),
         ("template", "template"),
     ]
+    # The trace names the template and its version; the product discloses it.
+    assert result.provenance.template_used and not result.provenance.fallback_used
+    assert result.provenance.steps[-1].model == "brief_shell"
+    assert result.provenance.params == {
+        "template": "brief_shell",
+        "template_version": "template-replies-v1",
+    }
     assert result.usage.outcome is Outcome.TEMPLATE and result.usage.attempts == 0
     assert len(usage.records) == 2  # a template is not a model call
 
     structured = gateway.generate_structured(
-        SYNTHETIC, "answer", ASK, Reply, template=lambda: Reply(answer="later")
+        SYNTHETIC, "brief", ASK, Reply, template=lambda: Reply(answer="later")
     )
     assert structured.value.answer == "later" and structured.raw_text == '{"answer":"later"}'
+
+
+def test_tc_4_22_06_a_text_call_on_a_shell_route_gets_the_configured_template() -> None:
+    gateway, _ = _gateway(Flaky("champion", down(), down()))
+    result = gateway.generate(SYNTHETIC, "brief", ASK)
+    shell = default_templates().get("brief_shell")
+    assert result.text == shell.text and "no AI text was written" in result.text
+    assert result.provenance.template_used
+
+
+def test_tc_4_22_06_a_route_that_states_facts_refuses_a_template_and_abstains() -> None:
+    champion = Flaky("champion", down(), down())
+    gateway, usage = _gateway(champion)
+    with pytest.raises(TemplateRefusedError):  # before any model call
+        gateway.generate(SYNTHETIC, "answer", ASK, template=lambda: "fixed text")
+    with pytest.raises(TemplateRefusedError):
+        gateway.generate_structured(
+            SYNTHETIC, "answer", ASK, Reply, template=lambda: Reply(answer="later")
+        )
+    assert champion.calls == 0 and usage.records == []
+    with pytest.raises(ModelUnavailableError) as caught:  # no template: it abstains
+        gateway.generate(SYNTHETIC, "answer", ASK)
+    assert caught.value.steps[-1].step == "abstain"
+
+
+@pytest.mark.parametrize(
+    ("route", "risk"),
+    [
+        ("answer", "R0"),
+        ("extraction", "R0"),
+        ("judge", "R0"),
+        ("brief_judge", "R0"),
+        ("embedding", "R0"),
+        ("planning", "R1"),
+    ],
+)
+def test_tc_4_22_06_every_fact_route_of_each_risk_class_abstains(route: str, risk: str) -> None:
+    """R0 and R1 routes that state facts (or carry action payloads) never take a template; the
+    registry has no R2+ route, and a template may never name one."""
+    assert default_registry().routes[route].risk == risk
+    assert default_templates().for_route(route) is None and route in default_templates().never
+
+
+def test_tc_4_22_06_the_template_file_matches_the_registry() -> None:
+    templates, registry = default_templates(), default_registry()
+    templates.check({n: r.risk for n, r in registry.routes.items()})
+    # Every registry route is a shell route or listed under never: none is left to chance.
+    shells = {t.route for t in templates.templates.values() if t.route}
+    assert shells | set(templates.never) == set(registry.routes)
+    assert shells == {"brief"}
+    for template in templates.templates.values():  # each says plainly no model wrote it
+        assert "without AI" in template.disclosure
+
+
+def test_tc_4_22_06_a_template_on_an_r2_route_or_a_never_route_is_refused() -> None:
+    base = json.loads(templates_path().read_text(encoding="utf-8"))
+    in_never = copy.deepcopy(base)
+    in_never["templates"]["retry"]["route"] = "answer"
+    with pytest.raises(TemplateConfigError, match="never"):
+        parse_templates(json.dumps(in_never))
+    unknown = copy.deepcopy(base)
+    unknown["templates"]["retry"]["route"] = "actions"
+    with pytest.raises(TemplateConfigError, match="registry"):
+        parse_templates(json.dumps(unknown)).check({"brief": "R0"})
+    with pytest.raises(TemplateConfigError, match="R0/R1"):
+        parse_templates(json.dumps(unknown)).check({"brief": "R0", "actions": "R2"})
 
 
 def test_tc_4_22_06_with_no_template_the_caller_abstains() -> None:

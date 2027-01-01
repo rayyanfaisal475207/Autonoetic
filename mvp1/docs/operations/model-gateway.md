@@ -35,8 +35,19 @@ That is how the tunnel set-up works. A model the registry doesn't list is logged
   - the champion first;
   - then the fallback, only on routes the registry marks `allowed`, which are R0/R1 only and
     never extraction or embeddings;
-  - then the caller's template, if it gave one;
+  - then a template, only on a route that [`config/models/template-replies-v1.json`](../../config/models/template-replies-v1.json)
+    names (today only `brief`): the caller's, or for a text call the configured text. A
+    template is a fixed reply that states no fact, and it says that nothing was generated. The
+    step names it (`model` is the template ID) and the provenance's `params` carry
+    `template` and `template_version`; a brief made this way has `generation_mode` `template`
+    and the web says no AI text was written for it;
   - then abstention (`ModelUnavailableError`). An answer then abstains with `model_unavailable`.
+
+  Routes that state facts (answer, extraction, judge, brief_judge, planning) and embeddings are
+  listed under `never`: a caller that offers one a template is refused (`TemplateRefusedError`)
+  before any model call, and a route named nowhere is treated the same. The gateway does not
+  start if the file puts a template on a route listed under `never`, on an unknown route or on
+  an R2+ route.
 
   Refusals (data-class policy, hosted opt-in, spend cap, secret in prompt) never fall back.
   Each step is in the call's provenance (`steps`), its usage records (`step`), the run's

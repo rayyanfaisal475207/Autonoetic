@@ -33,6 +33,11 @@ class UnknownRouteError(GatewayError):
     """No route with this name is configured."""
 
 
+class TemplateRefusedError(GatewayError):
+    """A caller offered a template on a route that states facts (REQ-4.22-06): it abstains
+    instead (``autonoetic/model_templates.py``)."""
+
+
 class PolicyBlockedError(GatewayError):
     """The data-class policy or the hosted opt-in refused the call. It was audited."""
 
