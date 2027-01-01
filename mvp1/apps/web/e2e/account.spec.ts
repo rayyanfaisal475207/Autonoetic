@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { TERMS, TERMS_PATH } from "./terms";
 
 /** MVP1 1 screens against a small stateful API mock that follows the backend's rules. */
 
@@ -83,6 +84,7 @@ async function mockApi(page: Page, s: State) {
       return json(200, { id: "u1", email: s.profile.email, display_name: s.profile.display_name, timezone: s.profile.timezone, data_class: "synthetic" });
     }
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
+    if (path === TERMS_PATH) return json(200, TERMS);
     if (path === "/api/v1/sources" && method === "GET") return productActive(s) ? json(200, [source(s)]) : consentRequired();
     const permission = path.match(/^\/api\/v1\/sources\/([^/]+)\/permissions\/([^/]+)\/(allow|deny)$/);
     if (permission && method === "POST") {
@@ -110,6 +112,8 @@ async function mockApi(page: Page, s: State) {
     if (path === "/api/v1/consents" && method === "GET") return json(200, s.consents);
     if (path === "/api/v1/consents" && method === "POST") {
       const body = request.postDataJSON() as { consent_type: string; version: string };
+      // The server holds the terms (REQ-4.1-01): the client names the version it showed, no text.
+      if (body.consent_type === "product") expect(body).toEqual({ consent_type: "product", version: TERMS.version });
       const consent = { id: `c${s.consents.length + 1}`, consent_type: body.consent_type, version: body.version, granted_at: "2026-11-25T11:00:00Z", withdrawn_at: null };
       s.consents.push(consent);
       return json(201, consent);

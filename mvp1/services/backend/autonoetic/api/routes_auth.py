@@ -50,8 +50,10 @@ class RegisterRequest(BaseModel):
         Field(
             min_length=1,
             max_length=20000,
-            deprecated=True,
             description="Not needed: the server records its own current terms.",
+            # Deprecated in the OpenAPI document only: Field(deprecated=True) would warn on
+            # every read, and the route still reads it to refuse outdated text.
+            json_schema_extra={"deprecated": True},
         ),
     ] = None
     data_class: DataClass = DataClass.SYNTHETIC

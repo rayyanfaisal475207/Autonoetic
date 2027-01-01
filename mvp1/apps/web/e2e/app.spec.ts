@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { TERMS, TERMS_PARAGRAPHS, TERMS_PATH } from "./terms";
 
 /** Browser-side API mock: no backend needed. `signedIn` decides what /me answers. */
 async function mockApi(page: Page, state: { signedIn: boolean }) {
@@ -14,6 +15,7 @@ async function mockApi(page: Page, state: { signedIn: boolean }) {
         : json(401, { status: 401, code: "unauthenticated", title: "Unauthorized" });
     }
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
+    if (path === TERMS_PATH) return json(200, TERMS);
     if (path === "/api/v1/consents") {
       return json(200, [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }]);
     }
@@ -83,7 +85,9 @@ test("signing out clears the session and returns to sign in", async ({ page }) =
 test("registration requires the product terms and is accessible", async ({ page }) => {
   await mockApi(page, { signedIn: false });
   await page.goto("/register");
-  await expect(page.getByRole("region", { name: /Product terms v1.0/ })).toBeVisible();
+  const terms = page.getByRole("region", { name: /Product terms v1.0/ });
+  await expect(terms).toBeVisible();
+  for (const paragraph of TERMS_PARAGRAPHS) await expect(terms).toContainText(paragraph); // shown in full
   await page.getByLabel("Display name").fill("Ayesha");
   await page.getByLabel("Email").fill("ayesha@example.edu");
   await page.getByLabel("Password").fill("a long enough passphrase");

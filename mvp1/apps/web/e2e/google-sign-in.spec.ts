@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { TERMS, TERMS_PATH } from "./terms";
 
 /**
  * AU1 "Continue with Google" against the mock OIDC identity provider's behaviour: the browser
@@ -55,6 +56,7 @@ async function mockApi(page: Page, s: State, baseURL: string) {
         : json(401, { status: 401, code: "unauthenticated" });
     }
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
+    if (path === TERMS_PATH) return json(200, TERMS);
     if (path === "/api/v1/consents") {
       return json(200, [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-12-13T08:00:00Z", withdrawn_at: null }]);
     }
@@ -164,7 +166,8 @@ test("a new person accepts the product terms before the account exists", async (
   await page.getByLabel("I accept the product terms (required)").check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/$/);
-  expect(s.signupBody).toMatchObject({ display_name: "Ayesha Test", accept_product_consent: true });
+  expect(s.signupBody).toMatchObject({ display_name: "Ayesha Test", accept_product_consent: true, product_consent_version: TERMS.version });
+  expect(s.signupBody).not.toHaveProperty("product_consent_text"); // the server holds the terms
 });
 
 test("an existing email is linked only with its password", async ({ page, context, baseURL }) => {
