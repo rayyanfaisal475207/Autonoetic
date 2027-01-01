@@ -10,8 +10,8 @@ Create Date: 2027-01-01
   older version is asked to accept the new one before their data is used again: data routes
   answer ``consent_required``, and retrieval, proactive gates, syncing and actions stop too,
   because they all call this one function.
-* With no version set (a session that never opened a tenant transaction), any active product
-  consent still counts, as before.
+* It fails closed, like the tenant check: with no version set, or an empty one, no product
+  consent counts. Only ``tenant_transaction`` and ``set_tenant`` set it, from the terms file.
 
 Forward-only, like every migration.
 """
@@ -33,9 +33,7 @@ def upgrade() -> None:
           SELECT EXISTS (SELECT 1 FROM consents
                          WHERE user_id = app_user_id() AND consent_type = 'product'
                            AND withdrawn_at IS NULL
-                           AND version = COALESCE(
-                             NULLIF(current_setting('app.product_terms_version', true), ''),
-                             version))
+                           AND version = current_setting('app.product_terms_version', true))
         $$;
         """
     )

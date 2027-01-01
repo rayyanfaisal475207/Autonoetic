@@ -306,13 +306,12 @@ def test_a_user_who_accepted_older_terms_accepts_the_new_version_first(
         assert _enforcer_ids(database, tenant, SourcePurpose.CHAT) == set()
         for path in ("/api/v1/me", "/api/v1/profile", "/api/v1/consents", "/api/v1/sessions"):
             assert client.get(path).status_code == 200, path
-        # A session with no terms version set (no tenant transaction) still counts any active
-        # product consent, as before migration 0063.
+        # Fails closed: a session that names no terms version has no product consent at all.
         with anonymous_transaction(database.app) as session:
             session.execute(
                 text("SELECT set_config('app.user_id', :u, true)"), {"u": str(tenant.user_id)}
             )
-            assert session.execute(text("SELECT product_consent_active()")).scalar_one()
+            assert session.execute(text("SELECT product_consent_active()")).scalar_one() is False
 
         terms = client.get("/api/v1/terms/product").json()
         assert terms == {"version": "1.1", "text": current.text}
