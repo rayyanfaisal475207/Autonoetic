@@ -547,8 +547,8 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
         <AlertDialogContent>
           <AlertDialogTitle>Delete “{session.title}”?</AlertDialogTitle>
           <AlertDialogDescription>
-            Its questions, answers and your feedback on them are deleted, and this can&apos;t be undone. Your
-            documents, calendar and memory are not affected.
+            Autonoetic deletes its questions, answers and your feedback on them. You can&apos;t undo this. Your
+            documents, calendar and memory aren&apos;t affected. Its audit log keeps only IDs and hashes of what was deleted, no content.
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>

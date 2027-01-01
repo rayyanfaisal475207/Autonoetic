@@ -85,7 +85,7 @@ test("documents: upload, follow processing, delete and see it verified", async (
 
   await page.getByRole("button", { name: "Delete notes.txt" }).click();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("can't be undone");
+  await expect(dialog).toContainText("can't undo this");
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Deleted and verified")).toBeVisible({ timeout: 8000 });

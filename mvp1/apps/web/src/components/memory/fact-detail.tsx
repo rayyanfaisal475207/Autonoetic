@@ -387,7 +387,7 @@ export function FactDetail({ factId }: { factId: string }) {
           <AlertDialogTitle>Delete this fact?</AlertDialogTitle>
           <AlertDialogDescription>
             Autonoetic forgets every version of “{factTitle(data)}” now, and won&apos;t learn it again from your
-            documents. The documents themselves stay.
+            documents. The documents themselves stay. You can&apos;t undo this.
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>

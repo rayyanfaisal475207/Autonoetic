@@ -52,7 +52,7 @@ const CHOICES: { value: DriveDisconnectChoice; label: string; help: string; acti
   {
     value: "stop_and_delete",
     label: "Stop and delete",
-    help: "Stop and delete every copy and version from Autonoetic, checked in every store. Your files in Google Drive aren't touched.",
+    help: "Stop and delete every copy and version from Autonoetic, then check that none is left. Your files in Google Drive aren't touched. Its audit log keeps only IDs and hashes of what was deleted, no content.",
     action: "Stop and delete",
     done: "Collection stopped. Deleting what was read: each file shows when it's gone.",
   },

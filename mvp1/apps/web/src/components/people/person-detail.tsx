@@ -301,7 +301,7 @@ export function PersonDetail({ entityId }: { entityId: string }) {
           <AlertDialogTitle>Delete {data.display_name}?</AlertDialogTitle>
           <AlertDialogDescription>
             Autonoetic forgets this person, their names and addresses, and the facts and commitments about them, and
-            won&apos;t learn them again from their email address. The documents that mention them stay.
+            won&apos;t learn them again from their email address. The documents that mention them stay. You can&apos;t undo this.
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep</AlertDialogCancel>

@@ -67,7 +67,7 @@ function Section({
 
 /** Where each kind of data is deleted; every deletion is verified in every store. */
 const DELETE_PLACES: { href: string; label: string; what: string; icon: LucideIcon }[] = [
-  { href: "/documents", label: "Documents", what: "Delete a file and every version; the verification shows there.", icon: FileText },
+  { href: "/documents", label: "Documents", what: "Delete a file and all its versions. Documents shows when the deletion is verified.", icon: FileText },
   { href: "/memory", label: "Memory", what: "Delete a fact; it won't be learned again from the same evidence.", icon: Brain },
   { href: "/people", label: "People", what: "Delete a person and everything cited about them.", icon: Users },
   { href: "/sources", label: "Sources", what: "Delete everything a source brought in, or disconnect it.", icon: Database },
@@ -142,7 +142,7 @@ export function SettingsView() {
           <Section
             id="data"
             title="Data and deletion"
-            description="Delete where the data lives. Each deletion is checked in every store before it is shown as done."
+            description="Delete data on the screen where it lives. Autonoetic checks every place it keeps data before it marks a deletion done."
             danger
           >
             <ul className="grid gap-3 sm:grid-cols-2">

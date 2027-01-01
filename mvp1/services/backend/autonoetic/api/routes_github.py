@@ -114,7 +114,9 @@ UNINSTALL_HINT = "To remove the app from GitHub as well, uninstall it in your Gi
 def get_github_runtime(request: Request) -> GitHubRuntime:
     runtime: GitHubRuntime | None = request.app.state.github()
     if runtime is None:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "GitHub is not configured here")
+        raise ProblemError(
+            503, ErrorCode.SERVICE_UNAVAILABLE, "GitHub isn't set up on this server yet."
+        )
     return runtime
 
 
@@ -372,9 +374,17 @@ def _complete(
     state: str | None,
 ) -> GitHubInstallationOut:
     if setup_action not in (None, "install", "update"):
-        raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "the installation was not completed")
+        raise ProblemError(
+            400,
+            ErrorCode.VALIDATION_FAILED,
+            "The GitHub installation didn't finish. Install the app again.",
+        )
     if installation_id is None or not code or not state:
-        raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "missing installation, code or state")
+        raise ProblemError(
+            400,
+            ErrorCode.VALIDATION_FAILED,
+            "The link back from GitHub was incomplete. Install the app again.",
+        )
     now = clock.now()
     user_token = _exchange(engine, ctx, runtime, code, state, now)
     try:
@@ -399,13 +409,19 @@ def _complete(
             403, ErrorCode.PRECONDITION_FAILED, "this GitHub installation is not yours"
         ) from exc
     except ProviderError as exc:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "GitHub is unreachable") from exc
+        raise ProblemError(
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic can't reach GitHub right now. Try again in a few minutes.",
+        ) from exc
     del user_token  # used once to prove the installation is the user's; never stored
     try:
         repositories = runtime.connector(installation_id, clock).installation_repositories()
     except ProviderError as exc:
         raise ProblemError(
-            503, ErrorCode.SERVICE_UNAVAILABLE, f"listing repositories failed: {exc.code}"
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic couldn't get your repositories from GitHub. Try again in a few minutes.",
         ) from exc
     with tenant_transaction(engine, ctx.user_id) as session:
         existing = session.scalar(
@@ -456,14 +472,26 @@ def _exchange(
             ).access_token
         except OAuthStateError as exc:
             failure = ProblemError(400, ErrorCode.VALIDATION_FAILED, str(exc))
-        except AuthProviderError as exc:
-            failure = ProblemError(400, ErrorCode.VALIDATION_FAILED, f"GitHub refused: {exc.code}")
+        except AuthProviderError:
+            failure = ProblemError(
+                400,
+                ErrorCode.VALIDATION_FAILED,
+                "GitHub didn't accept the request. Install the app again.",
+            )
         except ProviderError:
-            failure = ProblemError(400, ErrorCode.VALIDATION_FAILED, "GitHub refused the code")
+            failure = ProblemError(
+                400,
+                ErrorCode.VALIDATION_FAILED,
+                "GitHub didn't accept the sign-in link. Install the app again.",
+            )
     if failure is not None:
         raise failure
     if token is None:
-        raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "GitHub refused the code")
+        raise ProblemError(
+            400,
+            ErrorCode.VALIDATION_FAILED,
+            "GitHub didn't accept the sign-in link. Install the app again.",
+        )
     return token
 
 
@@ -500,7 +528,7 @@ def select_repositories(
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _github_account(session, account_id)
         if body.repository_ids is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "repository_ids is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose at least one repository.")
         wanted = set(body.repository_ids)
         if account.status != "connected":
             raise ProblemError(
@@ -513,7 +541,10 @@ def select_repositories(
         unknown = wanted - set(candidates)
         if unknown or any(not candidates[r].in_installation for r in wanted):
             raise ProblemError(
-                422, ErrorCode.VALIDATION_FAILED, "a repository the installation can't read"
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "The app can't read one of these repositories. "
+                "Add it to the installation on GitHub, then try again.",
             )
         started, stopped = [], []
         for repo_id, candidate in candidates.items():
@@ -667,7 +698,11 @@ def list_github_items(
         try:
             after = UUID(cursor)
         except ValueError as exc:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "unreadable cursor") from exc
+            raise ProblemError(
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "This list changed while you were viewing it. Reload the page.",
+            ) from exc
     with tenant_transaction(engine, ctx.user_id) as session:
         query = select(GitHubItemRow, Source.provider_container_id).join(
             Source, Source.id == GitHubItemRow.source_id

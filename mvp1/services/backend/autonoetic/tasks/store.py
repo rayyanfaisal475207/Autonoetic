@@ -201,12 +201,14 @@ def link(
     if milestone_id is not None:
         milestone = session.get(MilestoneRow, milestone_id)  # RLS: another user's is None
         if milestone is None:
-            raise TaskLinkError("not_found", "no such milestone")
+            raise TaskLinkError(
+                "not_found", "This milestone doesn't exist or was deleted. Reload the page."
+            )
         if goal_id is not None and goal_id != milestone.goal_id:
             raise TaskLinkError("validation_failed", "the milestone belongs to another goal")
         goal_id = milestone.goal_id
     elif goal_id is not None and session.get(GoalRow, goal_id) is None:
-        raise TaskLinkError("not_found", "no such goal")
+        raise TaskLinkError("not_found", "This goal doesn't exist or was deleted. Reload the page.")
     if (row.goal_id, row.milestone_id) == (goal_id, milestone_id):
         return False
     row.goal_id, row.milestone_id = goal_id, milestone_id

@@ -8,7 +8,7 @@ import { precheck } from "@/lib/upload";
 describe("document status", () => {
   it("explains each processing state", () => {
     expect(statusView({ parse_status: "parsed", error_code: null, searchable: true }).text).toBe("Ready");
-    expect(statusView({ parse_status: "parsed", error_code: "no_text", searchable: false }).text).toMatch(/OCR/);
+    expect(statusView({ parse_status: "parsed", error_code: "no_text", searchable: false }).text).toMatch(/can't read scanned pages/);
     expect(statusView({ parse_status: "partial", error_code: null, searchable: true }).tone).toBe("warning");
     expect(statusView({ parse_status: "failed", error_code: "parse_error", searchable: false }).text).toBe("Couldn't read this file");
     expect(statusView({ parse_status: "queued", error_code: null, searchable: false }).busy).toBe(true);

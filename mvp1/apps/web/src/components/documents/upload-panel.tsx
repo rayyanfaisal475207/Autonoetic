@@ -122,7 +122,7 @@ export function UploadPanel({ documents }: { documents: DocumentSummary[] | unde
           <FolderUp aria-hidden className="size-6" />
         </span>
         <p className="text-h3 font-semibold text-foreground">{dragging ? "Drop to upload" : "Drop files here"}</p>
-        <p className="max-w-md text-muted-foreground">Drop PDF, DOCX or TXT files, or emails saved as EML, here (up to 50 MB each, 100 at a time), or</p>
+        <p className="max-w-md text-muted-foreground">Drop PDF, DOCX, TXT or EML files here (up to 50 MB each, 100 at a time), or</p>
         <input
           ref={input}
           id={inputId}

@@ -252,7 +252,7 @@ describe("BriefsList", () => {
     const list = await screen.findByRole("list", { name: "Briefs" });
     expect(within(list).getByRole("link", { name: "StudySync review" })).toHaveAttribute("href", `/briefs/${BRIEF}`);
     expect(within(list).getByText("Outdated")).toBeInTheDocument();
-    expect(within(list).getByText(/From your records \(no model\)/)).toBeInTheDocument();
+    expect(within(list).getByText(/From your records \(written without AI\)/)).toBeInTheDocument();
     await expectAccessible();
   });
 });

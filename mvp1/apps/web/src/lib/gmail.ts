@@ -33,7 +33,7 @@ const DELAYS: Record<string, string> = {
 export function gmailView(part: GmailPart): GmailView {
   if (part.retained_data === "delete_requested" || part.retained_data === "deleted") {
     return part.messages + part.excluded > 0
-      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every message and attachment Autonoetic read, checking each store." }
+      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every message and attachment Autonoetic read, and checking that none is left." }
       : { text: "Deleted from Autonoetic", tone: "neutral", busy: false, detail: "Your Gmail is untouched. Choose labels again to read them afresh." };
   }
   if (part.retained_data === "excluded") {
@@ -48,7 +48,7 @@ export function gmailView(part: GmailPart): GmailView {
           text: "Gmail access not renewed",
           tone: "warning",
           busy: false,
-          detail: "Google was reconnected without Gmail. Allow Gmail again to continue; what was read is kept.",
+          detail: "You reconnected Google without allowing Gmail. Allow Gmail again to continue; what was read is kept.",
         };
   }
   if (!part.collecting) {
@@ -79,9 +79,9 @@ export function gmailView(part: GmailPart): GmailView {
             busy: false,
             detail: "Google no longer lets Autonoetic read this mailbox. Reconnect, and allow Gmail when Google asks.",
           }
-        : { text: "Sync failed", tone: "bad", busy: false, detail: null };
+        : { text: "Sync failed", tone: "bad", busy: false, detail: "Autonoetic tries again at the next sync. If this keeps happening, disconnect and connect again." };
     default:
-      return { text: sync.state, tone: "neutral", busy: false, detail: null };
+      return { text: "Status unknown", tone: "neutral", busy: false, detail: null };
   }
 }
 

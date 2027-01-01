@@ -160,7 +160,11 @@ def _out(engine: EngineDep, user_id: UUID, brief_id: UUID, now: datetime, view: 
     with tenant_transaction(engine, user_id) as session:
         row = session.get(MeetingBriefRow, brief_id, with_for_update=True)
         if row is None:  # RLS: another user's brief is simply not found
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such brief")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This brief doesn't exist or was deleted. Reload the page.",
+            )
         if view:
             store.mark_viewed(row, now)
             session.flush()
@@ -230,9 +234,13 @@ def create_brief(
             prompt_version=request.app.state.settings.brief_prompt_version,
         )
     except EventNotFoundError as exc:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such event") from exc
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This event doesn't exist or was deleted. Reload the page."
+        ) from exc
     except ProjectNotFoundError as exc:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such project") from exc
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This project doesn't exist or was deleted. Reload the page."
+        ) from exc
     except BriefRefusedError as exc:
         raise ProblemError(
             409,
@@ -270,7 +278,11 @@ def brief_feedback(
     with tenant_transaction(engine, ctx.user_id) as session:
         row = session.get(MeetingBriefRow, brief_id)
         if row is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such brief")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This brief doesn't exist or was deleted. Reload the page.",
+            )
         try:
             saved = store.add_feedback(
                 session,

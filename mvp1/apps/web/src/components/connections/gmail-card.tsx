@@ -49,7 +49,7 @@ const CHOICES: { value: GmailDisconnectChoice; label: string; help: string; done
   {
     value: "stop_and_delete",
     label: "Stop and delete",
-    help: "Stop and delete every message and attachment Autonoetic read, checked in every store. Your Gmail isn't touched.",
+    help: "Stop and delete every message and attachment Autonoetic read, then check that none is left. Your Gmail isn't touched. Its audit log keeps only IDs and hashes of what was deleted, no content.",
     done: "Collection stopped. Deleting what was read.",
   },
 ];
@@ -132,8 +132,8 @@ export function GmailCard({ connection }: { connection: Connection }) {
           {connection.status === "reauth_required" ? <Badge tone="warning">Reconnect needed</Badge> : null}
         </div>
         <CardDescription>
-          Autonoetic reads only the messages that carry a label you choose, never the rest of your mailbox, and never
-          sends, changes or deletes email.
+          Autonoetic reads only messages with a label you choose, never the rest of your mailbox. It never sends,
+          changes or deletes email.
         </CardDescription>
         </div>
       </CardHeader>
@@ -143,7 +143,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
             <AlertTitle>Google access ends {when(notice.by)}</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center gap-3">
               <span>
-                In Testing mode Google ends access 7 days after you connect. Reconnect before then to keep Gmail,
+                While Autonoetic is in testing, Google ends access 7 days after you connect. Reconnect before then to keep Gmail,
                 Calendar and Drive syncing; nothing is lost either way.
               </span>
               <Button size="sm" onClick={() => reconnect.mutate(connection.id)} disabled={reconnect.isPending}>
@@ -169,7 +169,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
             {lostGmail ? (
               <Alert variant="warning">
                 <AlertTitle>Gmail access not renewed</AlertTitle>
-                <AlertDescription>Google was reconnected without Gmail. What was read and your labels are kept.</AlertDescription>
+                <AlertDescription>You reconnected Google without allowing Gmail. What was read and your labels are kept.</AlertDescription>
               </Alert>
             ) : null}
             <section aria-labelledby={`${titleId}-how`} className="flex flex-col gap-2 rounded-lg border-l-2 border-primary/40 bg-surface-sunken p-3 text-sm">
@@ -236,8 +236,8 @@ export function GmailCard({ connection }: { connection: Connection }) {
             </label>
             {removed.length > 0 && part.source_id !== null ? (
               <p className="text-sm text-warning">
-                Messages without a chosen label stop being used as soon as you save, and are deleted after 30 days
-                unless you choose their label again.
+                Autonoetic stops using messages without a chosen label as soon as you save. It deletes them after 30
+                days unless you choose their label again.
               </p>
             ) : null}
             {labels.length > 0 ? (

@@ -77,7 +77,9 @@ Password = Annotated[str, Field(min_length=1, max_length=1024)]
 def get_google(request: Request) -> GoogleSignIn:
     configured: GoogleSignIn | None = request.app.state.google_signin()
     if configured is None:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "Google Sign-In is not configured")
+        raise ProblemError(
+            503, ErrorCode.SERVICE_UNAVAILABLE, "Google Sign-In isn't set up on this server yet."
+        )
     return configured
 
 
@@ -232,7 +234,11 @@ def start_google_sign_in(
     try:
         url, cookie = flow.start(Intent.SIGN_IN, now=clock.now(), next_path=body.next)
     except ProviderUnavailableError as exc:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "Google is unreachable") from exc
+        raise ProblemError(
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic can't reach Google right now. Try again in a few minutes.",
+        ) from exc
     _set_flow_cookie(response, settings, FLOW_COOKIE, cookie)
     return GoogleStartOut(authorization_url=url)
 
@@ -269,7 +275,11 @@ def start_google_link(
             Intent.LINK, now=now, user_id=ctx.user_id, next_path="/settings#sign-in-methods"
         )
     except ProviderUnavailableError as exc:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "Google is unreachable") from exc
+        raise ProblemError(
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic can't reach Google right now. Try again in a few minutes.",
+        ) from exc
     _set_flow_cookie(response, settings, FLOW_COOKIE, cookie)
     return GoogleStartOut(authorization_url=url)
 
@@ -326,12 +336,20 @@ def _complete(
         ) from exc
     except TokenRejectedError as exc:
         google.audit_rejection(engine, exc.code, now=now, user_id=None, ip=ip)
-        raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "Google sign-in failed") from exc
+        raise ProblemError(
+            401, ErrorCode.UNAUTHENTICATED, "Google sign-in didn't work. Try again."
+        ) from exc
     except ProviderRefusedError as exc:
         google.audit_rejection(engine, f"provider_{exc.error}", now=now, user_id=None, ip=ip)
-        raise ProblemError(401, ErrorCode.UNAUTHENTICATED, "Google sign-in failed") from exc
+        raise ProblemError(
+            401, ErrorCode.UNAUTHENTICATED, "Google sign-in didn't work. Try again."
+        ) from exc
     except ProviderUnavailableError as exc:
-        raise ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "Google is unreachable") from exc
+        raise ProblemError(
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic can't reach Google right now. Try again in a few minutes.",
+        ) from exc
 
     if started.intent is Intent.LINK:
         return _complete_link(request, response, engine, clock, settings, started, identity, ip)
@@ -532,7 +550,7 @@ def unlink_google(
             409, ErrorCode.CONFLICT, "this account has no password; Google is its only sign-in"
         )
     if body.password is None:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "invalid fields: password")
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter your password.")
     now = clock.now()
     ip = client_ip(request, settings)
     if not google.reauthenticate(

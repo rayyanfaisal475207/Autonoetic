@@ -40,7 +40,7 @@ export function ConsentBanner() {
         </Link>
         <span aria-hidden>·</span>
         <Link href="/settings#data" className="font-medium text-foreground underline underline-offset-4">
-          Delete your data or account
+          Delete documents, sources or single items
         </Link>
       </p>
     </div>

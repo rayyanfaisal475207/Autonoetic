@@ -305,7 +305,7 @@ export function Milestones({ detail, checkpoints }: { detail: GoalDetail; checkp
       <AlertDialog open={removing !== null} onOpenChange={(open) => (open ? null : setRemoving(null))}>
         <AlertDialogContent>
           <AlertDialogTitle>Remove this milestone?</AlertDialogTitle>
-          <AlertDialogDescription>“{removing?.title}” is removed from the goal. The goal&apos;s history keeps a note of it.</AlertDialogDescription>
+          <AlertDialogDescription>“{removing?.title}” is removed from the goal. The goal&apos;s history keeps a note of it. You can&apos;t undo this, but you can add the milestone again.</AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction destructive onClick={() => removing && act.mutate({ m: removing, action: "remove" })}>

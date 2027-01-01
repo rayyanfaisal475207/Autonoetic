@@ -264,7 +264,9 @@ def _problems(what: str) -> Iterator[None]:
     try:
         yield
     except GoalNotFoundError as exc:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, f"no such {what}") from exc
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, f"This {what} doesn't exist or was deleted. Reload the page."
+        ) from exc
     except StaleGoalError as exc:
         raise ProblemError(
             412, ErrorCode.PRECONDITION_FAILED, f"the {what} changed; reload it"
@@ -275,9 +277,22 @@ def _problems(what: str) -> Iterator[None]:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, f"{exc.code}: {exc.message}") from exc
 
 
+# What to ask for when a field that may not be empty is sent empty.
+_REQUIRED = {
+    "title": "Enter a title.",
+    "goal_type": "Choose what kind of goal this is.",
+    "priority": "Choose a priority.",
+    "depends_on": "Choose what this milestone depends on.",
+}
+
+
 def _required(value: Any, name: str) -> None:
     if value is None:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, f"{name} is required")
+        raise ProblemError(
+            422,
+            ErrorCode.VALIDATION_FAILED,
+            _REQUIRED.get(name, "Fill in every field, then save again."),
+        )
 
 
 def _milestone_out(row: MilestoneRow, goal: GoalRow, now: datetime, zone: str) -> MilestoneOut:
@@ -340,7 +355,9 @@ def _detail(session: Session, goal: GoalRow, now: datetime) -> GoalDetailOut:
 def _owned(session: Session, goal_id: UUID) -> GoalRow:
     goal = session.get(GoalRow, goal_id)  # RLS: another user's goal is not found
     if goal is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such goal")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This goal doesn't exist or was deleted. Reload the page."
+        )
     return goal
 
 
@@ -481,7 +498,9 @@ def update_goal(
             if name in fields:
                 _required(fields[name], name)
         if not fields:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "no fields to update")
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, "Nothing changed, so there is nothing to save."
+            )
         goal = store.edit_goal(
             session,
             goal_id=goal_id,
@@ -551,7 +570,7 @@ def change_goal_status(
     with _problems("goal"), tenant_transaction(engine, ctx.user_id) as session:
         _owned(session, goal_id)
         if body.status is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "status is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose a status.")
         goal = store.change_status(
             session,
             goal_id=goal_id,
@@ -585,7 +604,7 @@ def answer_goal_checkin(
     with _problems("goal"), tenant_transaction(engine, ctx.user_id) as session:
         _owned(session, goal_id)
         if body.option is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "option is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose an option.")
         adjustments = [
             drift.MilestoneAdjustment(
                 milestone_id=item.milestone_id,
@@ -695,7 +714,9 @@ def update_milestone(
         if "depends_on" in fields:
             _required(fields["depends_on"], "depends_on")
         if not fields:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "no fields to update")
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, "Nothing changed, so there is nothing to save."
+            )
         row = milestones.edit(
             session,
             milestone_id=milestone_id,
@@ -745,7 +766,7 @@ def change_milestone_status(
     with _problems("milestone"), tenant_transaction(engine, ctx.user_id) as session:
         _exists(session, MilestoneRow, milestone_id)
         if body.status is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "status is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose a status.")
         row = milestones.set_status(
             session,
             milestone_id=milestone_id,
@@ -815,7 +836,7 @@ def report_checkpoint(
     with _problems("checkpoint"), tenant_transaction(engine, ctx.user_id) as session:
         _exists(session, CheckpointRow, checkpoint_id)
         if body.report is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "report is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Say how it went.")
         row = checkpoints.report(
             session,
             checkpoint_id=checkpoint_id,

@@ -19,7 +19,7 @@ function stateOf(d: Deletion): { text: string; tone: "good" | "warning" | "neutr
   return { text: "Deleting…", tone: "neutral" };
 }
 
-const STEPS = ["Deleted", "Removed from every store", "Verified"] as const;
+const STEPS = ["Deleted", "Removed everywhere", "Verified"] as const;
 
 /** Where a deletion is on its way to verified: never past "Removed" until the server says so. */
 function stepOf(d: Deletion): number {

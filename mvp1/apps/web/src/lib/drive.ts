@@ -58,7 +58,7 @@ export function driveFileView(file: DriveFile): DriveFileView {
   const sync = file.sync;
   if (file.retained_data === "delete_requested" || file.retained_data === "deleted") {
     return file.versions > 0
-      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every copy from Autonoetic and checking each store." }
+      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every copy from Autonoetic, and checking that none is left." }
       : { text: "Deleted from Autonoetic", tone: "neutral", busy: false, detail: "Your file in Google Drive is untouched. Pick it again to collect it afresh." };
   }
   if (file.retained_data === "excluded") {
@@ -86,7 +86,7 @@ export function driveFileView(file: DriveFile): DriveFileView {
   }
   if (file.status === "too_large") return { text: "Too large", tone: "bad", busy: false, detail: reasonText(file) };
   if (file.status === "unsupported") return { text: "Can't read this file", tone: "bad", busy: false, detail: reasonText(file) };
-  if (sync.state === "error") return { text: "Sync failed", tone: "bad", busy: false, detail: null };
+  if (sync.state === "error") return { text: "Sync failed", tone: "bad", busy: false, detail: "Autonoetic tries again at the next sync. If this keeps happening, disconnect and connect again." };
   if (sync.state === "delayed") {
     return { text: "Delayed", tone: "warning", busy: false, detail: "Google didn't answer in time. Retrying on the next sync." };
   }

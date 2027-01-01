@@ -14,7 +14,7 @@ export function statusView(version: Pick<DocumentVersion, "parse_status" | "erro
     case "parsed":
       return version.searchable
         ? { text: "Ready", tone: "good", busy: false }
-        : { text: "No text found: scanned files need OCR (MVP 4)", tone: "warning", busy: false };
+        : { text: "No text found. Autonoetic can't read scanned pages. Upload a copy with selectable text.", tone: "warning", busy: false };
     case "partial":
       return { text: "Partly readable: some pages have no text", tone: "warning", busy: false };
     case "too_large":
@@ -37,7 +37,7 @@ export function extractionView(
     case "running":
       return { text: "Finding facts", tone: "neutral", busy: true };
     case "partial":
-      return { text: "Some facts may be missing: part of the extraction failed", tone: "warning", busy: false };
+      return { text: "Some facts may be missing: Autonoetic couldn't read part of this file", tone: "warning", busy: false };
     case "failed":
       return { text: "Couldn't find facts in this file", tone: "bad", busy: false };
     default:

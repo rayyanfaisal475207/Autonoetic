@@ -52,7 +52,11 @@ def list_audit_events(
     """What the user did, and what Autonoetic did for them, newest first."""
     before = int(cursor) if cursor is not None else None
     if before is not None and before <= 0:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "invalid cursor")
+        raise ProblemError(
+            422,
+            ErrorCode.VALIDATION_FAILED,
+            "This list changed while you were viewing it. Reload the page.",
+        )
     with tenant_transaction(engine, ctx.user_id) as session:
         rows = session.execute(
             _EVENTS, {"actions": sorted(USER_VISIBLE), "before": before, "limit": limit + 1}

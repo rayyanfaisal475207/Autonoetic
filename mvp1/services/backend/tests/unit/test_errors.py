@@ -41,7 +41,10 @@ def test_validation_error_returns_problem_422() -> None:
     problem = _problem(response.json())
     assert problem.code is ErrorCode.VALIDATION_FAILED
     assert problem.detail is not None
-    assert "item_id" in problem.detail
+    # The field in the user's terms, in a sentence that says what to do next (QUAL-09).
+    assert (
+        problem.detail == "Some of what you entered isn't valid (item id). Check it and try again."
+    )
 
 
 def test_route_can_raise_a_specific_problem_code() -> None:

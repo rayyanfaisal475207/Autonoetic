@@ -165,7 +165,11 @@ def get_answers(request: Request) -> AnswerDeps:
 def _session(session_db: Session, session_id: UUID) -> ChatSession:
     chat = session_db.get(ChatSession, session_id)  # RLS: another user's session is not found
     if chat is None or chat.archived_at is not None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conversation")
+        raise ProblemError(
+            404,
+            ErrorCode.NOT_FOUND,
+            "This conversation doesn't exist or was deleted. Reload the page.",
+        )
     return chat
 
 
@@ -276,7 +280,7 @@ def rename_session(
     with tenant_transaction(engine, ctx.user_id) as session:
         chat = _session(session, chat_session_id)
         if body.title is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "title is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter a title.")
         chat.title = body.title
         return ChatSessionOut(id=chat.id, title=chat.title, created_at=chat.created_at)
 
@@ -292,7 +296,11 @@ def delete_session(
                 session, user_id=ctx.user_id, chat_session_id=chat_session_id, now=clock.now()
             )
     except ChatSessionNotFoundError:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conversation") from None
+        raise ProblemError(
+            404,
+            ErrorCode.NOT_FOUND,
+            "This conversation doesn't exist or was deleted. Reload the page.",
+        ) from None
     return Response(status_code=204)
 
 
@@ -346,7 +354,11 @@ def get_message(
     with tenant_transaction(engine, ctx.user_id) as session:
         message = session.get(ChatMessage, message_id)
         if message is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such message")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This message doesn't exist or was deleted. Reload the page.",
+            )
         citations = session.scalars(
             select(MessageCitation).where(MessageCitation.message_id == message_id)
         ).all()
@@ -628,7 +640,7 @@ def ask(
         user = session.get(User, ctx.user_id)
         timezone = user.timezone if user else "UTC"
     if body.content is None:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "content is required")
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Type a question first.")
     evaluation = body.condition is not None or body.graph is not None or body.temporal is not None
     if evaluation and settings.environment not in CONDITION_ENVIRONMENTS:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "conditions are for evaluation only")
@@ -663,7 +675,11 @@ def regenerate(
     with tenant_transaction(engine, ctx.user_id) as session:
         answer = session.get(ChatMessage, message_id)  # RLS: another user's is not found
         if answer is None or answer.role != "assistant":
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such answer")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This answer doesn't exist or was deleted. Reload the page.",
+            )
         _session(session, answer.session_id)
         question = session.scalars(
             select(ChatMessage)

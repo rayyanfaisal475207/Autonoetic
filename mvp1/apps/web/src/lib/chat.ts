@@ -50,7 +50,7 @@ export function abstention(reason: string | null | undefined): { text: string; a
     case "unclear_question":
       return { text: "I'm not sure what you're asking. Could you rephrase it?" };
     case "model_unavailable": // every step of the model chain failed (REQ-4.22-06)
-      return { text: "I can't answer right now because the model is unavailable. Try again in a few minutes." };
+      return { text: "I can't answer right now because Autonoetic's AI is unavailable. Try again in a few minutes." };
     default:
       return { text: "Your sources don't state this." };
   }

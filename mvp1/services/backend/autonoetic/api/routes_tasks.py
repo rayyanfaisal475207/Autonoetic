@@ -200,7 +200,9 @@ def select_task_lists(
             candidate = candidates.get(list_id)
             if candidate is None or candidate.gone:
                 raise ProblemError(
-                    422, ErrorCode.VALIDATION_FAILED, f"task list {list_id} can't be selected"
+                    422,
+                    ErrorCode.VALIDATION_FAILED,
+                    "One of these task lists can't be collected. Reload the page and choose again.",
                 )
         sources = _list_sources(session, account)
         started: list[str] = []
