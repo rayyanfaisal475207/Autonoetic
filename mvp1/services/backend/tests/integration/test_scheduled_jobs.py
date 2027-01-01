@@ -418,6 +418,7 @@ def test_a_run_found_past_its_grace_is_missed_not_run(database: Database, tenant
     result = sched.tick(utc(2026, 1, 6, 6, 30))
     mine = {c.job_kind: c.status for c in result.claimed if c.user_id == tenant.user_id}
     assert mine == {"daily_briefing": "missed", "notification_reconcile": "queued"}
+    send_until_mine(sched, tenant, utc(2026, 1, 6, 6, 30), sent)
     assert [d.job_kind for d in sent if d.user_id == tenant.user_id] == ["notification_reconcile"]
     jobs = jobs_of(database, tenant)
     assert jobs["daily_briefing"].next_run_at == utc(2026, 1, 7, 3)
@@ -437,6 +438,20 @@ def claim_until_mine(sched: JobScheduler, tenant: Tenant, now: datetime) -> None
         if any(d.user_id == tenant.user_id for d in result.sent):
             return
         if len(result.claimed) < CONFIG.claim_limit and len(result.sent) < CONFIG.dispatch_limit:
+            return
+
+
+def send_until_mine(
+    sched: JobScheduler, tenant: Tenant, now: datetime, sent: list[Dispatch]
+) -> None:
+    """Scheduler rounds at ``now`` until this tenant's queued run is sent. Sends are oldest
+    first and capped per round, so other modules' users' due runs in the shared database can
+    fill the round that claimed it (M3-26: with v1 the default they have more)."""
+    for _ in range(20):
+        if any(d.user_id == tenant.user_id for d in sent):
+            return
+        sched.last_claim = None
+        if not sched.tick(now).sent:
             return
 
 
