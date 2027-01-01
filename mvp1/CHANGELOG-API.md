@@ -2,6 +2,24 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2027-01-01 — MVP 1–3 completion R4: accounts, documents and audit (REQ-4.1-01, -02, -10; SEC-11; REQ-4.3-12, -13)
+
+The server now holds the product terms and checks passwords against a common-password list. The user can read their own activity history. A document is searchable only once every chunk is embedded.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /terms/product` | The current product terms, `ProductTermsOut` (`version`, `text`, `text_hash`). Public: the registration form shows them before there is a session. |
+| `GET /audit-events` | `AuditEventPage` (`items`, `next_cursor`): the user's own user-visible actions from the audit log, newest first, each `AuditEventOut` (`id`, `action`, `label` in plain language, `actor` `you` or `autonoetic`, `target_type`, `target_id`, `at`). Query `cursor` (the last page's `next_cursor`) and `limit` (1–100, default 50). Only an allow-list of actions is returned; sign-ins, session and security events and IP hashes never are. Works while product consent is withdrawn. |
+
+**Changed**
+
+- `POST /auth/register`, `POST /auth/google/signup` and `POST /consents` (for `consent_type: product`) take the terms from the server. `product_consent_text` (and `consent_text` for product) is deprecated and optional: if sent, it must equal the current text. A version or text other than the current one answers **412** `precondition_failed` with the current version; the client shows the new terms and asks again. Other consent types still require `consent_text`.
+- Registration refuses a password that is on the bundled common-password list (SecLists top 10,000, MIT), or is one with a few characters added, look-alike symbols swapped in, a word repeated, or a keyboard or number run (422 `weak_password`). Breached passwords are not checked.
+- `timezone` at registration and Google sign-up must be an IANA time zone, as `PATCH /profile` already required (422 otherwise).
+- `DocumentOut.searchable` (documents list and detail) is now true only once every chunk of the version is embedded with the deployment's active embedding model. It used to become true at parse time. A parsed document stays `searchable: false` while its projection is pending or failing.
+
 ## 2027-01-01 — MVP 1–3 completion R3: connectors and deletion (REQ-4.21-01, REQ-4.2-08, -09, -12, -14, -16, -17; PERF-10)
 
 A source's data can be deleted as a whole. Stop and Delete now works the same way for all six connectors: Calendar, Drive, Gmail, Tasks, Contacts and GitHub. Calendar's `POST /connections/{account_id}/disconnect` with `choice: stop_and_delete` used to answer 422; it now deletes every selected calendar's events. Each source becomes one `source` deletion request: the source and its items are blocked at once, and one `item` request per item runs under it. The source request is `completed` only when every item request is verified at zero residue (E12) and no item of the source is left. Deleting the upload source opens it again, empty. A connector's source can be collected again afresh once its deletion has finished (409 while it runs).
