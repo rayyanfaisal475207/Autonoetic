@@ -15,7 +15,7 @@ import { briefKeys, fetchBriefs, STATUS_TEXT, whenText } from "@/lib/briefs";
 const MODE_TEXT: Record<string, string> = {
   model: "Full brief",
   structured_only: "From your records",
-  template: "From your records (no model)",
+  template: "From your records (written without AI)",
   minimal: "Not enough evidence",
 };
 

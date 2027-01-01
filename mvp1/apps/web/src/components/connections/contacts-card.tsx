@@ -41,7 +41,7 @@ const CHOICES: { value: ContactsDisconnectChoice; label: string; help: string; d
   {
     value: "stop_and_delete",
     label: "Stop and delete",
-    help: "Stop and delete every contact Autonoetic read, and undo the matches they made, checked in every store. Your Google Contacts aren't touched.",
+    help: "Stop and delete every contact Autonoetic read, and undo the matches they made, then check that none is left. Your Google Contacts aren't touched. Its audit log keeps only IDs and hashes of what was deleted, no content.",
     done: "Collection stopped. Deleting the contacts Autonoetic read.",
   },
 ];
@@ -153,7 +153,7 @@ export function ContactsCard({ connection }: { connection: Connection }) {
             {lost ? (
               <Alert variant="warning">
                 <AlertTitle>Google Contacts access not renewed</AlertTitle>
-                <AlertDescription>Google was reconnected without Contacts. The contacts already read are kept.</AlertDescription>
+                <AlertDescription>You reconnected Google without allowing Contacts. The contacts already read are kept.</AlertDescription>
               </Alert>
             ) : null}
             {consent}

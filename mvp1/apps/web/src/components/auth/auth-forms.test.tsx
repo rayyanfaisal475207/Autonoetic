@@ -111,7 +111,7 @@ describe("RegisterForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("An account with this email already exists.");
     reply = { status: 422, body: { status: 422, code: "validation_failed", detail: "password is too common" } };
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByText("password is too common")).toBeInTheDocument();
+    expect(await screen.findByText("Password is too common.")).toBeInTheDocument(); // read as a sentence
     expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "true");
   });
 });

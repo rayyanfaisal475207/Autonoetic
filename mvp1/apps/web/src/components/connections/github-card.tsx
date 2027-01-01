@@ -50,7 +50,7 @@ const CHOICES: { value: GitHubDisconnectChoice; label: string; help: string; don
   {
     value: "stop_and_delete",
     label: "Stop and delete",
-    help: "Stop and delete every record Autonoetic read, checked in every store. Nothing on GitHub is touched.",
+    help: "Stop and delete every record Autonoetic read, then check that none is left. Nothing on GitHub is touched. Its audit log keeps only IDs and hashes of what was deleted, no content.",
     done: "Collection stopped. Deleting the records Autonoetic read.",
   },
 ];

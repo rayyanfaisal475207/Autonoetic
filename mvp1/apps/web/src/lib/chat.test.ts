@@ -24,7 +24,7 @@ describe("words for the user", () => {
     expect(abstention("no_relevant_evidence").action?.href).toBe("/documents");
     expect(abstention("unsupported").text).toMatch(/couldn't support/);
     expect(abstention(undefined).text).toBe("Your sources don't state this.");
-    expect(abstention("model_unavailable").text).toMatch(/model is unavailable/); // REQ-4.22-06
+    expect(abstention("model_unavailable").text).toMatch(/AI is unavailable/); // REQ-4.22-06
   });
 
   it("describes facts in words, never only colour", () => {

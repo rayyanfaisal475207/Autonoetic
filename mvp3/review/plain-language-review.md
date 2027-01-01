@@ -260,3 +260,57 @@ Rule 7 says "mostly" active. These passives are clear, so they pass. They could 
 - Each backend detail change means updating the unit and integration tests that assert the detail text, and the web tests that match on it. The connection and document dialog tests match on "can't be undone", which stays.
 - Error codes, the contracts and the OpenAPI schema don't change: only `detail` text does. So the contracts version stays where it is.
 - After the fixes, each screen and error group above is recorded as pass or fix, with the fixes made, in the readiness record (`mvp1/docs/evidence/`).
+
+## F. Fixes made (`mvp3/m3-26-plain-language`)
+
+All the rows above are fixed except the product-terms sentence, which is flagged only (section D). The optional polish in section C is unchanged. What was done, and where it differs from the proposals:
+
+- **API details:** each user-reachable detail in section A is now a full sentence with a next step.
+  - "no such …" reads "This … doesn't exist or was deleted. Reload the page." That covers the routes and also `feedback/handlers.py`, `plans/store.py` and `tasks/store.py`, which the sweep on R4's code turned up.
+  - The validation handler names the field in words inside the sentence: "Some of what you entered isn't valid (time zone). Check it and try again." The contracts have no `errors` member to carry the list, and adding one would change them.
+  - Error codes don't change.
+- **Machine codes inside details:** the goal and plan sub-codes stay, because integrations and tests match on them. Examples: "OPTION_NOT_OFFERED: …", "owner_required: …", "no_allowed_sources: …".
+- **`describeError`:** a new `plainDetail` in `apps/web/src/lib/api.ts` drops a leading machine code, capitalises the first letter and ends the detail as a sentence. So a code is never shown, and the remaining lowercase details read as sentences.
+- **Deletion texts:** the Sources, Documents, Chat and connection "Stop and delete" texts now say that the audit log keeps only IDs and hashes of what was deleted, with no content. Fact, person, milestone and calendar deletion texts now say that they can't be undone. "Within a minute" is gone. The activity labels "… deleted from every store" (`policy/audit_events.py`, added in R4) now read "… deleted and checked: nothing is left".
+- **Release names:** these now say what the user can do now:
+  - "OCR (MVP 4)" becomes "… Upload a copy with selectable text.";
+  - "(arrives in MVP 4)" becomes "(not available yet: Autonoetic takes no actions for you)";
+  - "in v1" becomes "You can't correct this kind of pattern. You can stop using it or delete it.";
+  - "(no model)" becomes "(written without AI)".
+- **"Testing mode":** now "while Autonoetic is in testing", in the Calendar card, the Gmail card (one more place found on R4's code) and the expiry notification.
+- **Sync failures:** "Sync failed" now says "Autonoetic tries again at the next sync. If this keeps happening, disconnect and connect again." This is true because the `error` state is in `connectors/sdk/status.py::_SYNCABLE`, so it is synced again. An unknown state reads "Status unknown".
+- **`components/section-placeholder.tsx`:** deleted, with the `epic` and `wireframe` fields in `lib/sections.ts`, which only it read.
+
+### After the fixes
+
+| Screen or error group | Checked | Failing before | Failing after | Result |
+|---|---:|---:|---:|---|
+| Overview, shell and navigation | 114 | 4 | 0 | pass |
+| Sign-in, register and onboarding | 59 | 0 | 0 | pass |
+| Consent and product terms | 27 | 2 (+1 flagged) | 0 (+1 flagged) | pass; terms sentence flagged |
+| Settings and deletions | 89 | 2 | 0 | pass |
+| Sources | 20 | 1 | 0 | pass |
+| Connections | 422 | 31 | 0 | pass |
+| Documents | 55 | 6 | 0 | pass |
+| Memory | 111 | 1 | 0 | pass |
+| People | 73 | 1 | 0 | pass |
+| Conflicts | 23 | 2 | 0 | pass |
+| Commitments | 38 | 0 | 0 | pass |
+| Chat, answers and explanations | 125 | 2 | 0 | pass |
+| Suggestions, insights, notifications and digest | 231 | 0 | 0 | pass |
+| Goals | 176 | 1 | 0 | pass |
+| Plans | 69 | 0 | 0 | pass |
+| Briefs and daily briefing | 116 | 1 | 0 | pass |
+| Observations | 79 | 4 | 0 | pass |
+| Evaluation (internal) | 31 | 0 | 0 | pass: internal by design |
+| API error details and web error wording | 152 | 109 | 0 | pass |
+| **Total** | **2,010** | **167** | **0 (+1 flagged)** | |
+
+The checked counts were re-taken after the fixes. They moved a little because some strings were split or joined, and the placeholder's strings left with the component.
+
+The sweep after R4 found six more strings, which are fixed and not counted in the before column:
+- the Gmail card's "In Testing mode…" (`gmail-card.tsx:146`);
+- the four "no such …" texts in `feedback/handlers.py`;
+- the two "… deleted from every store" activity labels.
+
+The `plans/store.py` and `tasks/store.py` texts are counted in the API row.

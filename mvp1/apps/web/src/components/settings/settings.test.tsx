@@ -52,7 +52,7 @@ describe("ProfileForm", () => {
   it("needs at least one language and shows the API's validation message", async () => {
     mockApi({
       "GET /api/v1/profile": { status: 200, body: PROFILE },
-      "PATCH /api/v1/profile": { status: 422, body: { status: 422, code: "validation_failed", detail: "unknown IANA timezone" } },
+      "PATCH /api/v1/profile": { status: 422, body: { status: 422, code: "validation_failed", detail: "Some of what you entered isn't valid (time zone). Check it and try again." } },
     });
     renderWithQuery(<ProfileForm />);
     await userEvent.click(await screen.findByLabelText("English"));
@@ -62,7 +62,7 @@ describe("ProfileForm", () => {
     await userEvent.clear(screen.getByLabelText("Display name"));
     await userEvent.type(screen.getByLabelText("Display name"), "A. Malik");
     await userEvent.click(screen.getByRole("button", { name: "Save profile" }));
-    expect(await screen.findByText("unknown IANA timezone")).toBeInTheDocument();
+    expect(await screen.findByText("Some of what you entered isn't valid (time zone). Check it and try again.")).toBeInTheDocument();
   });
 });
 

@@ -165,7 +165,7 @@ describe("SuggestionCard", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Yes" }));
     await user.click(await screen.findByRole("button", { name: "Undo your rating of this suggestion" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("this rating can no longer be undone");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This rating can no longer be undone");
     expect(screen.getByText("Thanks, noted: convincing.")).toBeInTheDocument();
   });
 

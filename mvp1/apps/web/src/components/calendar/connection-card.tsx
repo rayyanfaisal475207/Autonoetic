@@ -101,7 +101,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
         <CardDescription>
           Read-only: Autonoetic never changes your calendars.
           {connected && connection.oauth_mode === "testing" && connection.reauth_by
-            ? ` Reconnect by ${date(connection.reauth_by)}: in Testing mode Google expires access after 7 days.`
+            ? ` Reconnect by ${date(connection.reauth_by)}. While Autonoetic is in testing, Google ends its access every 7 days.`
             : ""}
         </CardDescription>
         </div>
@@ -228,13 +228,13 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
                 onChange={() => setDisconnectChoice("stop_and_delete")}
               />
               <span>
-                <span className="font-medium">Stop and delete</span> — remove every synced event from every store
+                <span className="font-medium">Stop and delete</span> — remove every synced event from Autonoetic
               </span>
             </label>
             {disconnectChoice === "stop_and_delete" ? (
               <p className="text-muted-foreground">
-                Events stop being used at once. Deletion is verified store by store; you can follow it under Documents → Recent
-                deletions.
+                Events stop being used at once, and you can&apos;t undo this. Autonoetic checks that none is left; you can
+                follow it under Documents → Recent deletions. Its audit log keeps only IDs and hashes of what was deleted, no content.
               </p>
             ) : null}
           </fieldset>

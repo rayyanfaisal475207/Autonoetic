@@ -47,7 +47,7 @@ const CHOICES: { value: TasksDisconnectChoice; label: string; help: string; done
   {
     value: "stop_and_delete",
     label: "Stop and delete",
-    help: "Stop and delete every task Autonoetic read, checked in every store. Your Google Tasks aren't touched.",
+    help: "Stop and delete every task Autonoetic read, then check that none is left. Your Google Tasks aren't touched. Its audit log keeps only IDs and hashes of what was deleted, no content.",
     done: "Collection stopped. Deleting the tasks Autonoetic read.",
   },
 ];
@@ -151,7 +151,7 @@ export function TasksCard({ connection }: { connection: Connection }) {
             {lostTasks ? (
               <Alert variant="warning">
                 <AlertTitle>Google Tasks access not renewed</AlertTitle>
-                <AlertDescription>Google was reconnected without Tasks. The tasks already read and your lists are kept.</AlertDescription>
+                <AlertDescription>You reconnected Google without allowing Tasks. The tasks already read and your lists are kept.</AlertDescription>
               </Alert>
             ) : null}
             <section

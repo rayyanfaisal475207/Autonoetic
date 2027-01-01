@@ -24,8 +24,8 @@ export function ModelBanner() {
     <div role="status" className="border-b border-state-possible/25 bg-state-possible-soft">
       <p className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-x-1.5 gap-y-1 px-4 py-2 text-sm md:px-6">
         <CloudOff aria-hidden className="size-4 shrink-0 text-state-possible" />
-        <strong className="text-state-possible">The model is having trouble.</strong> Answers and briefs may come from a
-        backup model, a fixed template, or say they can&apos;t answer for now. Your data is unaffected.
+        <strong className="text-state-possible">Autonoetic&apos;s AI is having trouble.</strong> Answers and briefs may
+        come from a backup AI or a fixed template, or may be unavailable for now. Your data is unaffected.
       </p>
     </div>
   );

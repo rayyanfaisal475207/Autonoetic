@@ -39,7 +39,7 @@ describe("PanelError", () => {
 
   it("points to the deletion controls while the terms are withdrawn (REQ-4.1-10)", () => {
     render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} />);
-    expect(screen.getByRole("link", { name: "delete your data or your account" })).toHaveAttribute("href", "/settings#data");
+    expect(screen.getByRole("link", { name: "delete your data" })).toHaveAttribute("href", "/settings#data");
     expect(screen.getByRole("link", { name: "Review the terms" })).toHaveAttribute("href", "/settings#consents");
   });
 

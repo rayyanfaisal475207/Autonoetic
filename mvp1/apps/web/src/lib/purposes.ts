@@ -5,7 +5,7 @@ export const PURPOSES: readonly { id: SourcePurpose; label: string; description:
   { id: "chat", label: "Chat", description: "Answer your questions with citations" },
   { id: "proactive", label: "Suggestions", description: "Reminders and suggestion cards" },
   { id: "planning", label: "Planning", description: "Briefs and plans" },
-  { id: "actions", label: "Actions", description: "Confirmed actions (arrives in MVP 4)" },
+  { id: "actions", label: "Actions", description: "Confirmed actions (not available yet: Autonoetic takes no actions for you)" },
   { id: "research_export", label: "Research export", description: "Anonymised evaluation data" },
 ];
 
@@ -49,6 +49,6 @@ export function connectionLabel(status: string): { text: string; tone: "good" | 
     case "disconnected":
       return { text: "Not collecting", tone: "neutral" };
     default:
-      return { text: status, tone: "neutral" };
+      return { text: "Status unknown", tone: "neutral" };
   }
 }

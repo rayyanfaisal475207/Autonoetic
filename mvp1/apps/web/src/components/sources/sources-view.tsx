@@ -143,9 +143,9 @@ function DeleteSourceData({ source, name }: { source: Source; name: string }) {
         <AlertDialogContent>
           <AlertDialogTitle>Delete all data from {name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Collection stops and nothing from this source is used again, from now on. Every item is then removed from
-            every store and the removal is verified. This can&apos;t be undone; you can collect the source again later
-            and start afresh.
+            Autonoetic stops collecting and never uses anything from this source again. It removes every item and
+            checks that none is left. You can&apos;t undo this, but you can collect the source again later and start
+            afresh. Its audit log keeps only IDs and hashes of what was deleted, no content.
           </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

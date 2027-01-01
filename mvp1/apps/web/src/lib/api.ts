@@ -130,6 +130,18 @@ export function isConsentRequired(error: unknown): boolean {
   return error instanceof ApiError && error.code === "consent_required";
 }
 
+/**
+ * A server detail as the user reads it: without a leading machine code ("owner_required: …",
+ * "OPTION_NOT_OFFERED: …", which clients may match on), starting with a capital and ending as a
+ * sentence.
+ */
+export function plainDetail(detail: string): string {
+  const text = detail.replace(/^[A-Za-z]+(?:_[A-Za-z]+)+:\s*/, "").trim();
+  if (!text) return text;
+  const sentence = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+}
+
 /** A short, user-facing sentence for any error a panel shows. */
 export function describeError(error: unknown): string {
   if (error instanceof FeedbackNotSavedError) return error.message;
@@ -143,10 +155,12 @@ export function describeError(error: unknown): string {
       case "rate_limited":
         return "Too many requests. Wait a moment and try again.";
       case "service_unavailable":
-        return error.problem.detail ?? "This service is unavailable right now.";
+        return error.problem.detail
+          ? plainDetail(error.problem.detail)
+          : "This service is unavailable right now. Try again in a few minutes.";
       default:
         if (error.status >= 500) return "Something went wrong on our side. Try again.";
-        return error.problem.detail ?? "The request couldn't be completed.";
+        return error.problem.detail ? plainDetail(error.problem.detail) : "That didn't work. Try again.";
     }
   }
   return "Something went wrong. Try again.";

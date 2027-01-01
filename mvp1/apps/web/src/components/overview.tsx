@@ -61,11 +61,11 @@ function ApiStatus() {
     queryFn: () => unwrap(api().GET("/api/v1/health")),
   });
   if (health.isPending) return <Skeleton className="h-4 w-48" />;
-  if (health.isError) return <PanelError error={health.error} onRetry={() => void health.refetch()} title="API unreachable" />;
+  if (health.isError) return <PanelError error={health.error} onRetry={() => void health.refetch()} title="Can't reach Autonoetic" />;
   return (
     <p className="inline-flex items-center gap-2 text-small text-muted-foreground" role="status">
       <span aria-hidden className="size-1.5 rounded-full bg-state-current" />
-      API {health.data.status} · version {health.data.version} · {health.data.environment}
+      Autonoetic is running · version {health.data.version}
     </p>
   );
 }

@@ -58,7 +58,7 @@ export function PanelError({
           </Link>
           , or{" "}
           <Link href="/settings#data" className="font-medium text-foreground underline underline-offset-4">
-            delete your data or your account
+            delete your data
           </Link>
           .
         </AlertDescription>
