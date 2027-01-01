@@ -15,8 +15,9 @@ in `suggestions/service.py`. Each stage writes its own record (REQ-4.15-17).
 
 ## Switching it on
 
-`AUTONOETIC_SUGGESTION_GENERATOR` is `v0` by default, which keeps MVP 1's single card per need.
-Set it to `v1` for the generator, ranker and gates. It works with either need detector and
+`AUTONOETIC_SUGGESTION_GENERATOR` is `v1` by default since the M3-26 release candidate (see
+[pipeline-defaults.md](pipeline-defaults.md)): the generator, ranker and gates. `v0` keeps MVP 1's
+single card per need, selectable to reproduce runs recorded with it. It works with either need detector and
 either timing engine. The full proactive pipeline is `AUTONOETIC_NEED_DETECTOR=v1`,
 `AUTONOETIC_SUGGESTION_GENERATOR=v1` and `AUTONOETIC_TIMING_ENGINE=v1`. Whoever completes the
 pipeline switches the defaults (REQ-4.15-13).

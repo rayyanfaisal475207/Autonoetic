@@ -5,8 +5,8 @@ mode's budgets. It covers REQ-4.16-02, -03, -04, -06, -07 and -08, keeps REQ-4.1
 and covers PERF-05, SAFE-09 and OTH-08.
 
 It is on when the Timing Engine and the suggestion generator are both v1
-(`AUTONOETIC_TIMING_ENGINE=v1`, `AUTONOETIC_SUGGESTION_GENERATOR=v1`). Both stay `v0` by default
-until the full proactive pipeline is switched on (REQ-4.15-13). With either at `v0`, the delivery
+(`AUTONOETIC_TIMING_ENGINE=v1`, `AUTONOETIC_SUGGESTION_GENERATOR=v1`). Both are `v1` by default
+since the M3-26 release candidate (REQ-4.15-13; [pipeline-defaults.md](pipeline-defaults.md)). With either set to `v0`, the delivery
 job returns `pipeline_v0` and does nothing, and the feed behaves as in MVP 1 apart from the new
 IDs and receipts below.
 

@@ -36,7 +36,7 @@ These settings in `mvp1/.env` decide whether some jobs do anything (Compose pass
 
 - `AUTONOETIC_SCHEDULED_JOBS_ENABLED` (default `true`). With `false`, the scheduler claims nothing; due jobs wait.
 - `AUTONOETIC_NEED_DETECTOR=v1` for `need_detection`.
-- `AUTONOETIC_TIMING_ENGINE=v1` and `AUTONOETIC_SUGGESTION_GENERATOR=v1` for `notification_delivery` and `snooze_reentry` to deliver suggestions to the feed. All three default to `v0`.
+- `AUTONOETIC_TIMING_ENGINE=v1` and `AUTONOETIC_SUGGESTION_GENERATOR=v1` for `notification_delivery` and `snooze_reentry` to deliver suggestions to the feed. All three default to `v1` since M3-26 ([pipeline-defaults.md](../operations/pipeline-defaults.md)).
 
 ## Symptoms and detection
 
