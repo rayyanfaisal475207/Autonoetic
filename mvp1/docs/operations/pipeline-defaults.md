@@ -12,6 +12,8 @@ Team decision, 2027-01-01: "v1 pipeline default at M3-26 readiness" (REQ-4.15-13
 | `AUTONOETIC_TIMING_ENGINE` | `v1` | `v0` | the Timing Engine ([timing-engine.md](timing-engine.md)) | fixed lead windows, top need delivered now |
 | `AUTONOETIC_SUGGESTION_GENERATOR` | `v1` | `v0` | typed candidates, ranker and gates ([suggestion-generator.md](suggestion-generator.md)) | one card per need |
 
+**The model profile is not part of this switch.** Its code default stays `stub`: no model, nothing leaves the machine. That is what CI, the tests and the model-free evaluation use. A deployment chooses its real profile in its own environment (`AUTONOETIC_LLM_PROFILE=local`, or routes in `AUTONOETIC_LLM_ROUTES`; `config/models/registry.yaml`). Switching the pipelines to `v1` doesn't switch the models.
+
 With all three on `v1`, the hourly `notification_delivery` job and snooze re-entry deliver suggestions to the feed ([notifications.md](notifications.md), [scheduler runbook](../runbooks/scheduler.md)).
 
 ## Reproducing a run recorded before M3-26
@@ -33,4 +35,4 @@ The other selections are numbered prompt versions or switches. Their defaults ar
 - retrieval: keyword rank;
 - briefs: prompt and judge.
 
-The model profile stays `stub` (`config/models/registry.yaml`).
+The model profile's code default stays `stub`, as above.
