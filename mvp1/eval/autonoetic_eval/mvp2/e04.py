@@ -105,6 +105,38 @@ def asks(world: dict[str, Any]) -> dict[str, Any]:
         "open_pairs": pairs,
         "same_pairs": same,
         "questions_per_same_pair": round(questions / same, 3) if same else 0.0,
+        "budget": budget_load(tables.get("review_item_times", [])),
+    }
+
+
+def budget_load(times: list[str], mode: str = "balanced") -> dict[str, Any]:
+    """The questions against the insight budget (REQ-4.8-05): identity questions count toward
+    the mode's new feed items per rolling 24 hours (Balanced 10). ``times`` are when each
+    question reached the feed. Reported: the questions created, the days with any, the most
+    in one rolling 24 hours and in one (UTC) day, and how many come after a day's first
+    ``insights_per_day`` (past that day's budget, with nothing else in the feed)."""
+    from datetime import datetime, timedelta
+
+    from autonoetic.notifications.config import default_config
+
+    per_day = default_config().budget(mode).insights_per_day
+    stamps = sorted(datetime.fromisoformat(t) for t in times)
+    peak, start = 0, 0
+    for end, stamp in enumerate(stamps):
+        while stamp - stamps[start] >= timedelta(hours=24):
+            start += 1
+        peak = max(peak, end - start + 1)
+    days: dict[str, int] = {}
+    for stamp in stamps:
+        days[stamp.date().isoformat()] = days.get(stamp.date().isoformat(), 0) + 1
+    return {
+        "mode": mode,
+        "insights_per_day": per_day,
+        "created": len(stamps),
+        "days_with_questions": len(days),
+        "peak_per_24h": peak,
+        "busiest_day": max(days.values(), default=0),
+        "over_budget": sum(max(0, n - per_day) for n in days.values()),
     }
 
 
@@ -229,6 +261,20 @@ def render(results: dict[str, Any]) -> str:
         lines.append(
             f"| {world['world']} | {a['questions']} | {a['open_pairs']} | {a['same_pairs']} "
             f"| {a['questions_per_same_pair']:.2f} |"
+        )
+    lines += [
+        "",
+        "Against the insight budget (identity questions count toward it, REQ-4.8-05):",
+        "",
+    ]
+    for world in results["worlds"]:
+        b = world["asks"].get("budget")
+        if not b:
+            continue
+        lines.append(
+            f"- {world['world']}: {b['created']} questions over {b['days_with_questions']} days; "
+            f"at most {b['peak_per_24h']} in any 24 hours against {b['mode']}'s "
+            f"{b['insights_per_day']} a day; {b['over_budget']} past a day's budget"
         )
     lines += ["", "## By DS5a reason", ""]
     lines += [

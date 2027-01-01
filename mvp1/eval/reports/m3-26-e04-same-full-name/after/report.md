@@ -1,6 +1,6 @@
 # E04 entity resolution on the identity tables (model-free)
 
-Dataset `datasets-mvp2-v0.1.0-dev.1`, code `7a5c467f014d39eaa033d6260700064b315f0627`, identity policy `identity-policy-v1.2`. Each world replayed through the product (documents, calendar, Gmail and Drive on the mock provider; connector headers plus scripted extraction; no model), then DS5a `identity_gold` scored on the identity tables. Targets (mvp2/README.md §8 MVP2 1, §12; provisional): false-merge rate ≤ 2%, pairwise F1 ≥ 0.85.
+Dataset `datasets-mvp2-v0.1.0-dev.1`, code `eeca3b17d75f622d6bc50f27a3d6971f4176b00c`, identity policy `identity-policy-v1.2`. Each world replayed through the product (documents, calendar, Gmail and Drive on the mock provider; connector headers plus scripted extraction; no model), then DS5a `identity_gold` scored on the identity tables. Targets (mvp2/README.md §8 MVP2 1, §12; provisional): false-merge rate ≤ 2%, pairwise F1 ≥ 0.85.
 
 | World | Pairs | Pairwise P / R / F1 | B-cubed P / R / F1 | False merges | Band accuracy | Name-exact F1 (false merges) | Targets |
 |---|---|---|---|---|---|---|---|
@@ -23,6 +23,12 @@ The cost of counting an accepted ask as a merge: the questions open for the user
 | dev-01 | 10 | 532 | 33 | 0.30 |
 | dev-02 | 11 | 622 | 36 | 0.31 |
 | dev-03 | 12 | 536 | 38 | 0.32 |
+
+Against the insight budget (identity questions count toward it, REQ-4.8-05):
+
+- dev-01: 12 questions over 10 days; at most 3 in any 24 hours against balanced's 10 a day; 0 past a day's budget
+- dev-02: 13 questions over 10 days; at most 3 in any 24 hours against balanced's 10 a day; 0 past a day's budget
+- dev-03: 12 questions over 9 days; at most 3 in any 24 hours against balanced's 10 a day; 0 past a day's budget
 
 ## By DS5a reason
 

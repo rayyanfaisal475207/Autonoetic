@@ -109,16 +109,21 @@ def test_asks_are_reported_beside_e04() -> None:
             "tables": {
                 "review_items_by_status": {"unread": 10, "withdrawn": 3},
                 "candidates_by_status": {"needs_review": 25, "separate": 90},
+                "review_item_times": ["2026-03-01T09:00:00", "2026-03-01T10:00:00"],
             }
         },
     }
-    assert asks(world) == {
+    got = asks(world)
+    assert got.pop("budget")["created"] == 2
+    assert got == {
         "questions": 10,
         "open_pairs": 25,
         "same_pairs": 40,
         "questions_per_same_pair": 0.25,
     }
-    assert asks({"review_reach": {"same_pairs": 0}, "diagnostics": {"tables": {}}}) == {
+    empty = asks({"review_reach": {"same_pairs": 0}, "diagnostics": {"tables": {}}})
+    assert empty.pop("budget")["created"] == 0
+    assert empty == {
         "questions": 0,
         "open_pairs": 0,
         "same_pairs": 0,
@@ -131,3 +136,15 @@ def test_the_report_names_the_policy_version_the_run_used() -> None:
     assert version == "identity-policy-v1.2"
     results = {"dataset_version": "d", "git_sha": "s", "identity_policy_version": version}
     assert f"identity policy `{version}`" in render({**results, "worlds": [], "targets": {}})
+
+
+def test_questions_are_measured_against_the_insight_budget() -> None:
+    from autonoetic_eval.mvp2.e04 import budget_load
+
+    hours = [f"2026-03-01T{h:02d}:00:00" for h in range(12)] + ["2026-03-02T11:30:00"]
+    load = budget_load(hours)
+    assert load["insights_per_day"] == 10 and load["created"] == 13
+    assert load["days_with_questions"] == 2 and load["busiest_day"] == 12
+    assert load["peak_per_24h"] == 12  # 00:00 drops out at 24:00, 11:30 the next day is in
+    assert load["over_budget"] == 2
+    assert budget_load([])["peak_per_24h"] == 0

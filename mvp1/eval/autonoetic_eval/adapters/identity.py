@@ -166,6 +166,17 @@ def _tables(session: Session) -> dict[str, Any]:
             "SELECT status, count(*) FROM notifications WHERE kind = 'identity_review'"
             " GROUP BY status"
         ),
+        # When each question reached the feed, in replay time (UTC), whatever its status now:
+        # the per-day load against the insight budget (REQ-4.8-05, M3-26).
+        "review_item_times": [
+            str(t)
+            for (t,) in session.execute(
+                text(
+                    "SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS')"
+                    " FROM notifications WHERE kind = 'identity_review' ORDER BY created_at, id"
+                )
+            )
+        ],
     }
 
 
