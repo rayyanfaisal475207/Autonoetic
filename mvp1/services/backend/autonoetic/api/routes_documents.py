@@ -34,7 +34,7 @@ from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.api.rate_limits import UPLOAD, take_more
 from autonoetic.api.routes_drive import AuthorityTag
 from autonoetic.db.engine import tenant_transaction
-from autonoetic.db.models import Artifact, DocumentVersion, SourceItem
+from autonoetic.db.models import Artifact, DocumentVersion, ExtractionRun, SourceItem
 from autonoetic.ingestion.inspect import MAX_UPLOAD_BYTES, UploadRejectedError
 from autonoetic.ingestion.objects import FilesystemObjectStore, ObjectStore
 from autonoetic.ingestion.service import (
@@ -107,6 +107,10 @@ class VersionOut(BaseModel):
     original_filename: str | None
     size_bytes: int | None
     created_at: datetime
+    # The version's latest extraction run (REQ-4.7-03): "running", "succeeded", "partial" (some
+    # batches failed, what the rest found is kept) or "failed"; None before extraction ran.
+    extraction_status: Literal["running", "succeeded", "partial", "failed"] | None = None
+    extraction_error: str | None = None  # the failed run's error code
 
 
 class DocumentOut(BaseModel):
@@ -376,6 +380,18 @@ async def upload_batch(
     )
 
 
+def _extraction(session: object, version_ids: list[UUID]) -> dict[UUID, tuple[str, str | None]]:
+    """Each version's latest extraction run: its status and error code."""
+    if not version_ids:
+        return {}
+    rows = session.execute(  # type: ignore[attr-defined]
+        select(ExtractionRun.document_version_id, ExtractionRun.status, ExtractionRun.error_code)
+        .where(ExtractionRun.document_version_id.in_(version_ids))
+        .order_by(ExtractionRun.document_version_id, ExtractionRun.started_at, ExtractionRun.id)
+    ).all()
+    return {version_id: (status, error) for version_id, status, error in rows}
+
+
 def _versions(session: object, item_id: UUID) -> list[VersionOut]:
     rows = session.execute(  # type: ignore[attr-defined]
         select(DocumentVersion, Artifact)
@@ -383,6 +399,7 @@ def _versions(session: object, item_id: UUID) -> list[VersionOut]:
         .where(DocumentVersion.source_item_id == item_id)
         .order_by(DocumentVersion.version_no.desc())
     ).all()
+    runs = _extraction(session, [v.id for v, _ in rows])
     return [
         VersionOut(
             id=v.id,
@@ -395,6 +412,8 @@ def _versions(session: object, item_id: UUID) -> list[VersionOut]:
             original_filename=a.original_filename if a else None,
             size_bytes=a.size_bytes if a else None,
             created_at=v.created_at,
+            extraction_status=runs[v.id][0] if v.id in runs else None,
+            extraction_error=runs[v.id][1] if v.id in runs else None,
         )
         for v, a in rows
     ]

@@ -8,7 +8,7 @@ viewable, marked as not current, because history answers cite them.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
@@ -38,8 +38,11 @@ class InspectedSpanOut(BaseModel):
     highlight_end: int
 
 
+EvidenceKind = Literal["chunk", "fact_version", "calendar_event", "commitment", "goal"]
+
+
 class InspectedEvidenceOut(BaseModel):
-    kind: Literal["chunk", "fact_version", "calendar_event"]
+    kind: EvidenceKind
     ref: UUID
     # observation, asserted_fact, inference, preference or prediction, with uncertainty,
     # conflict and stale markers (REQ-4.10-03; autonoetic.answers.labels)
@@ -55,6 +58,9 @@ class InspectedEvidenceOut(BaseModel):
     ends: str | None = None
     location: str | None = None
     event_status: str | None = None
+    # A commitment's or goal's status and due or target date (R5; REQ-4.9-03).
+    status: str | None = None
+    due: str | None = None
 
 
 GONE = "This evidence is no longer available."
@@ -119,7 +125,7 @@ def _eligible(session: Session, kind: str, ref: UUID, now: datetime) -> bool:
 
 @router.get("/evidence/{evidence_kind}/{evidence_ref}", response_model=InspectedEvidenceOut)
 def get_evidence(
-    evidence_kind: Literal["chunk", "fact_version", "calendar_event"],
+    evidence_kind: EvidenceKind,
     evidence_ref: UUID,
     ctx: ConsentedDep,
     engine: EngineDep,
@@ -173,6 +179,8 @@ def get_evidence(
                 spans=spans,
                 **kind_of,
             )
+        if evidence_kind in ("commitment", "goal"):
+            return _plan_item(session, evidence_kind, evidence_ref, kind_of)
         event = session.execute(
             text(
                 "SELECT coalesce(e.title, ''), s.display_name, coalesce(e.start_at::text,"
@@ -195,3 +203,51 @@ def get_evidence(
             event_status=status,
             **kind_of,
         )
+
+
+# A commitment's or goal's supporting spans: its evidence in active items (migration 0061 has
+# already checked it may be used).
+_PLAN_SPANS = {
+    "commitment": (
+        "SELECT e.chunk_id, e.span_start, e.span_end FROM commitment_evidence l"
+        " JOIN evidence e ON e.id = l.evidence_id JOIN source_items i ON i.id = e.source_item_id"
+        " WHERE l.commitment_id = :r AND l.role = 'supports' AND i.status = 'active'"
+        " AND e.chunk_id IS NOT NULL ORDER BY e.id"
+    ),
+    "goal": (
+        "SELECT e.chunk_id, e.span_start, e.span_end FROM goal_evidence l"
+        " JOIN evidence e ON e.id = l.evidence_id JOIN source_items i ON i.id = e.source_item_id"
+        " WHERE l.goal_id = :r AND i.status = 'active' AND e.chunk_id IS NOT NULL ORDER BY e.id"
+    ),
+}
+
+
+def _plan_item(
+    session: Session, kind: Literal["commitment", "goal"], ref: UUID, kind_of: dict[str, Any]
+) -> InspectedEvidenceOut:
+    """A commitment or goal as evidence: what it states, its status and date, and its spans."""
+    if kind == "commitment":
+        statement, status, due = session.execute(
+            text(
+                "SELECT description, status, coalesce(due_at::text, due_date::text)"
+                " FROM commitments WHERE id = :r"
+            ),
+            {"r": ref},
+        ).one()
+    else:
+        statement, status, due = session.execute(
+            text("SELECT title, status, target_date::text FROM goals WHERE id = :r"), {"r": ref}
+        ).one()
+    spans = [
+        _span(session, r[0], r[1], r[2])
+        for r in session.execute(text(_PLAN_SPANS[kind]), {"r": ref})
+    ]
+    return InspectedEvidenceOut(
+        kind=kind,
+        ref=ref,
+        statement=statement,
+        status=status,
+        due=due,
+        spans=spans,
+        **kind_of,
+    )

@@ -36,6 +36,7 @@ from uuid import UUID
 from autonoetic_contracts.enums import DataClass
 from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session
 
 from autonoetic.answers import evidence as sufficiency_judge
 from autonoetic.answers import grounding as grounding_judge
@@ -59,7 +60,7 @@ from autonoetic.projection.vector_store import VectorStore
 from autonoetic.retrieval.graph_retriever import GraphRetrieval, graph_retrieve
 from autonoetic.retrieval.hints import entity_hints
 from autonoetic.retrieval.independence import annotate
-from autonoetic.retrieval.query import QueryPlan, plan_query
+from autonoetic.retrieval.query import QueryPlan, plan_query, terms_of
 from autonoetic.retrieval.retrievers import (
     Candidate,
     fact_sources,
@@ -70,9 +71,12 @@ from autonoetic.retrieval.retrievers import (
     recency_chunks,
     revalidate,
     semantic_chunks,
+    structured_commitments,
     structured_events,
     structured_facts,
+    structured_goals,
 )
+from autonoetic.retrieval.slots import SLOT_HINTS, filled_by, missing
 from autonoetic.retrieval.tiers import TierInfo, apply_tier_weight
 from autonoetic.runs.config import config_version
 from autonoetic.runs.record import RunUsage, Steps
@@ -246,6 +250,9 @@ class Retrieval:
     blocked: list[dict[str, Any]] = field(default_factory=list)  # refused, by access reason
     rerank: RerankInfo | None = None  # None: no feedback reranking (conditions A, B, B′)
     tiers: TierInfo | None = None  # None: no tier weight (conditions A, B, B′)
+    # The targeted re-query for the question's missing slots (REQ-4.9-06): the slots it looked
+    # for and how many items it added. None: it did not run (no slot was missing).
+    requery: dict[str, Any] | None = None
 
     @property
     def flags(self) -> tuple[str, ...]:
@@ -318,10 +325,12 @@ def _retrieve(
             history = True
         else:
             history = plan.include_history
-            names = ["structured", "structured", "keyword", "semantic"]
+            names = ["structured"] * 4 + ["keyword", "semantic"]
             lists = [
                 structured_facts(session, plan),
                 structured_events(session, plan),
+                structured_commitments(session, plan),  # REQ-4.9-03
+                structured_goals(session, plan),
                 keyword_chunks(session, plan, rank=deps.options.keyword_rank),
                 semantic_chunks(deps.vectors, deps.embedder, user_id, plan, session=session),
             ]
@@ -357,10 +366,83 @@ def _retrieve(
             )
             # Then the tier weight (MVP2 6): reorders the same package, never changes it.
             fused, tiers = apply_tier_weight(session, fused)
+        requery: dict[str, Any] | None = None
+        if condition is Condition.C and plan.slots:
+            fused, requery = slot_requery(
+                session,
+                plan,
+                fused,
+                everything,
+                include_history=history,
+                rank=deps.options.keyword_rank,
+            )
         fused = annotate(session, fused)
         if not switches.temporal:
             fused = [replace(c, meta={**c.meta, "stale": False}) for c in fused]
-        return Retrieval(fused, list(dict.fromkeys(names)), graph, blocked, reranked, tiers)
+        return Retrieval(
+            fused, list(dict.fromkeys(names)), graph, blocked, reranked, tiers, requery
+        )
+
+
+REQUERY_LIMIT = 3  # items one re-query may add after the package's own
+
+
+def _relevant(candidate: Candidate, terms: set[str]) -> bool:
+    """A structured item the question's words found, or a chunk sharing one of them."""
+    return candidate.kind != "chunk" or bool(terms & set(terms_of(candidate.text)))
+
+
+def filled_slots(candidates: Sequence[Candidate], plan: QueryPlan) -> set[str]:
+    terms = set(plan.terms)
+    out: set[str] = set()
+    for c in candidates:
+        if _relevant(c, terms):
+            out |= filled_by(c.kind, c.text, c.meta)
+    return out
+
+
+def slot_requery(
+    session: Session,
+    plan: QueryPlan,
+    package: list[Candidate],
+    pool: Sequence[Candidate],
+    *,
+    include_history: bool,
+    rank: str = "cover",
+) -> tuple[list[Candidate], dict[str, Any] | None]:
+    """One targeted re-query for the required slots no relevant item fills (REQ-4.9-06).
+
+    It searches the question's words with the missing slots' own words added ("room", "venue"
+    for a place) and, beside that, the candidates the package's limit left out. An item joins
+    when it shares one of the question's own words and fills a missing slot, at most
+    ``REQUERY_LIMIT`` of them, after the package's items: the package's order never changes,
+    so nothing it held is ranked lower. Everything it adds is revalidated like the rest."""
+    gaps = missing(plan.slots, filled_slots(package, plan))
+    if not gaps:
+        return package, None
+    terms = set(plan.terms)
+    hints = [w for slot in gaps for w in SLOT_HINTS[slot] if w not in terms]
+    wider = replace(plan, terms=[*plan.terms, *hints])
+    found = revalidate(
+        session, keyword_chunks(session, wider, rank=rank), plan, include_history=include_history
+    )
+    have = {(c.kind, c.id) for c in package}
+    fresh: list[Candidate] = []
+    for candidate in [*pool, *found]:
+        if (candidate.kind, candidate.id) not in have:
+            have.add((candidate.kind, candidate.id))
+            fresh.append(candidate)
+    added: list[Candidate] = []
+    for candidate in fact_sources(session, hydrate_chunks(session, fresh)):
+        if len(added) >= REQUERY_LIMIT:
+            break
+        if not _relevant(candidate, terms):
+            continue
+        if set(gaps) & filled_by(candidate.kind, candidate.text, candidate.meta):
+            added.append(candidate)
+    start = len(package)
+    out = [*package, *(replace(c, rank=start + i + 1) for i, c in enumerate(added))]
+    return out, {"slots": list(gaps), "added": len(added)}
 
 
 # A sentence about an earlier value. A question about the present does not ask for it, and a
@@ -469,6 +551,7 @@ def answer_question(
     condition: Condition,
     now: datetime,
     switches: Switches | None = None,
+    sources: Sequence[UUID] = (),
 ) -> AnswerResult:
     run = answer_run(
         deps,
@@ -479,6 +562,7 @@ def answer_question(
         condition=condition,
         now=now,
         switches=switches,
+        sources=sources,
     )
     while True:
         try:
@@ -498,6 +582,7 @@ def answer_run(
     condition: Condition,
     now: datetime,
     switches: Switches | None = None,
+    sources: Sequence[UUID] = (),
 ) -> Generator[Released, None, AnswerResult]:
     """The answer pipeline. It yields each claim it can send early (``release``
     "first_claim") and returns the result."""
@@ -509,7 +594,7 @@ def answer_run(
     steps, usage = Steps(), RunUsage()
     embedder = TimedEmbedder(deps.embedder)
     with steps.step("retrieve"):
-        plan = plan_query(question, now=now, timezone=timezone)
+        plan = plan_query(question, now=now, timezone=timezone, sources=tuple(sources))
         if not switches.temporal:
             plan = replace(plan, include_history=False)  # C−temporal: current values only
         retrieval = retrieve(replace(deps, embedder=embedder), user_id, plan, condition, switches)
@@ -535,6 +620,9 @@ def answer_run(
             "include_history": plan.include_history,
             "dates": [d.isoformat() for d in plan.dates],
             "time_point": now.isoformat(),
+            "purpose": plan.purpose,
+            "slots": list(plan.slots),
+            "sources": [str(s) for s in plan.sources],  # the user's source filter (IDs only)
         },
         "retrieved": [
             {
@@ -624,8 +712,13 @@ def answer_run(
             "judge_answering": package.judge_answering,
             "judge_missing": len(package.judge_missing),
             "judge_second_look": package.judge_second_look,
+            # What the question asks for, filled or missing (REQ-4.9-06), and the re-query.
+            "slots": {
+                slot: ("filled" if label else "missing") for slot, label in package.slots.items()
+            },
+            "requery": retrieval.requery,
         }
-        if package.status != "sufficient":
+        if not package.answerable:
             return done("abstained", [], "not_checked", package.reason)
 
     stages.append("generating")

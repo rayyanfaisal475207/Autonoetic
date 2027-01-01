@@ -222,12 +222,17 @@ def apply_correction(
     note: str | None,
     timezone: str,
     now: datetime,
+    valid_from: datetime | None = None,
+    valid_until: datetime | None = None,
 ) -> Applied:
     """The user states the right value: a new ``user_confirmed`` version with
     ``user_correction`` authority becomes current, every other live version is superseded
-    (``USER_CORRECTION``), and the history stays."""
+    (``USER_CORRECTION``), and the history stays. The user may say when the value holds
+    (``valid_from``, ``valid_until``; REQ-4.11-03); a ``valid_until`` they give replaces the
+    one the predicate's rule would set."""
     predicate = Predicate(fact.predicate)
-    valid_until, stale_after = validity(predicate, value, now, timezone)
+    ruled_until, stale_after = validity(predicate, value, now, timezone)
+    valid_until = valid_until or ruled_until
     version = FactVersion(
         id=uuid7(now),
         user_id=fact.user_id,
@@ -236,7 +241,7 @@ def apply_correction(
         value_display=value_display[:500],
         value_hash=value_hash(value),
         info_type="asserted_fact",
-        valid_from=None,
+        valid_from=valid_from,
         valid_until=valid_until,
         evidence_time=now,
         claim_status="current",

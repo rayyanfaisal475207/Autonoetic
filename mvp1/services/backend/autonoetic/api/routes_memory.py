@@ -6,12 +6,12 @@ still usable counts (``fact_version_eligible``: active item, eligible source, no
 """
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from autonoetic_contracts.errors import ErrorCode
 from autonoetic_contracts.ids import uuid7
-from fastapi import APIRouter, Header, Response
+from fastapi import APIRouter, Header, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -41,6 +41,7 @@ from autonoetic.memory.confirmations import (
     decide,
     pending,
 )
+from autonoetic.memory.items import KINDS, memory_items
 from autonoetic.memory.user_actions import (
     FactDeletedError,
     NothingToConfirmError,
@@ -93,6 +94,7 @@ class FactVersionOut(BaseModel):
     selection_reason_detail: str | None
     created_by: str
     evidence_time: datetime
+    valid_from: datetime | None = None
     valid_until: datetime | None
     stale_after: datetime | None
     evidence: list[EvidenceOut]
@@ -212,6 +214,7 @@ def _fact_out(
                 selection_reason_detail=version.selection_reason_detail,
                 created_by=version.created_by,
                 evidence_time=version.evidence_time,
+                valid_from=version.valid_from,
                 valid_until=version.valid_until,
                 stale_after=version.stale_after,
                 evidence=evidence,
@@ -245,6 +248,67 @@ def list_facts(
         facts = session.scalars(select(Fact).order_by(Fact.created_at)).all()
         found = [_fact_out(session, f, include_history=include_history, now=now) for f in facts]
     return [f for f in found if f is not None]
+
+
+class MemorySourceOut(BaseModel):
+    source_id: UUID
+    name: str
+    source_type: str
+
+
+class MemoryItemOut(BaseModel):
+    """One thing the assistant remembers (REQ-4.11-01)."""
+
+    kind: Literal["fact", "preference", "interest", "observation", "document_summary"]
+    id: UUID  # the fact version, observation, preference or document
+    text: str
+    at: datetime  # when it was observed or last reinforced; a document: when it was added
+    info_type: str | None = None
+    fact_id: UUID | None = None
+    document_id: UUID | None = None
+    sources: list[MemorySourceOut] = []
+
+
+@router.get("/items", response_model=list[MemoryItemOut])
+def list_memory_items(
+    ctx: ConsentedDep,
+    engine: EngineDep,
+    clock: ClockDep,
+    kind: Annotated[
+        list[Literal["fact", "preference", "interest", "observation", "document_summary"]] | None,
+        Query(),
+    ] = None,
+    source_id: UUID | None = None,
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> list[MemoryItemOut]:
+    """Everything remembered, newest first: facts, preferences, interests, observations and a
+    summary line per document, filtered by kind (repeat it for several), by the source it came
+    from, and by period (``since`` inclusive, ``until`` exclusive)."""
+    if (since and since.tzinfo is None) or (until and until.tzinfo is None):
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "times need a time zone offset")
+    with tenant_transaction(engine, ctx.user_id) as session:
+        items = memory_items(
+            session,
+            now=clock.now(),
+            kinds=frozenset(kind or KINDS),
+            source_id=source_id,
+            since=since,
+            until=until,
+        )
+    return [
+        MemoryItemOut(
+            kind=i.kind,
+            id=i.id,
+            text=i.text,
+            at=i.at,
+            info_type=i.info_type,
+            fact_id=i.fact_id,
+            document_id=i.document_id,
+            sources=[MemorySourceOut(**vars(s)) for s in i.sources],
+        )
+        for i in items
+    ]
 
 
 def _etag(row_version: int) -> str:
@@ -287,10 +351,21 @@ def get_fact(
     return out
 
 
+def _check_valid_time(start: datetime | None, end: datetime | None) -> None:
+    if any(t is not None and t.tzinfo is None for t in (start, end)):
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "times need a time zone offset")
+    if start is not None and end is not None and end <= start:
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "valid_until must be after valid_from")
+
+
 class CorrectionIn(BaseModel):
     # Optional so that an unknown or foreign fact is a 404 before the body is checked.
     value: Annotated[str, Field(min_length=1, max_length=500)] | None = None
     note: Annotated[str, Field(max_length=300)] | None = None
+    # When the corrected value holds (REQ-4.11-03), with a time zone offset. Left out: from now
+    # on, until the fact's own rule says it lapses (a date passed, say).
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
 
 
 @router.post("/facts/{fact_id}/corrections", response_model=FactOut, dependencies=[IdempotentDep])
@@ -311,6 +386,7 @@ def correct_fact(
         fact = _locked_fact(session, fact_id)
         if body.value is None:
             raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
+        _check_valid_time(body.valid_from, body.valid_until)
         expected = _expected(if_match)
         try:
             correct(
@@ -321,6 +397,8 @@ def correct_fact(
                 note=body.note,
                 now=now,
                 expected_row_version=expected,
+                valid_from=body.valid_from,
+                valid_until=body.valid_until,
             )
         except StaleFactError as exc:
             raise ProblemError(

@@ -2,14 +2,21 @@
 
 MVP 1 uses rules only, so the same question always gets the same plan. A model rewrite can be
 added behind the same ``QueryPlan`` later; nothing downstream depends on how it was made.
+
+R5 (REQ-4.9-02, -06): the plan also holds the question's required slots (``retrieval.slots``),
+its purpose (``chat`` unless a caller says otherwise; eligibility is decided for it) and an
+optional source filter: when set, only candidates from those sources answer.
 """
 
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from dateparser.search import search_dates
+
+from autonoetic.retrieval.slots import required_slots
 
 _WORD = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)?")
 _DATE_SPAN = re.compile(r"\d|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
@@ -118,6 +125,9 @@ class QueryPlan:
     dates: list[date] = field(default_factory=list)  # dates the question mentions
     language: str = "en"
     timezone: str = "UTC"  # the user's zone: events are shown and matched in local time
+    slots: tuple[str, ...] = ()  # what the question asks for (time, place, person, ...)
+    purpose: str = "chat"  # what the evidence is used for: eligibility is decided for it
+    sources: tuple[UUID, ...] = ()  # only these sources answer; empty: every eligible source
 
 
 def terms_of(text: str) -> list[str]:
@@ -129,7 +139,15 @@ def terms_of(text: str) -> list[str]:
     return seen
 
 
-def plan_query(question: str, *, now: datetime, timezone: str, language: str = "en") -> QueryPlan:
+def plan_query(
+    question: str,
+    *,
+    now: datetime,
+    timezone: str,
+    language: str = "en",
+    purpose: str = "chat",
+    sources: tuple[UUID, ...] = (),
+) -> QueryPlan:
     zone = ZoneInfo(timezone)
     found = (
         search_dates(
@@ -154,4 +172,7 @@ def plan_query(question: str, *, now: datetime, timezone: str, language: str = "
         dates=dates,
         language=language,
         timezone=timezone,
+        slots=required_slots(question),
+        purpose=purpose,
+        sources=tuple(sorted(set(sources), key=str)),
     )

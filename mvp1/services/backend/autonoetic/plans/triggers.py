@@ -70,6 +70,7 @@ DAILY = "daily_check"
 
 # Which pending trigger a plan is recorded under when several wait together.
 PRIORITY = (
+    PlanTrigger.EVIDENCE_CHANGED,
     PlanTrigger.DEADLINE_CHANGED,
     PlanTrigger.SCHEDULE_CONFLICT,
     PlanTrigger.MISSING_MILESTONE,

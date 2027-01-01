@@ -3,8 +3,9 @@
 * ``keyword``: PostgreSQL full text over chunks (English and simple configurations, so Roman
   Urdu matches too).
 * ``semantic``: the user's Chroma chunk collection, top 20.
-* ``structured``: fact versions (current, or as of an earlier point for history questions) and
-  calendar events, scored by overlap with the question and by the dates it mentions.
+* ``structured``: fact versions (current, or as of an earlier point for history questions),
+  calendar events, commitments and goals (R5, REQ-4.9-03), scored by overlap with the question
+  and by the dates it mentions.
 * ``recency``: chunks of the most recently added document versions (the B′ baseline).
 
 Every candidate is revalidated with ``retrieval_eligible`` before anything else sees it:
@@ -26,7 +27,7 @@ from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.vector_store import VectorStore, chunk_collection
 from autonoetic.retrieval.query import QueryPlan, terms_of
 
-Kind = Literal["chunk", "fact_version", "calendar_event"]
+Kind = Literal["chunk", "fact_version", "calendar_event", "commitment", "goal"]
 RRF_K = 60
 SEMANTIC_FETCH_FACTOR = 8  # fetch at most 8 × k hits to complete a tie group at the k-th place
 
@@ -392,6 +393,115 @@ def structured_events(session: Session, plan: QueryPlan, k: int = 10) -> list[Ca
     ]
 
 
+# --- commitments and goals (R5; REQ-4.9-03) ----------------------------------------------------
+#
+# A commitment or goal is a chat candidate like a fact or an event: found by the question's words
+# (and the dates it names), revalidated by ``retrieval_eligible`` (its kind's rule in migration
+# 0061), and cited by its own ID. Its text states what the row holds and nothing else: who owes
+# what to whom, by when, and its status; a goal's title, status, target date, completion
+# condition and milestones. The source it came from is its first supporting evidence span's item.
+
+_COMMITMENT_SELECT = (
+    "SELECT c.id, c.description, c.status, c.confirmation, c.due_at, c.due_date,"
+    " c.due_precision, o.display_name, p.display_name,"
+    " (SELECT e.source_item_id FROM commitment_evidence ce JOIN evidence e"
+    "  ON e.id = ce.evidence_id WHERE ce.commitment_id = c.id AND ce.role = 'supports'"
+    "  ORDER BY e.doc_start NULLS LAST, e.id LIMIT 1), o.is_self"
+    " FROM commitments c"
+    " LEFT JOIN entities o ON o.id = entity_canonical_id(c.owner_entity_id)"
+    " LEFT JOIN entities p ON p.id = entity_canonical_id(c.counterparty_entity_id)"
+    " WHERE c.confirmation <> 'rejected'"
+)
+
+
+def _due_text(due_at: datetime | None, due_date: date | None, zone: ZoneInfo) -> str:
+    if due_at is not None:
+        return describe_when(due_at, None, None, zone)
+    return _day_text(due_date) if due_date is not None else ""
+
+
+def structured_commitments(session: Session, plan: QueryPlan, k: int = 10) -> list[Candidate]:
+    """The user's commitments the question names, best first (ties by content)."""
+    terms = set(plan.terms)
+    zone = ZoneInfo(plan.timezone)
+    scored = []
+    for row in session.execute(text(_COMMITMENT_SELECT)).all():
+        (cid, description, status, confirmation, due_at, due_date, _precision, owner, party) = row[
+            :9
+        ]
+        item_id, owner_is_self = row[9], row[10]
+        day = due_at.astimezone(zone).date() if due_at else due_date
+        score = _overlap(terms, f"{description} {owner or ''} {party or ''}") * 2
+        score += 3 if day and day in plan.dates else 0
+        if score <= 0:
+            continue
+        who = "You" if owner_is_self else (owner or "Someone (owner not clear)")
+        due = _due_text(due_at, due_date, zone)
+        label = (
+            f"Commitment: {who} to {description}"
+            f"{' for ' + party if party else ''}{', due ' + due if due else ''}, status {status}"
+            f"{'' if confirmation == 'confirmed' else ' (not confirmed by you yet)'}"
+        )
+        meta = {
+            "description": description,
+            "status": status,
+            "confirmation": confirmation,
+            "owner": who,
+            "counterparty": party,
+            "due": due or None,
+        }
+        scored.append(
+            (
+                score,
+                Candidate("commitment", cid, "structured", 0, float(score), label, item_id, meta),
+            )
+        )
+    scored.sort(key=lambda s: (-s[0], s[1].text))
+    return [replace(c, rank=i + 1) for i, (_, c) in enumerate(scored[:k])]
+
+
+_GOAL_SELECT = (
+    "SELECT g.id, g.title, coalesce(g.description, ''), g.status, g.target_date,"
+    " g.completion_condition, g.priority,"
+    " ARRAY(SELECT m.title || CASE WHEN coalesce(m.due_date, m.due_at::date) IS NOT NULL"
+    "  THEN ' (due ' || to_char(coalesce(m.due_date, m.due_at::date), 'FMDay FMDD FMMonth YYYY')"
+    "  || ')' ELSE '' END"
+    "  || ', ' || m.status FROM milestones m WHERE m.goal_id = g.id"
+    "  ORDER BY m.order_index, m.id),"
+    " (SELECT e.source_item_id FROM goal_evidence ge JOIN evidence e ON e.id = ge.evidence_id"
+    "  WHERE ge.goal_id = g.id ORDER BY e.doc_start NULLS LAST, e.id LIMIT 1),"
+    " ARRAY(SELECT coalesce(m.due_date, m.due_at::date) FROM milestones m"
+    "  WHERE m.goal_id = g.id AND coalesce(m.due_date, m.due_at::date) IS NOT NULL)"
+    " FROM goals g WHERE g.status <> 'draft'"
+)
+
+
+def structured_goals(session: Session, plan: QueryPlan, k: int = 5) -> list[Candidate]:
+    """The user's goals the question names (by title, description or a milestone), best first."""
+    terms = set(plan.terms)
+    scored = []
+    for row in session.execute(text(_GOAL_SELECT)).all():
+        gid, title, description, status, target, condition, priority, steps, item_id, dues = row
+        steps = list(steps or [])
+        days = {d for d in [target, *(dues or [])] if d is not None}
+        score = _overlap(terms, f"{title} {description}") * 2 + _overlap(terms, " ".join(steps))
+        score += 3 if days & set(plan.dates) else 0
+        if score <= 0:
+            continue
+        label = (
+            f"Goal '{title}', status {status}, priority {priority}"
+            f"{', target date ' + _day_text(target) if target else ''}"
+            f"{'; done when: ' + condition if condition else ''}"
+            f"{'; milestones: ' + '; '.join(steps) if steps else ''}"
+        )
+        meta = {"title": title, "status": status, "target_date": str(target) if target else None}
+        scored.append(
+            (score, Candidate("goal", gid, "structured", 0, float(score), label, item_id, meta))
+        )
+    scored.sort(key=lambda s: (-s[0], s[1].text))
+    return [replace(c, rank=i + 1) for i, (_, c) in enumerate(scored[:k])]
+
+
 def events_by_id(
     session: Session, plan: QueryPlan, event_ids: Sequence[UUID], retriever: str = "graph"
 ) -> dict[UUID, tuple[int, Candidate]]:
@@ -460,6 +570,7 @@ def _event_candidates(
             "provider_event_id": provider_id,
             "status": status,
             "recurring_event_id": recurring_id,
+            "location": location or None,
         }
         scored.append(
             (
@@ -485,13 +596,23 @@ def revalidate(
     plan: QueryPlan,
     *,
     include_history: bool,
-    purpose: str = "chat",
+    purpose: str | None = None,
     dropped: set[tuple[str, UUID]] | None = None,
 ) -> list[Candidate]:
-    """Keep only what ``retrieval_eligible`` allows now (mandatory for every candidate).
-    ``dropped`` collects what was refused, for the evidence package's blocked counts."""
+    """Keep only what ``retrieval_eligible`` allows now, for the plan's purpose (mandatory for
+    every candidate), and, when the plan names sources, only what comes from one of them
+    (REQ-4.9-02). ``dropped`` collects what eligibility refused, for the evidence package's
+    blocked counts; what the user's own source filter leaves out is not blocked access."""
+    purpose = purpose or plan.purpose
     kept = []
+    wanted = {str(s) for s in plan.sources}
     for candidate in candidates:
+        if wanted:
+            found = session.execute(
+                text("SELECT retrieval_sources(:k, :i)"), {"k": candidate.kind, "i": candidate.id}
+            ).scalar_one()
+            if not wanted & {str(s) for s in found or ()}:
+                continue
         allowed = session.execute(
             text("SELECT retrieval_eligible(:k, :i, :p, :h, :t)"),
             {

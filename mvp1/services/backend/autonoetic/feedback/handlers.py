@@ -414,6 +414,11 @@ def _behaviour_input(
         return False  # no product-use consent: the engagement is kept, the input isn't
 
 
+def _when(value: object) -> datetime | None:
+    """A stored payload time (ISO 8601 with an offset), or None."""
+    return datetime.fromisoformat(value) if isinstance(value, str) else None
+
+
 def _fact(
     session: Session, fact: Fact, kind: str, payload: Mapping[str, Any], now: datetime
 ) -> dict[str, Any]:
@@ -434,6 +439,8 @@ def _fact(
                 note=payload.get("note"),
                 now=now,
                 expected_row_version=expected,
+                valid_from=_when(payload.get("valid_from")),
+                valid_until=_when(payload.get("valid_until")),
             )
     except NothingToConfirmError as exc:
         raise FeedbackRefusedError(FeedbackRejectReason.NOTHING_TO_CONFIRM) from exc

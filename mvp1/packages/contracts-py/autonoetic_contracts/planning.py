@@ -56,6 +56,9 @@ class PlanTrigger(StrEnum):
     SCHEDULE_CONFLICT = "schedule_conflict"
     FREE_TIME = "free_time"  # at least 2 hours newly free within 48 hours
     USER_REQUEST = "user_request"  # "Plan my week"
+    # A fact the open plan cites was corrected, replaced or deleted (REQ-4.7-16): the plan is
+    # made again from the current state.
+    EVIDENCE_CHANGED = "evidence_changed"
 
 
 class PlanStatus(StrEnum):

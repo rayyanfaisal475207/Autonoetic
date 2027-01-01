@@ -14,8 +14,9 @@ retrieval, all read from PostgreSQL in the answer's tenant transaction:
 * ``flags``: ``graph_unavailable`` when the graph retriever ran on the PostgreSQL fallback.
 
 :func:`disclosures` turns these into what an answer must say: some sources could not be used
-(``missing_access``), cited evidence may be out of date (``stale``), or sources disagree
-(``conflicting``). The v2 document (:func:`package_v2`) holds IDs, codes and scores only, so
+(``missing_access``), cited evidence may be out of date (``stale``), sources disagree
+(``conflicting``), or something the question asked is stated by nothing found
+(``missing_<slot>``, R5). The v2 document (:func:`package_v2`) holds IDs, codes and scores only, so
 the decision trace can keep it (REQ-4.9-14).
 """
 
@@ -263,6 +264,8 @@ def package_v2(
             "status": package.status,
             "method": "judge" if package.judged else "rules",
             "reason": package.reason,
+            "slots": {slot: label for slot, label in package.slots.items()},
+            "missing_slots": package.missing_slots,
         },
         "blocked": blocked,
         "flags": list(flags),
@@ -286,4 +289,7 @@ def disclosures(
     disputed = {label for c in conflicts(package) for label in c["labels"]}
     if labels & disputed:
         out.append("conflicting")
+    if labels:
+        # A partial package: what the question asked that no evidence states (REQ-4.9-07).
+        out.extend(f"missing_{slot}" for slot in package.missing_slots)
     return out

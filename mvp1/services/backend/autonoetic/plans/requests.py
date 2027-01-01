@@ -31,7 +31,11 @@ UPKEEP = "plan_upkeep"
 GOAL_NEEDS = frozenset(
     {PlanTrigger.GOAL_STALLED, PlanTrigger.MISSING_MILESTONE, PlanTrigger.SCHEDULE_CONFLICT}
 )
-EVENT_TRIGGERS = GOAL_NEEDS | {PlanTrigger.DEADLINE_CHANGED, PlanTrigger.FREE_TIME}
+EVENT_TRIGGERS = GOAL_NEEDS | {
+    PlanTrigger.DEADLINE_CHANGED,
+    PlanTrigger.FREE_TIME,
+    PlanTrigger.EVIDENCE_CHANGED,
+}
 
 
 # --- recording a trigger ------------------------------------------------------------------------
@@ -97,6 +101,20 @@ def deadline_changed(
         trigger=PlanTrigger.DEADLINE_CHANGED,
         dedup_key=f"deadline:{subject_id}:{version}",
         subject_id=subject_id,
+        now=now,
+    )
+
+
+def evidence_changed(
+    session: Session, *, user_id: UUID, plan_id: UUID, fact_id: UUID, version: str, now: datetime
+) -> bool:
+    """A fact the open plan ``plan_id`` cites changed (REQ-4.7-16): plan again, once per change."""
+    return request_planning(
+        session,
+        user_id=user_id,
+        trigger=PlanTrigger.EVIDENCE_CHANGED,
+        dedup_key=f"evidence:{plan_id}:{fact_id}:{version}",
+        subject_id=plan_id,
         now=now,
     )
 
