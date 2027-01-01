@@ -424,7 +424,8 @@ def test_tc_4_6_02_contacts_are_authoritative_alias_evidence(
     role = owner_rows(
         world.db,
         "SELECT verified, is_role_account FROM entity_aliases WHERE value_normalized ="
-        " 'news@example.com'",
+        " 'news@example.com' AND user_id = :u",  # the owner connection sees every user's rows
+        u=owner.user_id,
     )
     assert [(r.verified, r.is_role_account) for r in role] == [(False, True)]
 

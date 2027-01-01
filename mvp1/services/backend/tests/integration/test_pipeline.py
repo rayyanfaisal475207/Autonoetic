@@ -4,6 +4,8 @@ Runs the real relay and dispatcher synchronously (no Celery), the real PostgreSQ
 real Chroma server. The deterministic hashing embedder stands in for the embedding model.
 """
 
+import statistics
+import time
 from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
@@ -367,3 +369,55 @@ def test_reconciliation_repairs_drift_and_rebuild_reproduces_the_index(
     assert (
         pipe.vectors.get(collection, sorted(pipe.vectors.list_ids(collection))) == original
     )  # rebuild equals original
+
+
+# --- PERF-06: processing time of a long text document -------------------------------------
+
+TOPICS = ("the thesis proposal", "the lab schedule", "the reading list", "the ethics form")
+
+
+def _long_document(seed: int, pages: int = 100) -> bytes:
+    """A synthetic text PDF: every page different, about 30 lines of ordinary prose."""
+    return f.pdf_lines(
+        [
+            [
+                f"Page {p} of document {seed}. Week {p % 14 + 1} notes on {TOPICS[(p + i) % 4]},"
+                f" item {i}: the group agreed step {p * 31 + i} is due before meeting {i + p}."
+                for i in range(30)
+            ]
+            for p in range(1, pages + 1)
+        ]
+    )
+
+
+def test_processing_time_of_a_100_page_text_document(
+    pipe: Pipeline, tenant: Tenant, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """PERF-06 (Spec §16.2): a 100-page text document is processed (parsed, chunked, every
+    chunk embedded, searchable) within 2 minutes p95. Recorded like the upload test; measured
+    on the development embedder, so the number is the pipeline's own cost, not a model's."""
+    durations, chunks = [], []
+    for seed in range(5):
+        data = _long_document(seed)
+        started = time.perf_counter()
+        item = upload_document(
+            pipe.db.app, pipe.objects, pipe.ctx(tenant), data, f"long-{seed}.pdf", now=START
+        )
+        pipe.drain()
+        durations.append(time.perf_counter() - started)
+        row = owner_rows(
+            pipe.db,
+            "SELECT v.page_count, v.searchable, (SELECT count(*) FROM chunks c"
+            " WHERE c.document_version_id = v.id) AS chunks FROM document_versions v"
+            " WHERE v.source_item_id = :i",
+            i=item.item_id,
+        )[0]
+        assert (row.page_count, row.searchable) == (100, True)
+        chunks.append(row.chunks)
+    p95 = statistics.quantiles(durations, n=20, method="inclusive")[-1]
+    with capsys.disabled():
+        print(
+            f"\n100-page document processed p95 = {p95:.1f} s over {len(durations)} documents"
+            f" ({min(chunks)}-{max(chunks)} chunks each)"
+        )
+    assert p95 < 120.0
