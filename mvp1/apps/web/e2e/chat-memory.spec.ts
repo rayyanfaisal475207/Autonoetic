@@ -243,7 +243,9 @@ test("memory and chat error states are announced and accessible", async ({ page 
     if (path === "/api/v1/memory/facts" || path === "/api/v1/chat/sessions") {
       return json(route, 500, { status: 500, code: "internal_error" }).then(() => true);
     }
-    if (path === "/api/v1/memory/confirmations" || path === "/api/v1/memory/commitments") return json(route, 200, []).then(() => true);
+    if (["/api/v1/memory/confirmations", "/api/v1/memory/commitments", "/api/v1/memory/items"].includes(path)) {
+      return json(route, 200, []).then(() => true);
+    }
     return false;
   });
   await page.goto("/memory");
