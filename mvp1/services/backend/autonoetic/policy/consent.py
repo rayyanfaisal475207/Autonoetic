@@ -74,24 +74,38 @@ def grant_consent(
 
 
 def withdraw_consent(session: Session, ctx: AuthContext, consent_id: UUID, *, at: datetime) -> bool:
-    """Withdraw a consent. Returns False if it doesn't exist for this user (or RLS hides it)."""
+    """Withdraw a consent. Returns False if it doesn't exist for this user (or RLS hides it).
+
+    Withdrawing the product terms withdraws every product consent still active, so no
+    acceptance of an older version stays on record as active (the terms are versioned)."""
     consent = session.get(Consent, consent_id)
     if consent is None:
         return False
     if consent.withdrawn_at is None:
-        consent.withdrawn_at = at
+        withdrawn = [consent]
+        if consent.consent_type == PRODUCT:
+            withdrawn += session.scalars(
+                select(Consent).where(
+                    Consent.consent_type == PRODUCT,
+                    Consent.withdrawn_at.is_(None),
+                    Consent.id != consent.id,
+                )
+            ).all()
+        for row in withdrawn:
+            row.withdrawn_at = at
         forget_stored_responses(session, ctx.user_id)
         session.flush()
-        write_audit(
-            session,
-            at=at,
-            actor=Actor.USER,
-            action="consent.withdrawn",
-            user_id=ctx.user_id,
-            target_type="consent",
-            target_id=str(consent.id),
-            details={"consent_type": consent.consent_type},
-        )
+        for row in withdrawn:
+            write_audit(
+                session,
+                at=at,
+                actor=Actor.USER,
+                action="consent.withdrawn",
+                user_id=ctx.user_id,
+                target_type="consent",
+                target_id=str(row.id),
+                details={"consent_type": row.consent_type},
+            )
     return True
 
 

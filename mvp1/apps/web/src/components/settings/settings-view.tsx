@@ -73,7 +73,7 @@ const DELETE_PLACES: { href: string; label: string; what: string; icon: LucideIc
   { href: "/sources", label: "Sources", what: "Delete everything a source brought in, or disconnect it.", icon: Database },
 ];
 
-/** Account pages: they keep working while the product terms are withdrawn. */
+/** Account pages: they keep working while the product terms aren't accepted. */
 export function SettingsView() {
   return (
     <div className="flex flex-col gap-6">

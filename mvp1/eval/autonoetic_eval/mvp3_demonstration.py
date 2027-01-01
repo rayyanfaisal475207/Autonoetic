@@ -57,6 +57,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from autonoetic_eval.demonstration import Step as BaseStep
+from autonoetic_eval.harness.replay import consent_version
 from autonoetic_eval.harness.stack import Engines, Stack
 
 WORLD = Path(__file__).resolve().parents[2] / "datasets" / "worlds" / "dev-01" / "spec"
@@ -365,7 +366,7 @@ class Demonstration:
             "/api/v1/auth/register",
             json={"email": w.email, "password": PASSWORD, "display_name": w.name,
                   "timezone": TIMEZONE, "accept_product_consent": True,
-                  "product_consent_version": "1.0",
+                  "product_consent_version": consent_version(c),
                   "data_class": "synthetic"},
         )  # fmt: skip
         s.check("account created", registered.status_code == 201)

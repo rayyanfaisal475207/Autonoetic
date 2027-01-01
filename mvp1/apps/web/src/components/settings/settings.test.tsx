@@ -94,7 +94,7 @@ describe("ConsentsPanel", () => {
   const product: Consent = {
     id: "c1",
     consent_type: "product",
-    version: "1.0",
+    version: TERMS.version,
     granted_at: "2026-11-20T08:00:00Z",
     withdrawn_at: null,
   };
@@ -212,7 +212,7 @@ describe("TrustPanel", () => {
     await expectAccessible(container);
   });
 
-  it("explains itself while the product terms are withdrawn", async () => {
+  it("explains itself until the product terms are accepted", async () => {
     mockApi({
       "GET /api/v1/feedback/trust": {
         status: 403,
@@ -220,7 +220,7 @@ describe("TrustPanel", () => {
       },
     });
     renderWithQuery(<TrustPanel />);
-    expect(await screen.findByText("Not shown while the product terms are withdrawn.")).toHaveAttribute("role", "status");
+    expect(await screen.findByText("Not shown until you accept the product terms.")).toHaveAttribute("role", "status");
   });
 });
 

@@ -121,9 +121,20 @@ export async function fetchConsents(): Promise<Consent[]> {
   return unwrap(api().GET("/api/v1/consents"));
 }
 
-/** Product-use consent is active when a product consent exists that was not withdrawn. */
-export function hasActiveProductConsent(consents: Consent[]): boolean {
-  return consents.some((c) => c.consent_type === "product" && c.withdrawn_at == null);
+/**
+ * Product-use consent as the server counts it (REQ-4.1-01): "current" while an active product
+ * consent is for the current terms version; "outdated" when the only active ones are for an
+ * older version (the terms changed, so data routes answer consent_required until the new
+ * version is accepted); "withdrawn" when none is active. While the current version isn't known
+ * yet, any active product consent counts as current.
+ */
+export type ProductConsentState = "current" | "outdated" | "withdrawn";
+
+export function productConsentState(consents: Consent[], currentVersion?: string): ProductConsentState {
+  const active = consents.filter((c) => c.consent_type === "product" && c.withdrawn_at == null);
+  if (active.length === 0) return "withdrawn";
+  if (currentVersion === undefined || active.some((c) => c.version === currentVersion)) return "current";
+  return "outdated";
 }
 
 export function isConsentRequired(error: unknown): boolean {

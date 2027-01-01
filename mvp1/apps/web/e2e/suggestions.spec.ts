@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /** The suggestion card on Home and the Suggestions page, against a stateful API mock (MVP1 10). */
 
 const ME = { id: "u1", email: "a@example.edu", display_name: "Ayesha", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 const ID = "5a000000-0000-4000-8000-000000000001";
 const REF = "0c1d1e1f-0000-4000-8000-000000000002";
 const PROFILE = { display_name: "Ayesha", timezone: "Asia/Karachi", preferred_format: null, notification_mode: "balanced",

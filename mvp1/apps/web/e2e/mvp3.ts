@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /**
  * Shared set-up for the MVP 3 screen specs (M3-17; TC-QUAL-03): a signed-in synthetic user, the
@@ -8,7 +9,7 @@ import { expect, type Locator, type Page, type Route } from "@playwright/test";
  */
 
 export const ME = { id: "u1", email: "a@example.edu", display_name: "Ayesha", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 
 export const json = (route: Route, status: number, body?: unknown) =>
   route.fulfill({ status, contentType: "application/json", body: body === undefined ? "" : JSON.stringify(body) });

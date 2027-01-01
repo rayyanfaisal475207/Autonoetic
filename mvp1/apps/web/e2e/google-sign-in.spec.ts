@@ -58,7 +58,7 @@ async function mockApi(page: Page, s: State, baseURL: string) {
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
     if (path === TERMS_PATH) return json(200, TERMS);
     if (path === "/api/v1/consents") {
-      return json(200, [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-12-13T08:00:00Z", withdrawn_at: null }]);
+      return json(200, [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-12-13T08:00:00Z", withdrawn_at: null }]);
     }
     if (path === "/api/v1/auth/google/start" && method === "POST") {
       s.startBody = request.postDataJSON();

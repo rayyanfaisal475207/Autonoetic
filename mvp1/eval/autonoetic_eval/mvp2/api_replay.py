@@ -58,7 +58,7 @@ from sqlalchemy import text
 
 from autonoetic_eval.harness.conditions import Condition, answer
 from autonoetic_eval.harness.database import Database
-from autonoetic_eval.harness.replay import CONSENT_VERSION, PASSWORD
+from autonoetic_eval.harness.replay import PASSWORD, consent_version
 from autonoetic_eval.harness.stack import Engines, Stack, harness_settings
 from autonoetic_eval.mvp2 import permissions
 from autonoetic_eval.mvp2.permissions import CounterfactualOutput, Pair
@@ -193,7 +193,7 @@ class ApiReplay:
                 "display_name": name,
                 "timezone": str(self.world.spec.get("timezone", "UTC")),
                 "accept_product_consent": True,
-                "product_consent_version": CONSENT_VERSION,
+                "product_consent_version": consent_version(account.client),
                 "data_class": "synthetic",
             },
         )

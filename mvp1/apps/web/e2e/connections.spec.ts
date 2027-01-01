@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /** Connections: Google Drive (MVP2 4), Gmail (MVP2 5) and Google Tasks (MVP3 M3-02) against a small
  * stateful API mock and a Picker stand-in. */
 
 const ME = { id: "u1", email: "a@example.edu", display_name: "Ayesha", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 // Another origin, as the mock providers' Picker stub is (tools/mock-providers, F11).
 const PICKER = "http://127.0.0.1:3199/picker";
 

@@ -24,19 +24,24 @@ export function useAcceptTerms() {
 }
 
 /**
- * The banner every signed-in page shows while product-use consent is withdrawn (wireframe
- * §1c). It links to the full terms instead of accepting from here: consent is given where
- * the text is shown.
+ * The banner every signed-in page shows while product-use consent is withdrawn, or was given
+ * only to an older version of the terms (wireframe §1c). It links to the full terms instead of
+ * accepting from here: consent is given where the text is shown.
  */
-export function ConsentBanner() {
+export function ConsentBanner({ state = "withdrawn" }: { state?: "withdrawn" | "outdated" }) {
+  const outdated = state === "outdated";
   return (
     <div role="status" className="border-b border-state-possible/25 bg-state-possible-soft">
       <p className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-x-1.5 gap-y-1 px-4 py-2 text-sm md:px-6">
         <Lock aria-hidden className="size-4 shrink-0 text-state-possible" />
-        <strong className="text-state-possible">You withdrew the product terms.</strong> Your data isn&apos;t used, and only account
-        pages work.{" "}
+        <strong className="text-state-possible">
+          {outdated ? "The product terms changed." : "You withdrew the product terms."}
+        </strong>{" "}
+        {outdated
+          ? "Your data isn't used, and only account pages work, until you accept the new version."
+          : "Your data isn't used, and only account pages work."}{" "}
         <Link href="/settings#consents" className="font-medium text-foreground underline underline-offset-4">
-          Review and accept the terms
+          {outdated ? "Read and accept the new terms" : "Review and accept the terms"}
         </Link>
         <span aria-hidden>·</span>
         <Link href="/settings#data" className="font-medium text-foreground underline underline-offset-4">
@@ -47,18 +52,20 @@ export function ConsentBanner() {
   );
 }
 
-/** The full terms with an accept button (Settings → Consents). */
-export function AcceptTerms() {
+/** The full terms with an accept button (Settings → Consents): after a withdrawal, or when
+ * the terms changed since the user accepted them. */
+export function AcceptTerms({ outdated = false }: { outdated?: boolean }) {
   const accept = useAcceptTerms();
   const { data: terms, error } = useProductTerms();
   const changed = accept.error instanceof ApiError && accept.error.status === 412;
   return (
     <Alert variant="warning">
-      <AlertTitle>Product terms withdrawn</AlertTitle>
+      <AlertTitle>{outdated ? "The product terms changed" : "Product terms withdrawn"}</AlertTitle>
       <AlertDescription className="flex flex-col gap-3">
         <p>
-          Accepting the terms again lets Autonoetic use your sources for the purposes you allow on
-          each one.
+          {outdated
+            ? "Read the new version. Accepting it lets Autonoetic keep using your sources for the purposes you allow on each one."
+            : "Accepting the terms again lets Autonoetic use your sources for the purposes you allow on each one."}
         </p>
         <div
           tabIndex={0}

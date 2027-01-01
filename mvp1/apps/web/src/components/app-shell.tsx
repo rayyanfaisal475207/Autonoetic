@@ -14,10 +14,11 @@ import { DemoRibbon } from "@/components/shell/demo-ribbon";
 import { ModelBanner } from "@/components/shell/model-banner";
 import { Sidebar, type NavCount } from "@/components/shell/sidebar";
 import { Kbd } from "@/components/ui/kbd";
-import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
+import { api, fetchConsents, type Me, productConsentState, queryKeys, unwrap } from "@/lib/api";
 import { badgeLabel, useUnreadCount } from "@/lib/notifications";
 import { useReviewCounts } from "@/lib/review-counts";
 import { currentHref, EVALUATION_SECTION, navItems, SECTIONS } from "@/lib/sections";
+import { useProductTerms } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 
 // Loaded only when first opened (plan §8.6: no large client bundles up front).
@@ -61,7 +62,8 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
   const items = useMemo(() => navItems(evaluator ? [...SECTIONS, EVALUATION_SECTION] : SECTIONS), [evaluator]);
   const current = pathname === "/" ? "/" : currentHref(pathname, items);
   const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
-  const withdrawn = consents.isSuccess && !hasActiveProductConsent(consents.data);
+  const terms = useProductTerms();
+  const consentState = consents.isSuccess ? productConsentState(consents.data, terms.data?.version) : "current";
   const unread = useUnreadCount();
   const review = useReviewCounts();
   const counts: Record<string, NavCount | undefined> = {
@@ -172,7 +174,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
           </div>
         </header>
         {me.demo_world ? <DemoRibbon world={me.demo_world} /> : null}
-        {withdrawn ? <ConsentBanner /> : null}
+        {consentState === "current" ? null : <ConsentBanner state={consentState} />}
         <ModelBanner />
         <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8">
           {children}

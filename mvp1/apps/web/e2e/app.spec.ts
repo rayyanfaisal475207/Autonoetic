@@ -17,7 +17,7 @@ async function mockApi(page: Page, state: { signedIn: boolean }) {
     if (path === "/api/v1/health") return json(200, { status: "ok", version: "0.1.0", environment: "test" });
     if (path === TERMS_PATH) return json(200, TERMS);
     if (path === "/api/v1/consents") {
-      return json(200, [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }]);
+      return json(200, [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }]);
     }
     if (path === "/api/v1/auth/login" && request.method() === "POST") {
       const body = request.postDataJSON() as { password?: string };
@@ -85,7 +85,7 @@ test("signing out clears the session and returns to sign in", async ({ page }) =
 test("registration requires the product terms and is accessible", async ({ page }) => {
   await mockApi(page, { signedIn: false });
   await page.goto("/register");
-  const terms = page.getByRole("region", { name: /Product terms v1.0/ });
+  const terms = page.getByRole("region", { name: `Product terms v${TERMS.version}` });
   await expect(terms).toBeVisible();
   for (const paragraph of TERMS_PARAGRAPHS) await expect(terms).toContainText(paragraph); // shown in full
   await page.getByLabel("Display name").fill("Ayesha");

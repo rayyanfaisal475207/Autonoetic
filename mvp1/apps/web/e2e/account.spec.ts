@@ -8,11 +8,14 @@ const UPLOAD = "11111111-1111-4111-8111-111111111111";
 const PURPOSES = ["chat", "proactive", "planning", "actions", "research_export"] as const;
 const DEFAULT_ALLOWED = new Set(["chat", "proactive", "planning"]);
 
-function makeState() {
+// A version of the product terms before the current one (REQ-4.1-01: the terms are versioned).
+const OLDER_TERMS = "1.0";
+
+function makeState(termsVersion: string = TERMS.version) {
   return {
     permissions: Object.fromEntries(PURPOSES.map((p) => [p, DEFAULT_ALLOWED.has(p)])) as Record<string, boolean>,
     consents: [
-      { id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null as string | null },
+      { id: "c1", consent_type: "product", version: termsVersion, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null as string | null },
     ],
     profile: {
       id: "u1",
@@ -43,7 +46,9 @@ function makeState() {
 }
 type State = ReturnType<typeof makeState>;
 
-const productActive = (s: State) => s.consents.some((c) => c.consent_type === "product" && !c.withdrawn_at);
+// As the server counts it (migration 0063): an active consent to the current terms version.
+const productActive = (s: State) =>
+  s.consents.some((c) => c.consent_type === "product" && !c.withdrawn_at && c.version === TERMS.version);
 
 function source(s: State) {
   const active = productActive(s);
@@ -121,7 +126,12 @@ async function mockApi(page: Page, s: State) {
     const withdraw = path.match(/^\/api\/v1\/consents\/([^/]+)\/withdraw$/);
     if (withdraw) {
       const consent = s.consents.find((c) => c.id === withdraw[1]);
-      if (consent) consent.withdrawn_at = "2026-11-25T10:00:00Z";
+      // Withdrawing the product terms withdraws every product consent still active.
+      for (const c of s.consents) {
+        if (c === consent || (consent?.consent_type === "product" && c.consent_type === "product" && !c.withdrawn_at)) {
+          c.withdrawn_at = "2026-11-25T10:00:00Z";
+        }
+      }
       return json(204);
     }
     return json(404, { status: 404, code: "not_found" });
@@ -192,13 +202,44 @@ test("withdrawing the product terms blocks data pages until they are accepted ag
 
   await expect(page.getByText("You withdrew the product terms.")).toBeVisible(); // banner on every page
   await page.getByRole("link", { name: "Sources" }).first().click();
-  await expect(page.getByText("Not available while the product terms are withdrawn")).toBeVisible();
+  await expect(page.getByText("Not available until you accept the product terms")).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole("link", { name: "Review and accept the terms" }).click();
-  await expect(page.getByRole("region", { name: "Product terms v1.0" })).toBeVisible();
-  await page.getByRole("button", { name: "Accept terms v1.0" }).click();
+  await expect(page.getByRole("region", { name: `Product terms v${TERMS.version}` })).toBeVisible();
+  await page.getByRole("button", { name: `Accept terms v${TERMS.version}` }).click();
   await expect(page.getByText("You withdrew the product terms.")).toHaveCount(0);
+  await page.getByRole("link", { name: "Sources" }).first().click();
+  await expect(page.getByRole("row", { name: /^Chat/ }).getByText("In use")).toBeVisible();
+});
+
+test("after the terms change, a user who accepted an older version accepts the new one first", async ({ page }) => {
+  expect(TERMS.version).not.toBe(OLDER_TERMS);
+  const state = makeState(OLDER_TERMS);
+  await mockApi(page, state);
+  await page.goto("/sources");
+
+  // Data pages wait for the new version; the banner says the terms changed, not that they were withdrawn.
+  await expect(page.getByText("The product terms changed.")).toBeVisible();
+  await expect(page.getByText("You withdrew the product terms.")).toHaveCount(0);
+  await expect(page.getByText("Not available until you accept the product terms")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "Read and accept the new terms" }).click();
+  const consents = page.locator("#consents");
+  await expect(page.getByText("The product terms changed", { exact: true })).toBeVisible();
+  await expect(consents.getByText(`Version ${OLDER_TERMS}`)).toBeVisible();
+  await expect(consents.getByText("Older version")).toBeVisible();
+  const region = page.getByRole("region", { name: `Product terms v${TERMS.version}` });
+  await expect(region).toContainText(TERMS.text.split("\n")[0] ?? "");
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: `Accept terms v${TERMS.version}` }).click();
+  await expect(page.getByText("The product terms changed.")).toHaveCount(0);
+  expect(state.consents.map((c) => [c.version, c.withdrawn_at])).toEqual([
+    [OLDER_TERMS, null],
+    [TERMS.version, null],
+  ]);
   await page.getByRole("link", { name: "Sources" }).first().click();
   await expect(page.getByRole("row", { name: /^Chat/ }).getByText("In use")).toBeVisible();
 });

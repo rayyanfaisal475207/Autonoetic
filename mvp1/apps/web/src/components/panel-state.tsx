@@ -47,12 +47,13 @@ export function PanelError({
   title?: string;
 }) {
   if (isConsentRequired(error)) {
-    // Not a failure: the user withdrew the product terms. The banner explains how to return.
+    // Not a failure: the user withdrew the product terms, or the terms changed since they
+    // accepted them. The banner says which and explains how to return.
     return (
       <Alert variant="warning" className="my-4 w-auto">
-        <AlertTitle>Not available while the product terms are withdrawn</AlertTitle>
+        <AlertTitle>Not available until you accept the product terms</AlertTitle>
         <AlertDescription>
-          Your data isn&apos;t used until you accept the terms again.{" "}
+          Your data isn&apos;t used until you accept the current terms.{" "}
           <Link href="/settings#consents" className="font-medium text-foreground underline underline-offset-4">
             Review the terms
           </Link>

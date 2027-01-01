@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /**
  * MVP2 1 people and identity review in the browser (REQ-4.8-05, REQ-4.8-12, REQ-4.12-14;
@@ -11,7 +12,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  */
 
 const ME_USER = { id: "u1", email: "hira@example.edu", display_name: "Hira", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 
 const id = (n: number) => `e1000000-0000-4000-8000-00000000000${n}`;
 const ME = id(1);
