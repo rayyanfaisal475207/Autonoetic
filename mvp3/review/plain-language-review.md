@@ -229,8 +229,8 @@ The withdraw texts in `consents-panel.tsx:39` and `:41` and the accept-terms scr
 
 | Location | Current | Rules | Proposed |
 |---|---|---|---|
-| `components/consent/accept-terms.tsx:43` | Delete your data or account | 8 | Delete your data. *(No account deletion exists: no route and no screen. `/settings#data` lists only where data is deleted. Account deletion may be an SRS gap; that is outside this review.)* |
-| `components/panel-state.tsx:61` | … or delete your data or your account. | 8 | … or delete your data. |
+| `components/consent/accept-terms.tsx:43` | Delete your data or account | 8 | Delete documents, sources or single items. *(SRS REQ-4.21-07 and the §4.21 priority row put all-data and account deletion in MVP 4. MVP 1–3 delete items, documents, sources and chats only, so the link names those and leads to the deletion guide at `/settings#data`.)* |
+| `components/panel-state.tsx:61` (the REQ-4.1-10 screen shown while consent is withdrawn) | … or delete your data or your account. | 8 | … or delete documents, sources or single items. |
 | `components/shell/model-banner.tsx:27–28` | The model is having trouble. Answers and briefs may come from a backup model, a fixed template, or say they can't answer for now. | 6 | Autonoetic's AI is having trouble. Answers and briefs may come from a backup AI or a fixed template, or may be unavailable for now. |
 | `lib/chat.ts` (`model_unavailable`) | I can't answer right now because the model is unavailable. Try again in a few minutes. | 6 | I can't answer right now because Autonoetic's AI is unavailable. Try again in a few minutes. |
 | `api/routes_audit.py` | invalid cursor | 1, 4, 6 | This list changed while you were viewing it. Reload the page. |
@@ -271,7 +271,7 @@ All the rows above are fixed except the product-terms sentence, which is flagged
   - Error codes don't change.
 - **Machine codes inside details:** the goal and plan sub-codes stay, because integrations and tests match on them. Examples: "OPTION_NOT_OFFERED: …", "owner_required: …", "no_allowed_sources: …".
 - **`describeError`:** a new `plainDetail` in `apps/web/src/lib/api.ts` drops a leading machine code, capitalises the first letter and ends the detail as a sentence. So a code is never shown, and the remaining lowercase details read as sentences.
-- **Deletion texts:** the Sources, Documents, Chat and connection "Stop and delete" texts now say that the audit log keeps only IDs and hashes of what was deleted, with no content. Fact, person, milestone and calendar deletion texts now say that they can't be undone. "Within a minute" is gone. The activity labels "… deleted from every store" (`policy/audit_events.py`, added in R4) now read "… deleted and checked: nothing is left".
+- **Deletion texts:** the Sources, Documents, Chat and connection "Stop and delete" texts now say that the audit log keeps only IDs and hashes of what was deleted, with no content. Fact, person, milestone and calendar deletion texts now say that they can't be undone. "Within a minute" is gone. The activity labels "… deleted from every store" (`policy/audit_events.py`, added in R4) now read "Document (Source data) deleted and checked: none of its content is left". Nothing more absolute is claimed, because tombstones stay (content hash, provider item ID, claim key; REQ-4.21-05), and so do audit entries.
 - **Release names:** these now say what the user can do now:
   - "OCR (MVP 4)" becomes "… Upload a copy with selectable text.";
   - "(arrives in MVP 4)" becomes "(not available yet: Autonoetic takes no actions for you)";
