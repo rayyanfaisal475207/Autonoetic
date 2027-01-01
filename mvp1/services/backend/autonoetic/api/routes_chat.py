@@ -97,6 +97,10 @@ class ChatMessageIn(BaseModel):
     # memory off for this question. Left out: on.
     graph: bool | None = None
     temporal: bool | None = None
+    # Only these of the user's sources answer (REQ-4.9-02). Left out or empty: every source
+    # the answer may use. A source that is not the user's, or that may not be used, answers
+    # nothing either way.
+    source_ids: Annotated[list[UUID], Field(max_length=50)] | None = None
 
 
 class ChatCitationOut(BaseModel):
@@ -148,6 +152,9 @@ class ChatMessageOut(BaseModel):
     disclosures: list[str] = []
     # ``graph_unavailable``: the graph retriever answered from PostgreSQL (REQ-4.8-09).
     flags: list[str] = []
+    # What the question asked that no evidence states: time, place, person, amount, status or
+    # contact (REQ-4.9-06, -07). An abstention names them; a partial answer says it lacks them.
+    missing_slots: list[str] = []
 
 
 def get_answers(request: Request) -> AnswerDeps:
@@ -223,6 +230,11 @@ def _out(
         else None,
         disclosures=list(recorded.get("disclosures") or []),
         flags=list(package.get("flags") or []),
+        missing_slots=[
+            slot
+            for slot, state in ((recorded.get("sufficiency") or {}).get("slots") or {}).items()
+            if state == "missing"
+        ],
     )
 
 
@@ -474,6 +486,14 @@ def _observe(result: AnswerResult, trigger: str) -> None:
         GROUNDING_FAILURES.labels("unsupported").inc()
 
 
+def _abstained(result: AnswerResult) -> AnswerAbstained:
+    """The abstention, naming what the question asked that no evidence states (REQ-4.9-07)."""
+    return AnswerAbstained(
+        reason_code=result.reason_code or "not_stated",
+        missing_slots=list(result.package.missing_slots),
+    )
+
+
 def _sse(event: BaseModel) -> str:
     name = event.model_dump()["event"]
     return f"event: {name}\ndata: {event.model_dump_json()}\n\n"
@@ -494,6 +514,7 @@ def _answer_stream(
     store_question: bool,
     regenerated_from: UUID | None = None,
     switches: Switches | None = None,
+    sources: tuple[UUID, ...] = (),
 ) -> StreamingResponse:
     deps = get_answers(request)
     switches = switches or Switches()
@@ -516,6 +537,7 @@ def _answer_stream(
                 condition=condition,
                 now=now,
                 switches=switches,
+                sources=sources,
             )
             while True:
                 # The run scope is entered per step: the run yields between them.
@@ -544,7 +566,7 @@ def _answer_stream(
         if early and result.status == "abstained":
             # An abstention is sent as soon as it is decided, then stored.
             first_ms = (time.perf_counter() - started) * 1000
-            yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
+            yield _sse(_abstained(result))
         version, config = answer_config(deps.gateway, deps.options, switches)
         message_id = _store(
             engine,
@@ -576,7 +598,7 @@ def _answer_stream(
             yield _sse(AnswerCompleted(message_id=message_id, grounding=grounding))
         elif result.status == "abstained":
             if not early:
-                yield _sse(AnswerAbstained(reason_code=result.reason_code or "not_stated"))
+                yield _sse(_abstained(result))
         else:
             yield _sse(RunError(code=result.reason_code or "model_error", retryable=True))
             _log_run(run_id, result, trigger, started)
@@ -624,6 +646,7 @@ def ask(
         trigger="evaluation" if evaluation else "user",
         store_question=True,
         switches=switches,
+        sources=tuple(body.source_ids or ()),
     )
 
 
@@ -666,6 +689,8 @@ def regenerate(
             graph=recorded.get("graph", True) is not False,
             temporal=recorded.get("temporal", True) is not False,
         )
+        plan = (stored.trace if stored is not None else {}).get("plan") or {}
+        sources = tuple(UUID(s) for s in plan.get("sources") or ())  # the same source filter
     return _answer_stream(
         request,
         engine,
@@ -680,4 +705,5 @@ def regenerate(
         store_question=False,
         regenerated_from=message_id,
         switches=switches,
+        sources=sources,
     )

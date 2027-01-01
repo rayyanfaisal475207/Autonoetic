@@ -88,6 +88,17 @@ def titles(
             {"ids": by_kind["calendar_event"]},
         ):
             out[("calendar_event", ref)] = {"title": title}
+    if by_kind.get("commitment"):
+        for ref, title in session.execute(
+            text("SELECT id, description FROM commitments WHERE id = ANY(:ids)"),
+            {"ids": by_kind["commitment"]},
+        ):
+            out[("commitment", ref)] = {"title": f"Commitment: {title}"}
+    if by_kind.get("goal"):
+        for ref, title in session.execute(
+            text("SELECT id, title FROM goals WHERE id = ANY(:ids)"), {"ids": by_kind["goal"]}
+        ):
+            out[("goal", ref)] = {"title": f"Goal: {title}"}
     return out
 
 

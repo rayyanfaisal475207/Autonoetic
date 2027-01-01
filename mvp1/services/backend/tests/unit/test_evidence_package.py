@@ -100,7 +100,14 @@ def test_the_v2_document_holds_ids_codes_and_scores_only() -> None:
     assert first["freshness_state"] == "fresh" and first["independence_group"] == "og_1"
     assert second["flagged"] and second["untrusted"]
     assert "12 Dec" not in str(document)  # no evidence text
-    assert document["sufficiency"] == {"status": "sufficient", "method": "rules", "reason": None}
+    assert document["sufficiency"] == {
+        "status": "sufficient",
+        "method": "rules",
+        "reason": None,
+        "slots": document["sufficiency"]["slots"],  # labels only (R5)
+        "missing_slots": [],
+    }
+    assert all(v is None or v.startswith("E") for v in document["sufficiency"]["slots"].values())
 
 
 def test_why_and_why_not_cannot_call_a_model() -> None:

@@ -42,6 +42,7 @@ export const TRIGGER_TEXT: Record<PlanTrigger, string> = {
   schedule_conflict: "your calendar changed",
   free_time: "new free time",
   user_request: "you asked to plan your week",
+  evidence_changed: "something the plan relied on changed",
 };
 
 export const PLAN_STATUS: Record<PlanStatus, { text: string; tone: "primary" | "good" | "warning" | "neutral" | "excluded" }> = {

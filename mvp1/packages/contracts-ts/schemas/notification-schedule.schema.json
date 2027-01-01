@@ -34,7 +34,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:notification-schedule",
+  "$id": "urn:autonoetic:contracts:1.11.0:notification-schedule",
   "additionalProperties": false,
   "description": "``scheduled_notifications``: one durable scheduled delivery.",
   "properties": {

@@ -116,6 +116,8 @@ def correct(
     note: str | None,
     now: datetime,
     expected_row_version: int | None = None,
+    valid_from: datetime | None = None,
+    valid_until: datetime | None = None,
 ) -> Applied:
     _check(session, fact, expected_row_version)
     user = session.get(User, user_id)
@@ -123,7 +125,15 @@ def correct(
     stored = corrected_value(session, fact, value, user_id=user_id, timezone=timezone, now=now)
     display = str(stored.get("name") or value)
     applied = apply_correction(
-        session, fact, value=stored, value_display=display, note=note, timezone=timezone, now=now
+        session,
+        fact,
+        value=stored,
+        value_display=display,
+        note=note,
+        timezone=timezone,
+        now=now,
+        valid_from=valid_from,
+        valid_until=valid_until,
     )
     write_audit(
         session,

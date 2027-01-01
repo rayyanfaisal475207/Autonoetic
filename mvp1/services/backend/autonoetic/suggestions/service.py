@@ -75,6 +75,7 @@ from autonoetic.suggestions.gates import (
     Delivery,
     Gate,
     Scheduled,
+    delivered_today,
     eligible,
     first_failure,
     first_failure_v1,
@@ -1746,12 +1747,7 @@ def _due_rows(session: Session, rows: Sequence[ScheduledNotification]) -> dict[s
 def _insight_room(session: Session, d: Delivery) -> bool:
     """Room for one more feed item in the rolling 24 hours (counted as the pass delivers)."""
     session.flush()
-    today = session.scalar(
-        select(func.count())
-        .select_from(Suggestion)
-        .where(Suggestion.delivered_at > d.now - timedelta(days=1))
-    )
-    return policy.insight_allowed(d.mode, int(today or 0))
+    return policy.insight_allowed(d.mode, delivered_today(session, d.now))
 
 
 def deliver(

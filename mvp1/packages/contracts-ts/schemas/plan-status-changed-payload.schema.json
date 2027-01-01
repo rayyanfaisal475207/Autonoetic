@@ -13,7 +13,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:plan-status-changed-payload",
+  "$id": "urn:autonoetic:contracts:1.11.0:plan-status-changed-payload",
   "additionalProperties": false,
   "description": "``plan.status_changed``: accepted, partially accepted, rejected, superseded (a state\nchange refreshed it) or expired.",
   "properties": {

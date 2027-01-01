@@ -164,7 +164,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:suggestion-candidate",
+  "$id": "urn:autonoetic:contracts:1.11.0:suggestion-candidate",
   "additionalProperties": false,
   "description": "``SuggestionCandidate`` v1 (``suggestion_candidates``).",
   "properties": {

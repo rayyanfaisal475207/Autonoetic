@@ -49,7 +49,7 @@ from autonoetic_contracts.errors import ErrorCode
 from autonoetic_contracts.feedback import FeedbackHandlerStatus
 from autonoetic_contracts.ids import uuid7
 from fastapi import APIRouter, Header, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -116,12 +116,22 @@ class FeedbackIn(BaseModel):
     citation_ref: UUID | None = None
     value: Annotated[str, Field(min_length=1, max_length=500)] | None = None  # for correct
     note: Annotated[str, Field(max_length=300)] | None = None
+    # For correct: when the corrected value holds (REQ-4.11-03). Left out: from now on, until
+    # the fact's own rule says it lapses.
+    valid_from: AwareDatetime | None = None
+    valid_until: AwareDatetime | None = None
     expected_row_version: int | None = None  # for correct, confirm: refuse if the fact changed
     # For dismiss ("Don't suggest this") and reject: why. ``too_many`` also switches a
     # dismissal to Minimal mode.
     reason: Literal["not_relevant", "wrong_time", "wrong_facts", "too_many"] | None = None
     snooze_hours: Annotated[int, Field(ge=1, le=168)] | None = None  # for snooze
     client_event_id: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+
+    @model_validator(mode="after")
+    def _valid_time(self) -> "FeedbackIn":
+        if self.valid_from and self.valid_until and self.valid_until <= self.valid_from:
+            raise ValueError("valid_until must be after valid_from")
+        return self
 
 
 class FeedbackOut(BaseModel):

@@ -7,6 +7,13 @@ its source (document title and version, or calendar), and notes such as ``disput
 Sufficiency: rules first (the package must contain at least one item that shares a term with
 the question, or a structured fact or event the question matched), then, when a real model
 serves the ``judge`` route, the judge decides whether the items can answer the question.
+
+Required slots (R5; REQ-4.9-06, -07): the query plan names what the question asks for (time,
+place, person, amount, status, contact; ``retrieval.slots``). Each is ``filled`` by the first
+relevant item that states it, or ``missing``. A package with relevant evidence and every
+required slot filled is ``sufficient``; one with relevant evidence and a slot missing is
+``partial``: the answer is still made from what is there, and says what it lacks. Only an
+``insufficient`` package abstains, and the abstention names the missing slots.
 """
 
 from dataclasses import dataclass, field
@@ -17,6 +24,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway, Message
 from autonoetic.retrieval.query import QueryPlan, terms_of
 from autonoetic.retrieval.retrievers import Candidate
+from autonoetic.retrieval.slots import filled_by
 from autonoetic.safety.injection import redact
 
 MAX_ITEM_CHARS = 900
@@ -68,8 +76,11 @@ class EvidenceItem:
 @dataclass
 class EvidencePackage:
     items: list[EvidenceItem] = field(default_factory=list)
-    status: Literal["sufficient", "insufficient"] = "insufficient"
+    status: Literal["sufficient", "partial", "insufficient"] = "insufficient"
     reason: str | None = None
+    # Each required slot of the question: the label of the first relevant item filling it, or
+    # None when no item does (REQ-4.9-06). Empty: the question asks for no particular slot.
+    slots: dict[str, str | None] = field(default_factory=dict)
     conflicts: list[str] = field(default_factory=list)  # labels of disputed facts
     judged: bool = False
     # What the sufficiency judge said: the labels it named as answering (the trace keeps them)
@@ -82,6 +93,15 @@ class EvidencePackage:
 
     def by_label(self) -> dict[str, EvidenceItem]:
         return {item.label: item for item in self.items}
+
+    @property
+    def missing_slots(self) -> list[str]:
+        return [slot for slot, label in self.slots.items() if label is None]
+
+    @property
+    def answerable(self) -> bool:
+        """Sufficient or partial: an answer is made from what the package holds."""
+        return self.status != "insufficient"
 
     def render(self) -> str:
         return "\n\n".join(item.render() for item in self.items)
@@ -140,10 +160,17 @@ def build_package(
     package.conflicts = [i.label for i in items if any(n.startswith("disputed") for n in i.notes)]
     terms = set(plan.terms)
     relevant = [i for i in items if i.candidate.kind != "chunk" or terms & set(terms_of(i.text))]
+    package.slots = {slot: None for slot in plan.slots}
+    for item in relevant:
+        for slot in filled_by(item.candidate.kind, item.text, item.candidate.meta):
+            if slot in package.slots and package.slots[slot] is None:
+                package.slots[slot] = item.label
     if not items:
         package.status, package.reason = "insufficient", "no_evidence"
     elif not relevant:
         package.status, package.reason = "insufficient", "no_relevant_evidence"
+    elif package.missing_slots:
+        package.status, package.reason = "partial", "missing_slots"
     else:
         package.status = "sufficient"
     return package
@@ -159,7 +186,7 @@ def earlier_value_found(package: EvidencePackage, plan: QueryPlan) -> bool:
     changed?" beside "study leave: 5 working days", superseded), so the rules decide
     sufficiency and the judge is not asked: on DEV the judge refused such packages in every
     run. Grounding still checks every claim the answer makes."""
-    if not plan.include_history or package.status != "sufficient":
+    if not plan.include_history or not package.answerable:
         return False
     terms = set(plan.terms)
     for item in package.items:
@@ -214,7 +241,7 @@ def judge_sufficiency(
     gateway: LlmGateway, ctx: CallContext, package: EvidencePackage, question: str
 ) -> EvidencePackage:
     """Only when the rules pass and a real model serves the judge route (the stub can't judge)."""
-    if package.status != "sufficient" or gateway.routes["judge"].adapter == "stub":
+    if not package.answerable or gateway.routes["judge"].adapter == "stub":
         return package
     messages = [
         Message("system", JUDGE_SYSTEM),
@@ -261,4 +288,9 @@ def judge_sufficiency(
     # check still rejects any claim that evidence does not state.
     if not sufficient and not answering:
         package.status, package.reason = "insufficient", "judge_insufficient"
+    elif package.status == "partial" and sufficient and answering and not package.judge_missing:
+        # The rules found a slot unstated, the judge found an item that states everything
+        # asked: the judge reads the words, so the slots it answers are filled by that item.
+        package.slots = {s: label or answering[0] for s, label in package.slots.items()}
+        package.status, package.reason = "sufficient", None
     return package

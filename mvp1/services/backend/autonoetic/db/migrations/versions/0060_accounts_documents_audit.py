@@ -1,7 +1,7 @@
 """Accounts, documents and audit (MVP 1-3 completion plan, package R4).
 
 Revision ID: 0060_accounts_documents_audit
-Revises: 0058_feedback_pipeline
+Revises: 0061_retrieval_answers_memory
 Create Date: 2027-01-01
 
 SEC-11, REQ-4.3-13.
@@ -18,7 +18,7 @@ SEC-11, REQ-4.3-13.
   It holds no user data (model names, the embedder kind, the dimension and the server URL),
   so its policies let the application role read and write every row.
 
-The chain is 0057, 0059, 0058 (R2, re-pointed to follow 0059), then this one.
+The chain is 0057, 0059, 0058 (R2), 0061 (R5), then this one.
 
 Forward-only: to undo, restore the pre-migration backup.
 """
@@ -26,7 +26,7 @@ Forward-only: to undo, restore the pre-migration backup.
 from alembic import op
 
 revision = "0060_accounts_documents_audit"
-down_revision = "0058_feedback_pipeline"
+down_revision = "0061_retrieval_answers_memory"
 branch_labels = None
 depends_on = None
 

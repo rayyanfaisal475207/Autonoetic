@@ -10,7 +10,10 @@ evidence, read from the evidence's current state:
 * a document passage: an ``asserted_fact`` (what the document states); ``superseded`` if it is
   from an older version of the document;
 * a calendar event: an ``observation`` (a record of what is scheduled); ``cancelled`` if the
-  event was cancelled.
+  event was cancelled;
+* a commitment or goal (R5): an ``asserted_fact`` once the user confirmed or stated it, else an
+  ``inference`` (extraction proposed it) marked ``uncertain``; ``cancelled`` if it was
+  cancelled or abandoned.
 
 Evidence that is gone (deleted, or another user's) has no label: the query is tenant-scoped
 and finds nothing.
@@ -94,4 +97,23 @@ def labels(
             out[("calendar_event", ref)] = Label(
                 "observation", ("cancelled",) if status == "cancelled" else ()
             )
+    if by_kind.get("commitment"):
+        rows = session.execute(
+            text("SELECT id, status, confirmation FROM commitments WHERE id = ANY(:ids)"),
+            {"ids": by_kind["commitment"]},
+        ).all()
+        for ref, status, confirmation in rows:
+            confirmed = confirmation == "confirmed"
+            markers = () if confirmed else ("uncertain",)
+            if status == "cancelled":
+                markers = (*markers, "cancelled")
+            out[("commitment", ref)] = Label("asserted_fact" if confirmed else "inference", markers)
+    if by_kind.get("goal"):
+        rows = session.execute(
+            text("SELECT id, status, user_stated FROM goals WHERE id = ANY(:ids)"),
+            {"ids": by_kind["goal"]},
+        ).all()
+        for ref, status, stated in rows:
+            markers = ("cancelled",) if status == "abandoned" else ()
+            out[("goal", ref)] = Label("asserted_fact" if stated else "inference", markers)
     return out

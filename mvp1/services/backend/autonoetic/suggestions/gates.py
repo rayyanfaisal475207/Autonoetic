@@ -16,6 +16,8 @@ The score is used only after every gate passes, and below 0.50 the state is upda
   24 hours (Balanced 10, Minimal 5, High 15; REQ-4.16-02, ``config/notifications``); Minimal
   mode shows only what is due within 24 h. A background delivery (no session, MVP3 M3-13) has
   no session limit.
+  Identity-review questions in the feed count toward the 24-hour budget (REQ-4.8-05;
+  :func:`delivered_today`).
 
 "Suggest now" bypasses timing (the lead windows in ``detector.py``) but never a gate.
 """
@@ -30,7 +32,7 @@ from autonoetic_contracts.notifications import GATE_ORDER, DeliveryGate
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from autonoetic.db.models import Suggestion
+from autonoetic.db.models import Notification, Suggestion
 from autonoetic.notifications.config import default_config as notification_config
 from autonoetic.notifications.policy import insight_allowed
 from autonoetic.notifications.service import snoozed
@@ -130,6 +132,21 @@ def _duplicate(session: Session, need: Need, d: Delivery) -> bool:
     return True
 
 
+def delivered_today(session: Session, now: datetime) -> int:
+    """Insight items in the rolling 24 hours: delivered suggestions and the identity-review
+    questions the feed asked (REQ-4.8-05: a review question counts toward the insight budget)."""
+    since = now - timedelta(days=1)
+    suggestions = session.scalar(
+        select(func.count()).select_from(Suggestion).where(Suggestion.delivered_at > since)
+    )
+    reviews = session.scalar(
+        select(func.count())
+        .select_from(Notification)
+        .where(Notification.kind == "identity_review", Notification.created_at > since)
+    )
+    return int(suggestions or 0) + int(reviews or 0)
+
+
 def _budget(session: Session, need: Need, d: Delivery) -> bool:
     if d.mode == "minimal" and need.due_at - d.now > MINIMAL_WITHIN:
         return False
@@ -141,12 +158,7 @@ def _budget(session: Session, need: Need, d: Delivery) -> bool:
         )
         if (this_session or 0) >= PER_SESSION:
             return False
-    today = session.scalar(
-        select(func.count())
-        .select_from(Suggestion)
-        .where(Suggestion.delivered_at > d.now - timedelta(days=1))
-    )
-    return insight_allowed(d.mode, int(today or 0), notification_config())
+    return insight_allowed(d.mode, delivered_today(session, d.now), notification_config())
 
 
 def first_failure(

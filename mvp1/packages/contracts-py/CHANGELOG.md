@@ -2,6 +2,10 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.11.0 — 2027-01-01 (MVP 1–3 completion, R5) — minor, additive
+
+- `planning.PlanTrigger.EVIDENCE_CHANGED` (`evidence_changed`): a fact a proposed plan cites was corrected, replaced or deleted, so the plan is made again (REQ-4.7-16). Migration 0061 adds it to the `plan_proposals` and `plan_triggers` checks. Every existing envelope and plan validates unchanged.
+
 ## 1.10.0 — 2027-01-01 (MVP 1–3 completion, R2) — minor, additive
 
 - `feedback` (new):

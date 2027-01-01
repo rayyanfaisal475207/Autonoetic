@@ -8,7 +8,11 @@ transaction, so a dependent never outlives the value it was built on:
   version of the fact is withdrawn, which also withdraws its insight-feed item, so the pending
   notification is cancelled;
 * ``briefs`` (built in, MVP2 8): every live brief that cites a version of the fact is marked
-  ``outdated`` with the change's kind as the reason (``briefs/outdated.py``).
+  ``outdated`` with the change's kind as the reason (``briefs/outdated.py``);
+* ``plans`` (built in, R5): every proposed plan that cites an evidence span supporting a
+  version of the fact, in the plan or in one of its sessions, is planned again
+  (``evidence_changed`` trigger; the new plan supersedes it). Plans the user already decided
+  stay as decided: their sessions are the user's own choice.
 
 A re-evaluator returns how many dependents it changed. Registration is per process and by name
 (registering a name again replaces it), so a module registers once at import. Re-evaluators run
@@ -109,3 +113,49 @@ def outdate_briefs(session: Session, change: FactChange) -> int:
 
 
 register("briefs", outdate_briefs)
+
+
+def replan_plans(session: Session, change: FactChange) -> int:
+    """Ask for a new plan for each proposed plan citing the changed fact's evidence."""
+    # Imported here: plans read the world state, so a module-level import would be circular.
+    from sqlalchemy import or_
+
+    from autonoetic.db.models import FactVersionEvidence, PlanProposalRow, PlanSessionRow
+    from autonoetic.plans.requests import evidence_changed
+
+    versions = fact_version_ids(session, change.fact_id)
+    if not versions:
+        return 0
+    spans = list(
+        session.scalars(
+            select(FactVersionEvidence.evidence_id)
+            .where(FactVersionEvidence.fact_version_id.in_(versions))
+            .distinct()
+        )
+    )
+    if not spans:
+        return 0
+    in_session = select(PlanSessionRow.plan_id).where(PlanSessionRow.evidence_ids.overlap(spans))
+    plans = session.scalars(
+        select(PlanProposalRow.id)
+        .where(
+            PlanProposalRow.status == "proposed",
+            or_(PlanProposalRow.evidence_ids.overlap(spans), PlanProposalRow.id.in_(in_session)),
+        )
+        .order_by(PlanProposalRow.id)
+    ).all()
+    version = str(change.current_version_id or change.kind.value)
+    return sum(
+        evidence_changed(
+            session,
+            user_id=change.user_id,
+            plan_id=plan_id,
+            fact_id=change.fact_id,
+            version=f"{version}:{change.at.isoformat()}",
+            now=change.at,
+        )
+        for plan_id in plans
+    )
+
+
+register("plans", replan_plans)

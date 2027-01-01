@@ -6,6 +6,10 @@ Deterministic checks (always):
 * every number in the claim (including times such as 09:00 and amounts such as 12,400) appears
   in the cited evidence;
 * every month or weekday named in the claim appears in the cited evidence;
+* every email address in the claim appears in the cited evidence or the question, and so does
+  every proper noun: a capitalised word past a sentence's start, or an acronym, that is not a
+  common word (R5; REQ-4.9-09). A name the evidence does not state ("Dr Khan" when the evidence
+  names Dr Malik) is not grounded, whatever else the claim gets right;
 * a claim that rests only on superseded evidence is unsupported for a current question;
 * for a current question, a number, month or weekday that only a claim's superseded evidence
   states is an earlier value: the claim must say so ("was", "originally", "no longer", "moved
@@ -390,6 +394,65 @@ def earlier_value_not_asked(
     return not all(part in asked or part in _date_parts(question) for part in old)
 
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# A capitalised word or acronym. What starts a sentence, a line or a quotation is capitalised
+# anyway, so it is not taken as a name.
+_CAPITALISED = re.compile(r"(?<![\w'’-])[A-Z][A-Za-z]*(?:['’][a-z]+)?")
+_STARTS = re.compile(r"(?:^|[.!?:;]\s+|[\n(\[\"“‘]\s*|\s[-–—•*]\s+)$")
+# Capitalised words that name nothing: function words, pronouns and the words a sentence or
+# an answer opens with, titles, time zones, units and currencies. Calendar names are checked
+# by their own rule.
+# A title's full stop ("Prof. Iqbal", "Dr. Malik") does not end a sentence.
+_TITLE_END = re.compile(r"\b(?:dr|mr|mrs|ms|prof|st|sr|jr|no)\.\s+$", re.I)
+_COMMON_WORDS = (
+    "a an and are as at be but by for from he her his i if in is it its me my no not of on or "
+    "our she so than that the their them then there these they this those to us was we were "
+    "what when where which who whom whose why how will with yes you your yours also however "
+    "according based note please both each every all any some none neither either only here "
+    "today tomorrow yesterday tonight after before during until since while once dr mr mrs ms "
+    "miss prof professor sir madam am pm utc gmt bst pkt cet est pst ist pkr rs usd eur gbp "
+    "inr aed sar ok okay"
+)
+_COMMON = frozenset(_COMMON_WORDS.split())
+
+
+def _emails(text: str) -> set[str]:
+    return {e.lower().rstrip(".") for e in _EMAIL.findall(text)}
+
+
+def proper_nouns(text: str) -> dict[str, bool]:
+    """The claim's names: capitalised words and acronyms past a sentence's start, lower-cased,
+    without common words or calendar names (possessives reduced: "Sara's" is "sara"). Each
+    maps to whether it is an acronym (written in capitals, 3 to 6 letters)."""
+    out: dict[str, bool] = {}
+    for match in _CAPITALISED.finditer(_EMAIL.sub(" ", text)):
+        word = re.split(r"['’]", match.group(0))[0]
+        before = text[: match.start()]
+        if _STARTS.search(before) and not _TITLE_END.search(before) and not word.isupper():
+            continue  # a sentence's first word; an acronym there is still a name
+        lower = word.lower()
+        if len(word) < 2 or lower in _COMMON or _NAMES.fullmatch(word):
+            continue
+        out[lower] = out.get(lower, False) or bool(_ACRONYM.fullmatch(word))
+    return out
+
+
+def unstated_name(claim: AnswerClaim, evidence_text: str, question: str | None) -> str | None:
+    """An email address or proper noun of the claim that neither its cited evidence nor the
+    question states: "email_not_in_evidence" or "name_not_in_evidence". None: all are stated."""
+    seen = f"{evidence_text} {question or ''}"
+    if _emails(claim.text) - _emails(seen):
+        return "email_not_in_evidence"
+    words = _tokens(seen)
+    for name, acronym in proper_nouns(claim.text).items():
+        if name in words or any(_same_word(name, w) for w in words):
+            continue
+        if acronym and _spelled_out(name, seen):
+            continue  # "UAT" for "user acceptance testing"
+        return "name_not_in_evidence"
+    return None
+
+
 def check_claim(
     claim: AnswerClaim,
     package: EvidencePackage,
@@ -412,6 +475,9 @@ def check_claim(
     evidence_names = {m.lower() for m in _NAMES.findall(evidence_text)}
     if any(m.lower() not in evidence_names for m in _NAMES.findall(claim.text)):
         return ClaimCheck(claim, False, "date_name_not_in_evidence")
+    unstated = unstated_name(claim, evidence_text, question)
+    if unstated is not None:
+        return ClaimCheck(claim, False, unstated)
     if not include_history and all(
         i.candidate.meta.get("claim_status") == "superseded" for i in cited
     ):

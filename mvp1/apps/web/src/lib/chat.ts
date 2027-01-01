@@ -19,6 +19,21 @@ export const STAGE_TEXT: Record<Stage, string> = {
   verifying: "Checking every statement against its source…",
 };
 
+/** Plain words for what a question asked that no evidence states (REQ-4.9-07). */
+export const SLOT_WORDS: Record<string, string> = {
+  time: "the date or time",
+  place: "the place",
+  person: "who it is",
+  amount: "the amount",
+  status: "its current status",
+  contact: "the contact details",
+};
+
+/** The missing slots in words, for an abstention's "Missing:" line. */
+export function slotWords(slots: readonly string[] | null | undefined): string[] {
+  return (slots ?? []).map((s) => SLOT_WORDS[s] ?? s.replace(/_/g, " "));
+}
+
 /** What an abstention means to the user, and the action that would fix it. */
 export function abstention(reason: string | null | undefined): { text: string; action?: { href: string; label: string } } {
   switch (reason) {
@@ -109,6 +124,18 @@ export function askStream(
   signal?: AbortSignal,
 ): Promise<void> {
   return runStream(`/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`, { content }, onEvent, signal);
+}
+
+/** Ask limited to some of the user's sources (REQ-4.9-02); none: every usable source. */
+export function askStreamFrom(
+  sessionId: string,
+  content: string,
+  sourceIds: readonly string[],
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const body = sourceIds.length ? { content, source_ids: [...sourceIds] } : { content };
+  return runStream(`/api/v1/chat/sessions/${encodeURIComponent(sessionId)}/messages`, body, onEvent, signal);
 }
 
 /** Answer an answer's question again; the new answer streams like a new one (REQ-4.9-13). */

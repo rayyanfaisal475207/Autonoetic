@@ -20,6 +20,27 @@ The server now holds the product terms and checks passwords against a common-pas
 - `timezone` at registration and Google sign-up must be an IANA time zone, as `PATCH /profile` already required (422 otherwise).
 - `DocumentOut.searchable` (documents list and detail) is now true only once every chunk of the version is embedded with the deployment's active embedding model. It used to become true at parse time. A parsed document stays `searchable: false` while its projection is pending or failing.
 
+## 2027-01-01 — MVP 1–3 completion R5: retrieval, answers and memory (REQ-4.9-02, -03, -06, -07, -09; REQ-4.11-01, -03; REQ-4.7-03, -16; REQ-4.8-05)
+
+Answers can use the user's commitments and goals, a question can be limited to some sources, and an answer knows what the question asked for. Memory lists every kind of thing it remembers.
+
+- **Commitments and goals are evidence** (REQ-4.9-03). A citation's `evidence_kind`, the explanation's `kind` and the evidence inspector accept `commitment` and `goal` beside `chunk`, `fact_version` and `calendar_event`. Eligibility, RLS and the citation rules are the same as for facts (migration 0061). A rejected commitment, or one whose supporting document is excluded, deleted or only in an older version, is never cited. A draft goal is never cited. An abandoned or completed goal, and a done or cancelled commitment, answer only questions about the past.
+- `GET /evidence/{evidence_kind}/{evidence_ref}`: `evidence_kind` also takes `commitment` and `goal`. `InspectedEvidenceOut` gains `status` and `due` for them.
+- **Source filter** (REQ-4.9-02): `POST /chat/sessions/{chat_session_id}/messages` takes `source_ids` (at most 50). When set, only candidates from those sources answer. A source that isn't the user's, or that chat may not use, answers nothing. What the filter leaves out is not disclosed as `missing_access`. Regenerating an answer keeps its filter. The decision trace's `plan` records `purpose` (`chat`), `slots` and `sources` (IDs only).
+- **Required slots** (REQ-4.9-06, -07): the query plan names what the question asks for: `time`, `place`, `person`, `amount`, `status` or `contact`. This follows from how the question is asked, never from what it is about. Each is filled by the first relevant item that states it, or is missing. The package is `sufficient`, **`partial`** (relevant evidence with a slot missing: the answer is still made, and `disclosures` gains `missing_<slot>`) or `insufficient`. When a slot is missing, one targeted re-query adds up to 3 items after the package's own, so nothing already in the package ranks lower. The trace's `sufficiency` records `slots` (filled or missing) and `requery`.
+- `answer.abstained` now fills `missing_slots`, and `ChatMessageOut` gains `missing_slots`, so a stored abstention names what is missing too.
+- **Grounding** (REQ-4.9-09): a claim's email addresses and proper nouns must appear in its cited evidence or the question. The new reason codes are `email_not_in_evidence` and `name_not_in_evidence`. Proper nouns are capitalised words past a sentence's start, and acronyms, not common words or calendar names; an acronym the evidence spells out passes.
+- **Correction valid time** (REQ-4.11-03): `POST /memory/facts/{fact_id}/corrections` and `POST /feedback` (`correct`) take optional `valid_from` and `valid_until`, with a time zone offset. An end before the start is 422. `FactVersionOut` gains `valid_from`.
+- **Extraction status** (REQ-4.7-03): `VersionOut` gains `extraction_status` (`running`, `succeeded`, `partial` or `failed`, from the version's latest extraction run; null before one ran) and `extraction_error`.
+- **Plans** (REQ-4.7-16): a proposed plan that cites evidence of a fact that is corrected, replaced or deleted is planned again. The new `PlanTrigger` is `evidence_changed` (contracts 1.11.0), and the new plan supersedes the old one. A plan the user already decided stays as decided.
+- **Insight budget** (REQ-4.8-05): identity-review questions in the feed count toward the mode's new feed items per rolling 24 hours.
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /memory/items` | Everything remembered, newest first, as `MemoryItemOut` (`kind`, `id`, `text`, `at`, `info_type`, `fact_id`, `document_id`, `sources`). Kinds: `fact`, `preference`, `interest`, `observation` and `document_summary` (a counted line per document: "N facts and M commitments remembered from it"). Filters: `kind` (repeat it for several), `source_id`, `since` (inclusive) and `until` (exclusive), with a time zone offset (422 without one). An observation comes from the user's activity and a stated preference from no source, so a source filter leaves them out. |
+
 ## 2027-01-01 — MVP 1–3 completion R2 Feedback pipeline (REQ-4.17-02, REQ-4.17-04, REQ-4.17-07)
 
 Feedback is stored first and applied by a typed handler afterwards. `FeedbackOut.handler_status` is one of `pending`, `applied`, `rejected` and `dead`. Before, it was `applied` or `pending`, and `pending` meant "stored only".

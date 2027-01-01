@@ -28,7 +28,7 @@ from autonoetic.evidence.explain import explanation, why_not
 
 router = APIRouter(prefix="/api/v1")
 
-EvidenceKind = Literal["chunk", "fact_version", "calendar_event"]
+EvidenceKind = Literal["chunk", "fact_version", "calendar_event", "commitment", "goal"]
 
 
 class ExplanationCitationOut(BaseModel):

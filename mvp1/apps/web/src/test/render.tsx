@@ -10,6 +10,7 @@ import { setApiClient } from "@/lib/api";
 export interface Call {
   method: string;
   path: string;
+  query: URLSearchParams;
   body: unknown;
   idempotencyKey: string | null;
   headers: Headers;
@@ -26,6 +27,7 @@ export function mockApi(routes: Record<string, Reply | ((call: Call) => Reply)>)
     const call: Call = {
       method: request.method,
       path: url.pathname,
+      query: url.searchParams,
       body: text ? JSON.parse(text) : undefined,
       idempotencyKey: request.headers.get("Idempotency-Key"),
       headers: request.headers,

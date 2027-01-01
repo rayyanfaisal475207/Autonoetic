@@ -44,6 +44,9 @@ export function FactDetail({ factId }: { factId: string }) {
   });
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
+  // When the corrected value holds (REQ-4.11-03): dates in the user's zone, both optional.
+  const [validFrom, setValidFrom] = useState("");
+  const [validUntil, setValidUntil] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [target, setTarget] = useState<EvidenceTarget | null>(null);
   const refresh = () => {
@@ -58,11 +61,15 @@ export function FactDetail({ factId }: { factId: string }) {
         feedback_type: "correct",
         value: value.trim(),
         note: note.trim() || null,
+        ...(validFrom ? { valid_from: new Date(`${validFrom}T00:00:00`).toISOString() } : {}),
+        ...(validUntil ? { valid_until: new Date(`${validUntil}T23:59:59`).toISOString() } : {}),
         expected_row_version: fact.data?.row_version ?? null,
       }),
     onSuccess: () => {
       setValue("");
       setNote("");
+      setValidFrom("");
+      setValidUntil("");
       refresh();
     },
   });
@@ -329,8 +336,25 @@ export function FactDetail({ factId }: { factId: string }) {
                   <Label htmlFor="correct-note">Note (optional)</Label>
                   <Input id="correct-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
                 </div>
+                <fieldset className="grid gap-3 sm:grid-cols-2">
+                  <legend className="mb-1.5 text-sm font-medium">When it holds (optional)</legend>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="correct-from">From</Label>
+                    <Input id="correct-from" type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="correct-until">Until</Label>
+                    <Input
+                      id="correct-until"
+                      type="date"
+                      value={validUntil}
+                      min={validFrom || undefined}
+                      onChange={(e) => setValidUntil(e.target.value)}
+                    />
+                  </div>
+                </fieldset>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Button type="submit" disabled={correct.isPending || !value.trim()}>
+                  <Button type="submit" disabled={correct.isPending || !value.trim() || (!!validFrom && !!validUntil && validUntil < validFrom)}>
                     {correct.isPending ? "Saving…" : "Save correction"}
                   </Button>
                   {correct.isSuccess ? <p role="status" className="text-sm">Saved. This is now the current value.</p> : null}

@@ -69,6 +69,12 @@ const DISCLOSURE: Record<string, string> = {
   missing_access: "Some of your sources could not be used (disconnected, excluded or not permitted), so this answer may be incomplete.",
   stale: "Some of the evidence this answer cites may be out of date.",
   conflicting: "Your sources disagree about something this answer cites.",
+  missing_time: "Nothing found states the date or time you asked about.",
+  missing_place: "Nothing found states the place you asked about.",
+  missing_person: "Nothing found states who it is.",
+  missing_amount: "Nothing found states the amount you asked about.",
+  missing_status: "Nothing found states its current status.",
+  missing_contact: "Nothing found states the contact details you asked for.",
 };
 
 /** What an answer must say about its evidence (MVP2 6), in words. */
