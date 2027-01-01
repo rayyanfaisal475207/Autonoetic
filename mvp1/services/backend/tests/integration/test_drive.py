@@ -888,10 +888,12 @@ def test_stop_and_delete_removes_the_files_from_every_store(
 
     requests = owner_rows(
         drive.db,
-        "SELECT status, report FROM deletion_requests WHERE user_id = :u",
+        "SELECT scope, status, report FROM deletion_requests WHERE user_id = :u",
         u=tenant.user_id,
     )
-    assert [r.status for r in requests] == ["completed", "completed"]
+    # One source request per file (REQ-4.21-01), each running its file's item request.
+    assert sorted(r.scope for r in requests) == ["item", "item", "source", "source"]
+    assert {r.status for r in requests} == {"completed"}
     assert all(sum(r.report["residue"].values()) == 0 for r in requests)  # E12
     left = owner_rows(
         drive.db,

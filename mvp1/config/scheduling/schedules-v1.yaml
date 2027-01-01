@@ -139,6 +139,10 @@
       "per": "user", "recurrence": "daily", "local_time": "18:00",
       "enabled": true, "misfire_grace_s": 21600, "owner": "M3-14"
     },
+    "connection_expiry": {
+      "per": "user", "recurrence": "interval", "interval_s": 3600,
+      "enabled": true, "misfire_grace_s": null, "owner": "R3"
+    },
     "job_runs_prune": {
       "per": "user", "recurrence": "daily", "local_time": "04:00",
       "enabled": true, "misfire_grace_s": null, "owner": "M3-01", "keep_days": 30

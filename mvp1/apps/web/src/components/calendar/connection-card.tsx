@@ -15,6 +15,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
@@ -51,7 +52,9 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
   const selectedNow = connection.calendars.filter((c) => c.selected).map((c) => c.calendar_id);
   const [choice, setChoice] = useState<string[]>(selectedNow);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [disconnectChoice, setDisconnectChoice] = useState<"stop_collection" | "stop_and_exclude">("stop_collection");
+  const [disconnectChoice, setDisconnectChoice] = useState<"stop_collection" | "stop_and_exclude" | "stop_and_delete">(
+    "stop_collection",
+  );
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.connections });
   const accountPath = { params: { path: { account_id: connection.id } } };
   const reconnect = useGoogleRedirect();
@@ -76,6 +79,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
       void refresh();
       void queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.deletions });
     },
   });
 
@@ -144,6 +148,7 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
                     {sync.next_sync_at ? ` · next ${relative(sync.next_sync_at)}` : ""}
                   </span>
                 ) : null}
+                {calendar.selected ? <SyncHealth sourceId={calendar.source_id} sync={sync} /> : null}
               </div>
             );
           })}
@@ -214,7 +219,24 @@ export function ConnectionCard({ connection }: { connection: Connection }) {
                 <span className="font-medium">Stop and exclude</span> — keep it, but never use it
               </span>
             </label>
-            <p className="text-muted-foreground">Stop and delete arrives with the full privacy screen.</p>
+            <label className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="disconnect-choice"
+                className="mt-0.5 size-4 accent-primary"
+                checked={disconnectChoice === "stop_and_delete"}
+                onChange={() => setDisconnectChoice("stop_and_delete")}
+              />
+              <span>
+                <span className="font-medium">Stop and delete</span> — remove every synced event from every store
+              </span>
+            </label>
+            {disconnectChoice === "stop_and_delete" ? (
+              <p className="text-muted-foreground">
+                Events stop being used at once. Deletion is verified store by store; you can follow it under Documents → Recent
+                deletions.
+              </p>
+            ) : null}
           </fieldset>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

@@ -4453,6 +4453,40 @@
             "title": "Id",
             "type": "string"
           },
+          "items": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "items_completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items Completed"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
           "requested_at": {
             "format": "date-time",
             "title": "Requested At",
@@ -4464,6 +4498,11 @@
             },
             "title": "Residue",
             "type": "object"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
           },
           "scope": {
             "title": "Scope",
@@ -5922,6 +5961,24 @@
           "sentence"
         ],
         "title": "FactorDifferenceOut",
+        "type": "object"
+      },
+      "FailuresResolvedOut": {
+        "properties": {
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "sync_requested": {
+            "title": "Sync Requested",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "resolved",
+          "sync_requested"
+        ],
+        "title": "FailuresResolvedOut",
         "type": "object"
       },
       "FeatureKey": {
@@ -9258,7 +9315,8 @@
               "suggestion",
               "identity_review",
               "goal_checkin",
-              "daily_briefing"
+              "daily_briefing",
+              "connection_expiry"
             ],
             "title": "Kind",
             "type": "string"
@@ -9283,7 +9341,8 @@
                 "enum": [
                   "identity_review",
                   "goal_checkin",
-                  "daily_briefing"
+                  "daily_briefing",
+                  "connection_expiry"
                 ],
                 "type": "string"
               }
@@ -11615,6 +11674,27 @@
         "title": "ResolutionOption",
         "type": "string"
       },
+      "ResolveFailuresIn": {
+        "properties": {
+          "failure_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Ids"
+          }
+        },
+        "title": "ResolveFailuresIn",
+        "type": "object"
+      },
       "RetentionTier": {
         "enum": [
           "temporary",
@@ -13342,6 +13422,141 @@
         "title": "SuppressionOut",
         "type": "object"
       },
+      "SyncFailureOut": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "dead_lettered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dead Lettered At"
+          },
+          "error_class": {
+            "title": "Error Class",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "provider_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Item Id"
+          }
+        },
+        "required": [
+          "id",
+          "provider_item_id",
+          "error_class",
+          "error_code",
+          "attempts",
+          "dead_lettered_at"
+        ],
+        "title": "SyncFailureOut",
+        "type": "object"
+      },
+      "SyncFailuresOut": {
+        "properties": {
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/SyncFailureOut"
+            },
+            "title": "Failures",
+            "type": "array"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "failures"
+        ],
+        "title": "SyncFailuresOut",
+        "type": "object"
+      },
+      "SyncProgressOut": {
+        "description": "How the current full read of the source is going (REQ-4.2-08): summed over the runs\nsince it began. Items are stored at the end of each run.",
+        "properties": {
+          "initial_complete": {
+            "title": "Initial Complete",
+            "type": "boolean"
+          },
+          "items_changed": {
+            "title": "Items Changed",
+            "type": "integer"
+          },
+          "items_deleted": {
+            "title": "Items Deleted",
+            "type": "integer"
+          },
+          "items_seen": {
+            "title": "Items Seen",
+            "type": "integer"
+          },
+          "items_stored": {
+            "title": "Items Stored",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "required": [
+          "initial_complete",
+          "since",
+          "runs",
+          "items_seen",
+          "items_changed",
+          "items_deleted",
+          "items_stored"
+        ],
+        "title": "SyncProgressOut",
+        "type": "object"
+      },
       "SyncRequested": {
         "properties": {
           "requested": {
@@ -13370,6 +13585,11 @@
           },
           "events": {
             "title": "Events",
+            "type": "integer"
+          },
+          "failed_items": {
+            "default": 0,
+            "title": "Failed Items",
             "type": "integer"
           },
           "last_attempt_at": {
@@ -13407,6 +13627,16 @@
               }
             ],
             "title": "Next Sync At"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncProgressOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "state": {
             "title": "State",
@@ -18088,6 +18318,47 @@
         "summary": "Get Deletion"
       }
     },
+    "/api/v1/deletions/{request_id}/retry": {
+      "post": {
+        "description": "Queue an unfinished item or source request again (an item request of a source request\nis retried through it). 409 for a completed request or another scope.",
+        "operationId": "retry_deletion_request_api_v1_deletions__request_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Deletion Request"
+      }
+    },
     "/api/v1/digest": {
       "get": {
         "operationId": "get_digest_api_v1_digest_get",
@@ -21704,6 +21975,212 @@
           }
         },
         "summary": "Get Source"
+      }
+    },
+    "/api/v1/sources/{source_id}/deletion": {
+      "post": {
+        "description": "Delete this source's data (REQ-4.21-01): collection stops and the source and its items\nare blocked at once; one source request deletes every item, verified store by store.",
+        "operationId": "delete_source_data_api_v1_sources__source_id__deletion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Source Data"
+      }
+    },
+    "/api/v1/sources/{source_id}/failures": {
+      "get": {
+        "operationId": "get_failures_api_v1_sources__source_id__failures_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncFailuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Failures",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/failures/discard": {
+      "post": {
+        "description": "Stop counting the failed items; nothing is read again.",
+        "operationId": "discard_failures_api_v1_sources__source_id__failures_discard_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ResolveFailuresIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailuresResolvedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discard Failures",
+        "tags": [
+          "connections"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/failures/retry": {
+      "post": {
+        "description": "Read the failed items again: one full sync of the source. 409 when the source is not\nbeing collected (reconnect or select it again first).",
+        "operationId": "retry_failures_api_v1_sources__source_id__failures_retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ResolveFailuresIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailuresResolvedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Failures",
+        "tags": [
+          "connections"
+        ]
       }
     },
     "/api/v1/sources/{source_id}/permissions/{purpose}/allow": {

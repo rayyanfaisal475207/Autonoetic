@@ -2,6 +2,27 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2027-01-01 — MVP 1–3 completion R3: connectors and deletion (REQ-4.21-01, REQ-4.2-08, -09, -12, -14, -16, -17; PERF-10)
+
+A source's data can be deleted as a whole. Stop and Delete now works the same way for all six connectors: Calendar, Drive, Gmail, Tasks, Contacts and GitHub. Calendar's `POST /connections/{account_id}/disconnect` with `choice: stop_and_delete` used to answer 422; it now deletes every selected calendar's events. Each source becomes one `source` deletion request: the source and its items are blocked at once, and one `item` request per item runs under it. The source request is `completed` only when every item request is verified at zero residue (E12) and no item of the source is left. Deleting the upload source opens it again, empty. A connector's source can be collected again afresh once its deletion has finished (409 while it runs).
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `POST /sources/{source_id}/deletion` | Delete this source's data: collection stops and the source and its items are blocked at once (202). → `DeletionOut` of the `source` request. Asking again while it is unfinished returns the same request. Works while product consent is withdrawn, like the deletion status. Audited as `source.deletion_requested`. |
+| `POST /deletions/{request_id}/retry` | The user's retry of an unfinished `item` or `source` request (202). An item request of a source request is retried through its source request. 409 for a completed request or another scope. Audited as `deletion.retry_requested`. → `DeletionOut`. |
+| `GET /sources/{source_id}/failures` | `SyncFailuresOut`: the source's items that couldn't be processed, meaning dead-lettered failures with no resolution (`id`, `provider_item_id`, `error_class`, `error_code`, `attempts`, `dead_lettered_at`). |
+| `POST /sources/{source_id}/failures/retry` | Mark them `retried` and queue one full sync of the source, so every item is read again. Body `{failure_ids?}`: without it, every unresolved failure. 409 when the source isn't being collected. → `FailuresResolvedOut` (`resolved`, `sync_requested`). Audited as `sync_failures.retried`. |
+| `POST /sources/{source_id}/failures/discard` | Mark them `discarded`: they stop counting and nothing is read again. → `FailuresResolvedOut`. Audited as `sync_failures.discarded`. |
+
+**Changed (additive)**
+
+- `DeletionOut` (`GET /deletions`, `GET /deletions/{request_id}`) gains `parent_id` (an item request's source request), `items` and `items_completed` (a source request's counts), and `retryable`. `scope` may now be `source`.
+- `SyncStatusOut`, on every connector's status (calendars, Drive files, Gmail, task lists, Contacts, GitHub repositories), gains `progress` (`SyncProgressOut`: `initial_complete`, `since`, `runs`, `items_seen`, `items_changed`, `items_deleted`, `items_stored`, summed over the runs of the current full read) and `failed_items`, the count of items that couldn't be processed.
+- The feed (`NotificationOut.kind` and `need_type`) gains `connection_expiry`. From 24 hours before a Testing-mode connection expires (`reauth_by`), the hourly `connection_expiry` job writes one quiet in-app warning per account and expiry, with topic `connection:<account ID>`. Reconnecting withdraws it.
+- Before every retry, a sync now checks that the source may still be read: connected, not excluded or being deleted, and product and source consent held. If not, the run ends `failed` with `error_code: collection_stopped`, with no further request and no dead letter. No route changed.
+
 ## 2026-12-31 — MVP 3 Snooze by need type, citations on need cards, recurring events (REQ-4.15-01; fix)
 
 `POST /snoozes` with `scope: need_type` now accepts any of the nine need types of Need Detector v1 (`deadline_changed`, `deadline_at_risk`, `commitment_due`, `meeting_prep_due`, `contradiction_detected`, `goal_stalled`, `missing_milestone`, `schedule_conflict`, `catchup_due`) and `goal_checkin`. Before, only the three Need Detector v0 rules and `goal_checkin` were accepted, so a v1 card's type couldn't be snoozed. Anything else is still 422 "unknown need type". The field is still a string; no schema change.

@@ -78,7 +78,7 @@ from autonoetic.db.models import (
     SyncSchedule,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
-from autonoetic.deletion.service import request_document_deletion
+from autonoetic.deletion.service import queue_source_deletion
 from autonoetic.github.jobs import ensure_reconcile_job
 from autonoetic.github.service import (
     GitHubRuntime,
@@ -609,7 +609,6 @@ def disconnect_github(
     body: GitHubDisconnectIn | None = None,
 ) -> GitHubDisconnectOut:
     choice, now = (body or GitHubDisconnectIn()).choice, clock.now()
-    doomed: list[UUID] = []
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _github_account(session, account_id)
         sources = session.scalars(
@@ -626,15 +625,7 @@ def disconnect_github(
                 source.retained_data_policy = "excluded"
                 source.retrieval_blocked_reason = "excluded"
             elif choice is DisconnectChoiceIn.STOP_AND_DELETE:
-                source.retained_data_policy = "delete_requested"
-                source.retrieval_blocked_reason = "deleting"
-                doomed += list(
-                    session.scalars(
-                        select(SourceItem.id).where(
-                            SourceItem.source_id == source.id, SourceItem.status != "deleted"
-                        )
-                    )
-                )
+                queue_source_deletion(session, ctx.user_id, source, now=now)
         account.status = "disconnected"
         account.row_version += 1
         if choice is not DisconnectChoiceIn.STOP_COLLECTION:
@@ -649,10 +640,6 @@ def disconnect_github(
             target_id=str(account.id),
             details={"provider": "github", "choice": choice.value, "sources": len(sources)},
         )
-    # Retrieval is already blocked (``deleting``); each record's deletion is its own request,
-    # verified store by store by the deletion coordinator (E12).
-    for item_id in doomed:
-        request_document_deletion(engine, ctx, item_id, now=now)
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _github_account(session, account_id)
         return GitHubDisconnectOut(

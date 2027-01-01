@@ -12,7 +12,10 @@ Failures never broaden access or invent data:
 
 * auth → ``reauth_required``, cursor and synced data untouched, no retries;
 * permission loss or a deleted container → source blocked as ``permission_lost``;
-* retries exhausted → a dead-lettered failure, status ``delayed``, cursor untouched.
+* retries exhausted → a dead-lettered failure, status ``delayed``, cursor untouched;
+* the source stopped during a retry wait (``CollectionStoppedError``, REQ-4.2-09) → the run
+  ends ``failed`` with ``collection_stopped``: no further request, no dead letter, the source's
+  state as the user left it.
 """
 
 from collections.abc import Callable
@@ -22,13 +25,14 @@ from uuid import UUID
 
 from autonoetic_contracts.connectors import SourceItemEnvelope
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import Engine, update
+from sqlalchemy import Engine, text, update
 from sqlalchemy.orm import Session
 
 from autonoetic.clock import Clock
 from autonoetic.connectors.sdk.accounts import mark_reauth_required
 from autonoetic.connectors.sdk.errors import (
     AuthProviderError,
+    CollectionStoppedError,
     CursorInvalidError,
     MalformedResponseError,
     NotFoundProviderError,
@@ -37,6 +41,7 @@ from autonoetic.connectors.sdk.errors import (
     RetriesExhaustedError,
 )
 from autonoetic.connectors.sdk.protocol import Connector
+from autonoetic.connectors.sdk.retry import retry_guard
 from autonoetic.connectors.sdk.status import SyncEvent, SyncState, connection_status_for, transition
 from autonoetic.connectors.sdk.types import Cursor, ItemFailure, SourceRef, SyncBudget, SyncResult
 from autonoetic.db.engine import tenant_transaction
@@ -49,6 +54,31 @@ Sink = Callable[[Session, SourceItemEnvelope], bool]
 
 class SourceNotSyncableError(Exception):
     """The source needs reauthorization or was disconnected; the user must act first."""
+
+
+# May the source be read now? Product consent held, the source's own consent not withdrawn,
+# and the source neither disconnected, excluded nor being deleted (REQ-4.2-09). A source that
+# lost permission at the provider may still be asked: that is how access comes back.
+_COLLECTABLE = text(
+    "SELECT product_consent_active() AND NOT source_consent_withdrawn(s.id)"
+    " AND s.connection_status NOT IN ('reauth_required', 'disconnected')"
+    " AND s.retained_data_policy = 'usable'"
+    " AND s.retrieval_blocked_reason NOT IN ('excluded', 'deleting', 'consent_withdrawn')"
+    " FROM sources s WHERE s.id = :s"
+)
+
+
+def collectable(engine: Engine, user_id: UUID, source_id: UUID) -> bool:
+    with tenant_transaction(engine, user_id) as session:
+        return bool(session.execute(_COLLECTABLE, {"s": source_id}).scalar())
+
+
+def _guard(engine: Engine, user_id: UUID, source_id: UUID) -> Callable[[], None]:
+    def check() -> None:
+        if not collectable(engine, user_id, source_id):
+            raise CollectionStoppedError("collection_stopped", "the source may not be read now")
+
+    return check
 
 
 @dataclass(frozen=True)
@@ -129,15 +159,16 @@ def run_sync(
     error: ProviderError | None = None
     result: SyncResult | None = None
     try:
-        if cursor is not None:
-            try:
-                result = connector.incremental_sync(ref, cursor, budget)
-            except CursorInvalidError:
-                resynced = True
-                _require_full_sync(engine, user_id, source_id)
+        with retry_guard(_guard(engine, user_id, source_id)):
+            if cursor is not None:
+                try:
+                    result = connector.incremental_sync(ref, cursor, budget)
+                except CursorInvalidError:
+                    resynced = True
+                    _require_full_sync(engine, user_id, source_id)
+                    result = connector.initial_sync(ref, budget)
+            else:
                 result = connector.initial_sync(ref, budget)
-        else:
-            result = connector.initial_sync(ref, budget)
     except ProviderError as exc:
         error = exc
 
@@ -147,6 +178,9 @@ def run_sync(
         if job is None:
             raise LookupError("sync job disappeared")
         job.finished_at = finished
+        if isinstance(error, CollectionStoppedError):
+            job.status, job.error_code = "failed", error.code
+            return SyncOutcome(job.id, "failed", state, error.code, 0, 0, 0, resynced)
         if error is not None:
             return _record_failure(
                 session,

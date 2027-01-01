@@ -64,8 +64,14 @@ NeedType = Literal[
 # the insight budget; their text names nobody.
 # Goal check-ins (MVP3 M3-05, REQ-4.13-13) say that a goal's or milestone's date has passed;
 # their topic is "goal:<goal or milestone ID>".
-FeedKind = Literal["suggestion", "identity_review", "goal_checkin", "daily_briefing"]
-FeedNeedType = NeedType | Literal["identity_review", "goal_checkin", "daily_briefing"]
+# Connection expiry warnings (R3, REQ-4.2-16) say a Testing-mode connection ends within 24
+# hours; their topic is "connection:<account ID>".
+FeedKind = Literal[
+    "suggestion", "identity_review", "goal_checkin", "daily_briefing", "connection_expiry"
+]
+FeedNeedType = (
+    NeedType | Literal["identity_review", "goal_checkin", "daily_briefing", "connection_expiry"]
+)
 
 
 class CitedItemOut(BaseModel):

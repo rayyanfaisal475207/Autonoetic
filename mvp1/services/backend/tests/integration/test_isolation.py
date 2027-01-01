@@ -1285,6 +1285,18 @@ def test_every_route_with_an_id_returns_404_for_another_tenants_id(
         )[0][0]
         is None
     )
+    # ...B's source was neither put up for deletion nor its failures resolved (R3)...
+    assert owner_rows(
+        database,
+        "SELECT connection_status, retained_data_policy, retrieval_blocked_reason"
+        " FROM sources WHERE id = :s",
+        s=foreign["source_id"],
+    ) == [("connected", "usable", "none")]
+    assert owner_rows(
+        database,
+        "SELECT count(*) FROM deletion_requests WHERE scope = 'source' AND target = :s",
+        s=str(foreign["source_id"]),
+    ) == [(0,)]
     # ...B's conversation was neither renamed nor deleted, nor its answer regenerated...
     assert owner_rows(
         database,

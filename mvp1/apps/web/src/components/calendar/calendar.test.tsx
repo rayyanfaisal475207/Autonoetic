@@ -165,6 +165,49 @@ describe("CalendarView", () => {
     await waitFor(() => expect(calls.find((c) => c.path.endsWith("/disconnect"))?.body).toEqual({ choice: "stop_and_exclude" }));
   });
 
+  it("offers Stop and delete, and says where to follow the deletion", async () => {
+    const calls = mockApi({
+      "GET /api/v1/me": ME,
+      "GET /api/v1/connections": { status: 200, body: [connection()] },
+      "GET /api/v1/calendar/events": { status: 200, body: [] },
+      "POST /api/v1/connections/acc1/disconnect": { status: 200, body: connection({ status: "disconnected" }) },
+    });
+    renderWithQuery(<CalendarView />);
+    await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Stop and delete/ }));
+    expect(within(dialog).getByText(/Recent deletions/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Disconnect" }));
+    await waitFor(() => expect(calls.find((c) => c.path.endsWith("/disconnect"))?.body).toEqual({ choice: "stop_and_delete" }));
+  });
+
+  it("shows sync progress and the items that couldn't be processed, with retry and discard", async () => {
+    const health = {
+      progress: { initial_complete: true, since: null, runs: 2, items_seen: 7, items_changed: 5, items_deleted: 0, items_stored: 5 },
+      failed_items: 2,
+    };
+    const base = connection();
+    const withHealth = connection({
+      calendars: base.calendars.map((c) => (c.sync ? { ...c, sync: { ...c.sync, ...health } } : c)),
+    });
+    const calls = mockApi({
+      "GET /api/v1/me": ME,
+      "GET /api/v1/connections": { status: 200, body: [withHealth] },
+      "GET /api/v1/calendar/events": { status: 200, body: [] },
+      "POST /api/v1/sources/s1/failures/retry": { status: 200, body: { resolved: 2, sync_requested: true } },
+      "POST /api/v1/sources/s1/failures/discard": { status: 200, body: { resolved: 2, sync_requested: false } },
+    });
+    renderWithQuery(<CalendarView />);
+    expect(await screen.findByText("First sync complete · 5 items stored")).toBeInTheDocument();
+    const group = screen.getByRole("group", { name: "Items that couldn't be processed" });
+    expect(within(group).getByText("2 items couldn't be processed")).toBeInTheDocument();
+    await userEvent.click(within(group).getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Reading the source again.")).toBeInTheDocument();
+    await userEvent.click(within(group).getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith("/failures/discard"))).toBe(true));
+    expect(calls.find((c) => c.path.endsWith("/failures/retry"))?.body).toEqual({});
+  });
+
   it("asks to reconnect when Google access expired", async () => {
     mockApi({
       "GET /api/v1/me": ME,

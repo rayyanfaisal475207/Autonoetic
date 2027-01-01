@@ -24,6 +24,8 @@ scheduled notification's time, REQ-4.16-04) and ``notification_reconcile`` (rece
 ``unknown``, the 14-day archive, expired items; REQ-4.16-07; ``autonoetic.notifications``).
 M3-07 registered ``nightly_features`` and ``behaviour_refresh``: activity normalized, then
 behaviour features and observations recomputed (REQ-4.14-02, ``autonoetic.behaviour.jobs``).
+R3 registered ``connection_expiry``: the feed warning 24 hours before a Testing-mode connection
+expires (REQ-4.2-16, ``autonoetic.connectors.expiry``).
 """
 
 from datetime import timedelta
@@ -33,6 +35,7 @@ from autonoetic_contracts.planning import PlanTrigger
 from sqlalchemy import Engine
 
 from autonoetic.behaviour import jobs as behaviour_jobs
+from autonoetic.connectors import expiry
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.email import digest
 from autonoetic.github import jobs as github_jobs
@@ -190,4 +193,5 @@ def default_registry(
     registry.register(behaviour_jobs.REFRESH, behaviour_jobs.run)
     registry.register(github_jobs.RECONCILE, github_jobs.run)
     registry.register(digest.JOB_KIND, digest.run)
+    registry.register(expiry.JOB_KIND, expiry.run)
     return registry

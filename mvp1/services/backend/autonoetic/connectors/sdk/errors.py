@@ -60,3 +60,10 @@ class RetriesExhaustedError(ProviderError):
         super().__init__(last.code, f"gave up after {attempts} attempts: {last}")
         self.last = last
         self.attempts = attempts
+
+
+class CollectionStoppedError(ProviderError):
+    """Asked before a retry: the source may no longer be read (disconnected, excluded, being
+    deleted, or consent withdrawn). Never retried, never dead-lettered: the user stopped it."""
+
+    error_class = ErrorClass.PERMISSION

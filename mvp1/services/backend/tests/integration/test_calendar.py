@@ -15,6 +15,7 @@ from uuid import UUID
 
 import httpx
 import pytest
+from autonoetic_contracts.ids import uuid7
 from autonoetic_mock_providers import SMOKE_WORLD, Fault, MockServer, MockState
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -25,6 +26,7 @@ from autonoetic.calendar.schedule import claim_and_request
 from autonoetic.calendar.service import CalendarRuntime, sync_source
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
+from autonoetic.connectors import expiry
 from autonoetic.connectors.sdk.crypto import Keyring, new_key
 from autonoetic.connectors.sdk.oauth import OAuthClientConfig
 from autonoetic.db.engine import tenant_transaction
@@ -32,6 +34,8 @@ from autonoetic.ingestion.objects import FilesystemObjectStore
 from autonoetic.projection.embeddings import HashingEmbedder
 from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic.projections.relay import relay_once
+from autonoetic.scheduling.handlers import default_registry
+from autonoetic.scheduling.registry import JobContext
 from autonoetic.workers.dispatch import WorkerDeps, dispatch
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
 
@@ -604,6 +608,155 @@ def test_testing_mode_expiry_needs_reauth_then_resumes(
     client.close()
 
 
+def _expiry_job(cal: Calendar, tenant: Tenant) -> str:
+    handler = default_registry().handler(expiry.JOB_KIND)
+    assert handler is not None
+    now = cal.clock.now()
+    return str(
+        handler(
+            JobContext(
+                engine=cal.db.sync,
+                clock=cal.clock,
+                user_id=tenant.user_id,
+                run_id=uuid7(now),
+                job_id=uuid7(now),
+                job_kind=expiry.JOB_KIND,
+                job_key="",
+                source_id=None,
+                trigger="schedule",
+                scheduled_for=now,
+                time_zone="Asia/Karachi",
+                attempt=1,
+                config_version="scheduling-v1",
+            )
+        )
+    )
+
+
+def _warnings(cal: Calendar, tenant: Tenant) -> list[Any]:
+    return owner_rows(
+        cal.db,
+        "SELECT id, status, scheduled_for, interrupt FROM notifications"
+        " WHERE user_id = :u AND kind = 'connection_expiry' ORDER BY created_at",
+        u=tenant.user_id,
+    )
+
+
+def _access(cal: Calendar, tenant: Tenant) -> tuple[Any, ...]:
+    scopes = owner_rows(
+        cal.db, "SELECT scopes_granted FROM connected_accounts WHERE user_id = :u", u=tenant.user_id
+    )
+    sources = owner_rows(
+        cal.db,
+        "SELECT provider_container_id, connection_status FROM sources WHERE user_id = :u"
+        " ORDER BY provider_container_id",
+        u=tenant.user_id,
+    )
+    with tenant_transaction(cal.db.app, tenant.user_id) as session:
+        eligible = session.execute(
+            text("SELECT count(*) FROM sources s WHERE source_eligible(s.id, 'chat')")
+        ).scalar_one()
+    return (sorted(map(tuple, scopes)), [tuple(r) for r in sources], eligible)
+
+
+def test_testing_mode_expiry_is_warned_24_hours_before_and_a_failure_widens_nothing(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    """TC-4.2-06 (REQ-4.2-16, REQ-4.2-17): one quiet feed warning from 24 hours before the
+    Testing-mode expiry; a provider read failure at that time never widens access, switches
+    source or becomes a write; reconnecting withdraws the warning."""
+    account = _connected(cal, client, PRIMARY)
+    reauth_by = datetime.fromisoformat(
+        client.get(f"/api/v1/connections/{account}").json()["reauth_by"]
+    )
+    cal.clock.advance(reauth_by - timedelta(hours=24, minutes=1) - cal.clock.now())
+    assert _expiry_job(cal, tenant) == "none_due" and _warnings(cal, tenant) == []
+
+    before = _access(cal, tenant)
+    cal.mock.state.requests.clear()
+    cal.mock.state.faults.append(Fault(kind="server_error", path="/events$", times=5))
+    cal.clock.advance(timedelta(minutes=2))  # now inside the last 24 hours
+    claim_and_request(cal.db.sync, now=cal.clock.now())
+    cal.drain()  # the poll fails after its retries
+    assert _expiry_job(cal, tenant) == f"warned:{account}"
+    assert _expiry_job(cal, tenant) == "none_due"  # once per expiry
+    warnings = _warnings(cal, tenant)
+    assert len(warnings) == 1 and warnings[0].status == "unread"
+    assert warnings[0].scheduled_for == reauth_by and warnings[0].interrupt is False
+    assert _access(cal, tenant) == before  # nothing widened, no source switched
+    writes = [
+        p for m, p in cal.mock.state.requests if m != "GET" and p not in ("/token", "/revoke")
+    ]
+    assert writes == []  # a read failure never becomes a write
+
+    client.close()
+    client = cal.client(tenant)  # the six-day-old login session has expired
+    feed = client.get("/api/v1/notifications").json()["items"]
+    shown = [i for i in feed if i["kind"] == "connection_expiry"]
+    assert len(shown) == 1 and shown[0]["topic_key"] == f"connection:{account}"
+    assert "Reconnect" in shown[0]["title"]
+
+    again = cal.connect(client)  # reconnecting moves the expiry on
+    assert again["id"] == account
+    assert _expiry_job(cal, tenant) == "none_due"
+    assert [w.status for w in _warnings(cal, tenant)] == ["withdrawn"]
+    client.close()
+
+
+def test_sync_progress_and_failed_items_with_retry_and_discard(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    """REQ-4.2-08: the status counts the current full read. REQ-4.2-12: an item that couldn't
+    be processed is counted on the card, and retried (one full sync) or discarded."""
+    account = _connected(cal, client, PRIMARY)
+    calendar = client.get(f"/api/v1/connections/{account}").json()["calendars"][0]
+    progress = calendar["sync"]["progress"]
+    assert progress["initial_complete"] is True and progress["runs"] == 1
+    assert progress["items_seen"] >= progress["items_stored"] > 0
+    assert calendar["sync"]["failed_items"] == 0
+    source = calendar["source_id"]
+
+    cal.mock.state.faults.append(Fault(kind="server_error", path="/events$", times=5))
+    _poll(cal)  # retries exhausted: one dead-lettered failure
+    status = client.get(f"/api/v1/connections/{account}").json()["calendars"][0]["sync"]
+    assert status["failed_items"] == 1 and status["progress"]["runs"] == 2
+    failures = client.get(f"/api/v1/sources/{source}/failures").json()["failures"]
+    assert len(failures) == 1 and failures[0]["error_class"] == "retryable"
+
+    cal.clock.advance(timedelta(minutes=1))  # the user looks, then retries
+    retried = client.post(f"/api/v1/sources/{source}/failures/retry", json={})
+    assert retried.status_code == 200, retried.text
+    assert retried.json() == {"resolved": 1, "sync_requested": True}
+    cal.drain()  # the full sync reads every event again; nothing is duplicated
+    status = client.get(f"/api/v1/connections/{account}").json()["calendars"][0]["sync"]
+    assert status["failed_items"] == 0 and status["state"] == "up_to_date"
+    last = owner_rows(
+        cal.db,
+        "SELECT kind, status FROM sync_jobs WHERE source_id = :s ORDER BY started_at DESC LIMIT 1",
+        s=source,
+    )[0]
+    assert (last.kind, last.status) == ("initial", "succeeded")
+    assert status["progress"]["runs"] == 1  # a new full read began
+
+    cal.mock.state.faults.append(Fault(kind="server_error", path="/events$", times=5))
+    _poll(cal)
+    discarded = client.post(f"/api/v1/sources/{source}/failures/discard", json={})
+    assert discarded.json() == {"resolved": 1, "sync_requested": False}
+    assert client.get(f"/api/v1/sources/{source}/failures").json()["failures"] == []
+    resolutions = owner_rows(
+        cal.db,
+        "SELECT f.resolution FROM sync_failures f JOIN sync_jobs j ON j.id = f.sync_job_id"
+        " WHERE j.source_id = :s ORDER BY f.created_at",
+        s=source,
+    )
+    assert [r[0] for r in resolutions] == ["retried", "discarded"]
+
+    client.post(f"/api/v1/connections/{account}/disconnect", json={})
+    cal.mock.state.faults.append(Fault(kind="server_error", path="/events$", times=5))
+    stopped = client.post(f"/api/v1/sources/{source}/failures/retry", json={})
+    assert stopped.status_code == 409  # a source not being collected is not read again
+
+
 def _make_tokens_unreadable(cal: Calendar, account: str) -> None:
     """As if the key that encrypted them had been removed from AUTONOETIC_TOKEN_KEYS."""
     with cal.db.owner.begin() as conn:
@@ -764,10 +917,67 @@ def test_disconnect_and_exclude_blocks_retained_data(
     assert (
         client.get("/api/v1/calendar/events", params={"start": "2026-01-01T00:00:00Z"}).json() == []
     )
-    deleted = client.post(
+
+
+def test_stop_and_delete_removes_every_event_from_every_store(
+    cal: Calendar, client: TestClient, tenant: Tenant
+) -> None:
+    """REQ-4.2-14: Calendar's Stop and Delete, the other connectors' path. Retrieval is blocked
+    at once; one source request per calendar deletes every event, verified at zero residue
+    (E12); selecting the calendar again collects it afresh."""
+    account = _connected(cal, client, PRIMARY, GROUP)
+    before = cal.events(tenant)
+    on_primary = _events_of(cal, tenant, PRIMARY)
+    assert on_primary and len(on_primary) < len(before)
+    meeting = before["supervisor-meeting-1"]
+    out = client.post(
         f"/api/v1/connections/{account}/disconnect", json={"choice": "stop_and_delete"}
     )
-    assert deleted.status_code == 422
+    assert out.status_code == 200, out.text
+    assert not cal.eligible(tenant, meeting["id"])  # at once
+    assert all(not ok for _, ok in cal.chunk_states(tenant, "supervisor-meeting-1"))
+    cal.drain()  # the revocation and the deletion coordinator
+    requests = owner_rows(
+        cal.db,
+        "SELECT scope, status, report FROM deletion_requests WHERE user_id = :u",
+        u=tenant.user_id,
+    )
+    sources = [r for r in requests if r.scope == "source"]
+    assert len(sources) == 2 and {r.status for r in sources} == {"completed"}
+    assert all(sum(r.report["residue"].values()) == 0 for r in sources)  # E12
+    items = [r for r in requests if r.scope == "item"]
+    assert len(items) == len(before) and {r.status for r in items} == {"completed"}
+    left = owner_rows(
+        cal.db,
+        "SELECT (SELECT count(*) FROM calendar_events WHERE user_id = :u) AS events,"
+        " (SELECT count(*) FROM source_items WHERE user_id = :u"
+        "   AND item_kind = 'calendar_event') AS items,"
+        " (SELECT count(*) FROM chunks c JOIN document_versions v"
+        "   ON v.id = c.document_version_id JOIN source_items i ON i.id = v.source_item_id"
+        "   WHERE i.user_id = :u AND i.item_kind = 'calendar_event') AS chunks",
+        u=tenant.user_id,
+    )
+    assert (left[0].events, left[0].items, left[0].chunks) == (0, 0, 0)
+    deletion = client.get("/api/v1/deletions").json()
+    assert {d["scope"] for d in deletion} >= {"source"}
+    assert all(not d["retryable"] for d in deletion)
+
+    again = cal.connect(client)  # reconnect, then select again: collected from the start
+    cal.select(client, again["id"], PRIMARY)
+    cal.drain()
+    assert _events_of(cal, tenant, PRIMARY) == on_primary
+    assert set(cal.events(tenant)) == on_primary  # the group calendar stays deleted
+
+
+def _events_of(cal: Calendar, tenant: Tenant, calendar_id: str) -> set[str]:
+    rows = owner_rows(
+        cal.db,
+        "SELECT e.provider_event_id FROM calendar_events e JOIN sources s ON s.id = e.source_id"
+        " WHERE e.user_id = :u AND s.provider_container_id = :c",
+        u=tenant.user_id,
+        c=calendar_id,
+    )
+    return {r[0] for r in rows}
 
 
 # --- isolation -------------------------------------------------------------------------------
