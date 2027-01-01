@@ -32,6 +32,7 @@ def add_commitment_dates(draft: DraftExtraction) -> DraftExtraction:
         stated.append((quote, due))
         added.append(
             DraftClaim(
+                origin="deterministic",
                 subject=str(commitment.owner),
                 predicate=Predicate.DUE_DATE,
                 date_text=commitment.due_text,

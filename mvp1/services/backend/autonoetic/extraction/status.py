@@ -93,6 +93,7 @@ def add_status_claims(
                 continue
             added.append(
                 DraftClaim(
+                    origin="deterministic",
                     subject=target.ref,
                     predicate=Predicate.PROJECT_STATUS,
                     value=value[:200],

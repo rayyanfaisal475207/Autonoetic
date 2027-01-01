@@ -83,6 +83,7 @@ class Activity:
     project_entity_id: UUID | None = None
     source_item_id: UUID | None = None
     attributes: dict[str, Any] = field(default_factory=dict)
+    task_id: UUID | None = None
 
     def local(self) -> datetime:
         return self.occurred_at.astimezone(ZoneInfo(self.user_tz))

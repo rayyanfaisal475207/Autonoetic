@@ -710,3 +710,78 @@ def test_a_revision_pulls_the_refresh_forward(database: Database, clock: Simulat
         )
     )
     assert world.count("activity_events", "source_item_id = :i", i=doc) == 1
+
+
+# --- R6 (REQ-4.14-02): the features read from the product's own records -------------------------
+
+
+def test_the_record_features_read_the_users_own_rows_under_rls(
+    database: Database, clock: SimulatedClock
+) -> None:
+    """Suggestion outcomes, notification receptiveness and open commitments come from the
+    product's own rows, read under the user's tenant: another user's rows never count."""
+    world = World(database, clock, label="r6-records")
+    other = World(database, clock, label="r6-other")
+    at = START + timedelta(days=20)
+
+    def seed(w: World, outcome: str) -> None:
+        w.sql(
+            "INSERT INTO suggestions (id, user_id, auth_session_id, rule, topic_key, state_hash,"
+            " title, body, why_now, score, components, status, due_at, delivered_at, updated_at)"
+            " VALUES (gen_random_uuid(), :u, gen_random_uuid(), 'goal_stalled',"
+            " gen_random_uuid()::text, 'sha256:g', 'Your project', 'No activity.', 'Why now.',"
+            " 0.7, '{}'::jsonb, :s, :at, :at, :at)",
+            u=w.user_id,
+            s=outcome,
+            at=at - timedelta(days=2),
+        )
+        w.sql(
+            "INSERT INTO notifications (id, user_id, kind, need_type, topic_key, title, body,"
+            " channel, status, created_at, interrupt, scheduled_for, delivered_at, read_at)"
+            " VALUES (gen_random_uuid(), :u, 'suggestion', 'deadline_at_risk',"
+            " gen_random_uuid()::text, 'Due soon', 'Due soon', 'in_app', 'read', :d, true, :d,"
+            " :d, :r)",
+            u=w.user_id,
+            d=at - timedelta(days=2),
+            r=at - timedelta(days=2) + timedelta(minutes=15),
+        )
+        w.sql(
+            "INSERT INTO commitments (id, user_id, description, description_key, due_precision,"
+            " status, uncertain, confirmation, confidence, owner_confidence, created_at,"
+            " updated_at) VALUES (gen_random_uuid(), :u, 'Send the draft', :k,"
+            " 'none', 'uncertain', true, 'proposed', 0.8, 0.4, :c, :c)",
+            u=w.user_id,
+            k=f"send the draft {uuid4()}",
+            c=at - timedelta(days=4),
+        )
+
+    seed(world, "accepted")
+    seed(other, "dismissed")
+    seed(other, "dismissed")
+    world.nightly(at)
+
+    rows = {
+        r[0]: (r[1], r[2])
+        for r in owner_rows(
+            database,
+            "SELECT feature_key, value, support_count FROM behaviour_features WHERE user_id = :u",
+            u=world.user_id,
+        )
+    }
+    value, support = rows["suggestion_outcome_rate"]
+    assert (value["shown"], value["accepted_share"], support) == (1, 1.0, 1)
+    value, support = rows["notification_receptiveness"]
+    assert (value["delivered"], value["responded_within_60_min"]) == (1, 1)
+    value, support = rows["open_commitments"]
+    assert value == {"open": 1, "median_age_days": 4.0, "past_due": 0}
+
+    # With product-use consent withdrawn, nothing is read (REQ-4.14-10).
+    world.sql(
+        "UPDATE consents SET withdrawn_at = :at WHERE user_id = :u AND consent_type = 'product'",
+        u=world.user_id,
+        at=at,
+    )
+    with tenant_transaction(database.app, world.user_id) as session:
+        assert service.product_records(
+            session, user_id=world.user_id, now=at, config=service.default_config()
+        ) == service.feature_rules.Records()

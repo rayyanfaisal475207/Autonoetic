@@ -102,6 +102,7 @@ class VerifiedClaim:
     value_span: Span  # the value, date or object name inside the quote (scored by E02)
     confidence: float
     components: dict[str, float]
+    origin: str = "model"  # "deterministic": a pattern extractor's complement (REQ-4.7-01)
 
 
 @dataclass(frozen=True)
@@ -492,6 +493,7 @@ def verify_batch(
                 value_span=span,
                 confidence=round(confidence, 4),
                 components=components,
+                origin=claim.origin,
             )
         )
 
