@@ -27,6 +27,7 @@ from autonoetic.extraction.draft import DraftEntity, DraftExtraction, DraftExtra
 from autonoetic.extraction.emails import add_stated_emails
 from autonoetic.extraction.exclusions import drop_excluded, drop_task_and_person_values
 from autonoetic.extraction.names import reanchor_dates, reanchor_names
+from autonoetic.extraction.patterns import add_stated_patterns
 from autonoetic.extraction.prompt import (
     GLEAN_REQUEST,
     PROMPT_VERSION,
@@ -311,6 +312,12 @@ def finish_batch(
     """Everything after the model: the deterministic complements, then verification against
     the chunk text. Pure, so a saved draft gives the same result again. With the email
     section on, an email's commitment due dates are also due_date claims (M11)."""
+    # Provenance is the pipeline's to set: whatever the model's answer says, its claims are
+    # the model's. The complements below mark their own (REQ-4.7-01).
+    if any(c.origin != "model" for c in draft.claims):
+        draft = draft.model_copy(
+            update={"claims": [c.model_copy(update={"origin": "model"}) for c in draft.claims]}
+        )
     if "names" in steps:
         draft = reanchor_names(draft, batch)
     if "dates" in steps:
@@ -331,6 +338,9 @@ def finish_batch(
         draft = drop_task_and_person_values(draft)
     if "objects" in steps:
         draft = fill_missing_objects(draft)
+    # URLs, course codes and durations (REQ-4.7-01): after the steps that trim the model's
+    # values, so only the model's own claims are trimmed.
+    draft = add_stated_patterns(draft, batch)
     if "roles" in steps:
         draft = add_role_claims(draft, batch, title=document.title)
     if "status" in steps:

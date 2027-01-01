@@ -60,6 +60,8 @@ PREDICATE_LABEL = {
     "project_title": "title",
     "course_code": "course code",
     "topic_of": "topic",
+    "url_of": "web address",
+    "duration_of": "duration",
     "supervised_by": "supervisor",
     "works_on": "works on",
     "member_of": "member",

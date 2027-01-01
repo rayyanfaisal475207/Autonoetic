@@ -20,6 +20,16 @@ revision schedule with the study group").
   supervisor").
 
 Headline ``score``: F1.
+
+The score depends only on the set of predicted relations, never on their order (QUAL-06): the
+graph lists relations by database IDs, which a new run draws afresh.
+
+* Predictions with the same key are one relation's versions (the world model keeps a former
+  version beside the current one). The latest stands for the relation: the latest
+  ``valid_from``, then an open interval, then ``current`` before ``possible`` before
+  ``former``.
+* The predictions are sorted by their content before pairing, so a tie between two
+  candidates always goes the same way.
 """
 
 import re
@@ -54,6 +64,22 @@ def key(row: dict[str, Any]) -> tuple[str, str, str, str]:
         norm(row["object"]),
         norm(row.get("qualifier") or ""),
     )
+
+
+_STATUS_RANK = {"former": 0, "possible": 1, "current": 2}
+
+
+def _latest(row: dict[str, Any]) -> tuple[str, bool, int]:
+    """Which of one relation's versions stands for it: the highest sorts last."""
+    return (
+        str(row.get("valid_from") or ""),
+        not row.get("valid_to"),
+        _STATUS_RANK.get(str(row.get("status")), -1),
+    )
+
+
+def _content(row: dict[str, Any]) -> tuple[str, ...]:
+    return tuple(str(row.get(field) or "") for field in FIELDS)
 
 
 def _day(value: object) -> str | None:
@@ -119,9 +145,11 @@ def match(
 
 def score(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[str, Any]:
     unique: dict[tuple[str, str, str, str], dict[str, Any]] = {}
-    for row in outputs.get("relations") or []:
-        unique.setdefault(key(row), row)
-    predicted = list(unique.values())
+    for row in sorted(outputs.get("relations") or [], key=_content):
+        kept = unique.get(key(row))
+        if kept is None or _latest(row) > _latest(kept):
+            unique[key(row)] = row
+    predicted = sorted(unique.values(), key=_content)
     expected = {key(r): r for r in rows}
     matched = match(list(expected.values()), predicted)
     found = prf(len(matched), len(predicted), len(expected))

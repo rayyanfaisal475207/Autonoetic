@@ -97,6 +97,7 @@ def add_table_dates(draft: DraftExtraction, chunks: Sequence[ChunkText]) -> Draf
                 if name in _DATE_HEADERS and _HAS_DATE.search(cell):
                     added.append(
                         DraftClaim(
+                            origin="deterministic",
                             subject=subject.ref,
                             predicate=_DATE_HEADERS[name],
                             qualifier=None if subject is not fallback else label.lower()[:100],
@@ -110,6 +111,7 @@ def add_table_dates(draft: DraftExtraction, chunks: Sequence[ChunkText]) -> Draf
                 elif name in _PLACE_HEADERS:
                     added.append(
                         DraftClaim(
+                            origin="deterministic",
                             subject=subject.ref,
                             predicate=Predicate.EVENT_LOCATION,
                             qualifier=None if subject is not fallback else label.lower()[:100],

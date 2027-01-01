@@ -56,6 +56,7 @@ def add_stated_emails(draft: DraftExtraction, chunks: Sequence[ChunkText]) -> Dr
                 end += 1
             added.append(
                 DraftClaim(
+                    origin="deterministic",
                     subject=owner.ref,
                     predicate=Predicate.EMAIL_OF,
                     value=email,

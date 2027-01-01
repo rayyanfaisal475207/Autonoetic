@@ -17,6 +17,10 @@
           "title": "Evidence",
           "type": "array"
         },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
+        },
         "info_type": {
           "$ref": "#/$defs/InfoType",
           "default": "asserted_fact"
@@ -150,6 +154,10 @@
           "title": "Evidence",
           "type": "array"
         },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
+        },
         "kind": {
           "const": "commitment",
           "default": "commitment",
@@ -234,6 +242,10 @@
           "minItems": 1,
           "title": "Evidence",
           "type": "array"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
         },
         "is_self": {
           "default": false,
@@ -334,6 +346,15 @@
       "title": "ExtractionTask",
       "type": "string"
     },
+    "Extractor": {
+      "description": "What proposed it: the model, or a deterministic pattern extractor (REQ-4.7-01).",
+      "enum": [
+        "model",
+        "deterministic"
+      ],
+      "title": "Extractor",
+      "type": "string"
+    },
     "GoalProposal": {
       "additionalProperties": false,
       "properties": {
@@ -356,6 +377,10 @@
           "minItems": 1,
           "title": "Evidence",
           "type": "array"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
         },
         "kind": {
           "const": "goal",
@@ -428,10 +453,88 @@
         "prefers_notification_style",
         "course_code",
         "project_title",
-        "topic_of"
+        "topic_of",
+        "url_of",
+        "duration_of"
       ],
       "title": "Predicate",
       "type": "string"
+    },
+    "PreferenceKind": {
+      "description": "What a stated preference is about. Each kind is a ``prefers_*`` claim predicate.",
+      "enum": [
+        "format",
+        "notification_style"
+      ],
+      "title": "PreferenceKind",
+      "type": "string"
+    },
+    "PreferencePolarity": {
+      "enum": [
+        "prefers",
+        "avoids"
+      ],
+      "title": "PreferencePolarity",
+      "type": "string"
+    },
+    "PreferenceProposal": {
+      "additionalProperties": false,
+      "description": "A preference the text states (REQ-4.7-02): ``value`` is what is preferred or avoided,\nas written (\"bullet points\", \"no email after 9 pm\" → avoids \"email after 9 pm\"). It is\nstated, never inferred from behaviour; behaviour observations are SRS 4.14's.",
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
+        },
+        "kind": {
+          "const": "preference",
+          "default": "preference",
+          "title": "Kind",
+          "type": "string"
+        },
+        "polarity": {
+          "$ref": "#/$defs/PreferencePolarity",
+          "default": "prefers"
+        },
+        "preference_kind": {
+          "$ref": "#/$defs/PreferenceKind"
+        },
+        "subject_ref": {
+          "maxLength": 32,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Subject Ref",
+          "type": "string"
+        },
+        "value_text": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Value Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidence",
+        "evidence",
+        "subject_ref",
+        "preference_kind",
+        "value_text"
+      ],
+      "title": "PreferenceProposal",
+      "type": "object"
     },
     "RelationProposal": {
       "additionalProperties": false,
@@ -450,6 +553,10 @@
           "minItems": 1,
           "title": "Evidence",
           "type": "array"
+        },
+        "extractor": {
+          "$ref": "#/$defs/Extractor",
+          "default": "model"
         },
         "info_type": {
           "$ref": "#/$defs/InfoType",
@@ -607,7 +714,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:extraction-result",
+  "$id": "urn:autonoetic:contracts:1.12.0:extraction-result",
   "additionalProperties": false,
   "description": "Model output for one extraction run over one document version.",
   "properties": {
@@ -624,6 +731,7 @@
             "commitment": "#/$defs/CommitmentProposal",
             "entity_mention": "#/$defs/EntityMentionProposal",
             "goal": "#/$defs/GoalProposal",
+            "preference": "#/$defs/PreferenceProposal",
             "relation": "#/$defs/RelationProposal"
           },
           "propertyName": "kind"
@@ -643,6 +751,9 @@
           },
           {
             "$ref": "#/$defs/GoalProposal"
+          },
+          {
+            "$ref": "#/$defs/PreferenceProposal"
           }
         ]
       },

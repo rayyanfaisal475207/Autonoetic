@@ -425,6 +425,7 @@ def add_role_claims(
                     if subject is None or subject.ref == person.ref:
                         continue
                     claim = DraftClaim(
+                        origin="deterministic",
                         subject=subject.ref,
                         predicate=Predicate.SUPERVISED_BY,
                         object=person.ref,
@@ -440,6 +441,7 @@ def add_role_claims(
                     if target is None or target.ref == person.ref:
                         continue  # the document's subject, as for an authority role
                     claim = DraftClaim(
+                        origin="deterministic",
                         subject=person.ref,
                         predicate=Predicate.WORKS_ON,
                         object=target.ref,

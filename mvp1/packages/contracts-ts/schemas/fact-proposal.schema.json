@@ -39,7 +39,9 @@
         "prefers_notification_style",
         "course_code",
         "project_title",
-        "topic_of"
+        "topic_of",
+        "url_of",
+        "duration_of"
       ],
       "title": "Predicate",
       "type": "string"
@@ -59,7 +61,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:fact-proposal",
+  "$id": "urn:autonoetic:contracts:1.12.0:fact-proposal",
   "additionalProperties": false,
   "properties": {
     "claim_stability": {

@@ -2,6 +2,12 @@
 
 Record every contract change here, with its compatibility class (major / minor / patch).
 
+## 1.12.0 — 2027-01-01 (MVP 1–3 completion, R6) — minor, additive
+
+- `extraction.Extractor` (`model`, `deterministic`) and `extractor` on every proposal, defaulting to `model`, so every stored proposal validates unchanged. A claim added by a pattern extractor (dates, email addresses, URLs, course codes, durations) says `deterministic` (REQ-4.7-01).
+- `extraction.Predicate`: `url_of` (an entity's web address; stable) and `duration_of` (how long an event or piece of work lasts; time-sensitive). Migration 0062 adds them to the `facts` predicate check.
+- `extraction.PreferenceProposal` (`kind: "preference"`; REQ-4.7-02): `subject_ref`, `preference_kind` (`format`, `notification_style`), `value_text`, `polarity` (`prefers`, `avoids`), confidence and evidence. It is in the `ExtractionProposal` union, and its subject must be a mention of the same result. Preferences stay `prefers_*` claims: `PreferenceProposal.as_claim()` gives the claim and `preference_of(claim)` reads one back. `avoids` is the claim qualifier `avoid` (`AVOID_QUALIFIER`); a `prefers_*` claim without a qualifier, as every one before 1.12.0, is `prefers`.
+
 ## 1.11.0 — 2027-01-01 (MVP 1–3 completion, R5) — minor, additive
 
 - `planning.PlanTrigger.EVIDENCE_CHANGED` (`evidence_changed`): a fact a proposed plan cites was corrected, replaced or deleted, so the plan is made again (REQ-4.7-16). Migration 0061 adds it to the `plan_proposals` and `plan_triggers` checks. Every existing envelope and plan validates unchanged.
