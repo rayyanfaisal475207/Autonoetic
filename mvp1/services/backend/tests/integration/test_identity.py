@@ -185,8 +185,8 @@ def test_the_same_address_across_sources_is_one_person(database: Database, tenan
             " ORDER BY created_at, decision"
         )  # fmt: skip
         assert {tuple(d) for d in decisions} == {
-            ("create", "NO_CANDIDATE", "identity-policy-v1.1"),
-            ("link", "EMAIL_EXACT", "identity-policy-v1.1"),
+            ("create", "NO_CANDIDATE", "identity-policy-v1.2"),
+            ("link", "EMAIL_EXACT", "identity-policy-v1.2"),
         }
         # Seen again from the same item: the same mention, nothing new decided.
         assert _resolve(session, tenant, name="Sara Ahmed", email="sara@example.edu",
@@ -221,9 +221,9 @@ def test_a_shared_name_alone_never_merges_and_asks_with_context_or_a_new_address
             " features->>'same_name_new_address' FROM identity_candidates ORDER BY created_at",
         )
         assert [tuple(p) for p in pairs] == [
-            ("needs_review", "ask_user", "identity-policy-v1.1", "true", "true"),
-            ("needs_review", "ask_user", "identity-policy-v1.1", "false", "true"),
-            ("needs_review", "ask_user", "identity-policy-v1.1", "false", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.2", "true", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.2", "false", "true"),
+            ("needs_review", "ask_user", "identity-policy-v1.2", "false", "true"),
         ]
         # The three Ali Khans are one question: one feed item, not one per pair (M3-22b).
         feed = _rows(session, "SELECT kind, need_type, topic_key, status, title FROM notifications")
@@ -334,6 +334,51 @@ def test_an_extracted_name_never_merges_without_an_exact_address(
         assert named.entity_id != header.entity_id and named.created
         assert again.entity_id == named.entity_id  # the same name in the same document
         assert with_address.entity_id == header.entity_id and with_address.reason == "EMAIL_EXACT"
+
+
+def test_a_known_full_name_in_a_document_is_a_question_unless_two_people_have_it(
+    database: Database, tenant: Tenant
+) -> None:
+    """M3-26: "Hira Siddiqui" in a document beside the Hira Siddiqui of an email header, with
+    nothing in common, is one question, never a merge. A full name two people are known to
+    have (two addresses on one invite) is not asked about on the name alone."""
+    with tenant_transaction(database.app, tenant.user_id) as session:
+        uploads = source(session, tenant.user_id, "upload", START)
+        mail, doc, notes = (item(session, tenant.user_id, uploads, START, "upload") for _ in "123")
+        invite_item = item(session, tenant.user_id, tenant.source_id, START, "calendar_event")
+        header = _resolve(session, tenant, name="Hira Siddiqui", email="hira@example.edu",
+                          source_item_id=mail, source_type=SourceType.EML)  # fmt: skip
+        named = _resolve(session, tenant, name="Dr. Hira Siddiqui", source_item_id=doc,
+                         source_type=SourceType.EXTRACTION, origin=Origin.EXTRACTION,
+                         evidence_id=_evidence(session, tenant, doc))  # fmt: skip
+        assert header and named and named.created and named.entity_id != header.entity_id
+        assert named.reason == "REVIEW_SAME_FULL_NAME" and len(named.review) == 1
+        pair = _rows(
+            session,
+            "SELECT status, band, features->>'same_full_name', features->>'context_overlap'"
+            " FROM identity_candidates WHERE entity_id = :e",
+            e=named.entity_id,
+        )
+        assert [tuple(r) for r in pair] == [("needs_review", "ask_user", "true", "false")]
+        # A first name alone, or an initial, is not a full name: no question without context.
+        short = _resolve(session, tenant, name="H. Siddiqui", source_item_id=notes,
+                         source_type=SourceType.EXTRACTION, origin=Origin.EXTRACTION,
+                         evidence_id=_evidence(session, tenant, notes))  # fmt: skip
+        assert short and short.review == []
+
+        # Two Ali Khans on one invite are two people (kept separate on that evidence) ...
+        for email in ("ali.khan@student.example.edu", "ali.khan.ta@example.edu"):
+            observe(session, tenant.user_id, invite_item, START, name="Ali Khan", email=email)
+        assert intake_item(session, tenant.user_id, invite_item, START) == 2
+        # ... so "Ali Khan" in a document points at neither, and is not asked about.
+        other = item(session, tenant.user_id, uploads, START, "upload")
+        ali = _resolve(session, tenant, name="Ali Khan", source_item_id=other,
+                       source_type=SourceType.EXTRACTION, origin=Origin.EXTRACTION,
+                       evidence_id=_evidence(session, tenant, other))  # fmt: skip
+        assert ali and ali.created and ali.review == []
+        assert ali.reason == "NAME_ONLY_NO_CONTEXT"
+        merged = _rows(session, "SELECT count(*) FROM entity_redirects")
+        assert merged[0][0] == 0  # nothing was merged on a name
 
 
 def test_i_and_the_users_addresses_are_the_user(database: Database, tenant: Tenant) -> None:
