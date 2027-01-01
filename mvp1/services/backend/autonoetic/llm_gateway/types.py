@@ -31,7 +31,7 @@ class Outcome(StrEnum):
     OVER_BUDGET = "over_budget"  # refused by the spend cap
     ERROR = "error"  # the provider failed
     CIRCUIT_OPEN = "circuit_open"  # skipped: the target's circuit is open (REQ-4.22-04)
-    TEMPLATE = "template"  # every model step failed; the caller's template answered
+    TEMPLATE = "template"  # every model step failed; the route's template answered
     UNAVAILABLE = "unavailable"  # every step failed and there was no template: abstain
 
 
@@ -163,6 +163,12 @@ class Provenance:
     @property
     def fallback_used(self) -> bool:
         return any(s.step != "champion" and s.outcome in ("ok", "repaired") for s in self.steps)
+
+    @property
+    def template_used(self) -> bool:
+        """The output is a fixed template (REQ-4.22-06): no model wrote it, and the product says
+        so. ``params["template"]`` names which."""
+        return any(s.step == "template" for s in self.steps)
 
 
 @dataclass(frozen=True, slots=True)

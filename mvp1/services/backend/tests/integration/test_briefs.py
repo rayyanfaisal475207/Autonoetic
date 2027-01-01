@@ -476,6 +476,15 @@ def test_a_model_failure_gives_the_template_brief(
     assert brief["meeting_purpose"]["text"] == "StudySync review (about StudySync)"
     assert brief["talking_points"] and all(p["evidence_ids"] for p in brief["talking_points"])
     assert brief["participants"] and brief["deadlines"]
+    # REQ-4.22-06: the gateway's template step, named on the run's trace.
+    [(trace, reason)] = owner_rows(
+        pipe.db,
+        "SELECT t.trace, r.termination_reason FROM decision_traces t"
+        " JOIN agent_runs r ON r.id = t.run_id WHERE t.run_id = :r",
+        r=brief["agent_run_id"],
+    )
+    assert reason == "MODEL_FAILED"
+    assert (trace["template"], trace["template_version"]) == ("brief_shell", "template-replies-v1")
 
 
 def test_a_meeting_with_too_little_evidence_gets_a_minimal_brief_with_gaps(

@@ -606,16 +606,68 @@ def test_returning_after_three_days_is_recorded_when_something_changed(
     app_session(plain, tenant, start - timedelta(hours=2), start - HOUR)
     back = start - HOUR + timedelta(days=3)
     app_session(plain, tenant, back, back)
-    assert found(plain, tenant, kind, back) == []  # nothing changed while away
+    assert found(plain, tenant, kind, back) == []  # no permitted source: nothing to catch up on
     with_plan(plain, tenant, script)
     [need] = found(plain, tenant, kind, back)
     assert need.status is NeedStatus.DETECTED and need.finding.margin == pytest.approx(3)
     assert need.card is None  # detected and recorded only (D-01)
     assert [s.kind for s in need.finding.subjects] == [SubjectKind.SOURCE]
     assert need.finding.subjects[0].id == upload_source(plain, tenant)
+    assert need.finding.reasons == ["RETURNED_AFTER_ABSENCE", "SOURCES_CHANGED"]
+    assert need.finding.state["changes"] == 1 and "template" not in need.finding.state
     # It holds for a day.
     assert len(found(plain, tenant, kind, back + 24 * HOUR - MINUTE)) == 1
     assert found(plain, tenant, kind, back + 24 * HOUR) == []
+
+
+def test_a_quiet_absence_is_still_a_catch_up_that_says_nothing_important_changed(
+    plain: GraphPipeline,
+    tenant: Tenant,  # noqa: F811
+    script: Script,  # noqa: F811
+) -> None:
+    """REQ-4.19-02: due on the first session after 3 days away, whether or not anything changed;
+    with no change it says "Nothing important changed" rather than pad."""
+    kind, start = NeedType.CATCHUP_DUE, plain.clock.now()
+    with_plan(plain, tenant, script)  # the upload is older than the checkpoint
+    app_session(plain, tenant, start + HOUR, start + 2 * HOUR)
+    back = start + 2 * HOUR + timedelta(days=3)
+    app_session(plain, tenant, back, back)
+    [need] = found(plain, tenant, kind, back)
+    assert need.status is NeedStatus.DETECTED and need.card is None
+    assert need.finding.reasons == ["RETURNED_AFTER_ABSENCE", "NOTHING_IMPORTANT_CHANGED"]
+    assert need.finding.state["changes"] == 0
+    assert need.finding.state["template"] == "catchup_shell"  # "Nothing important changed."
+    assert need.finding.state["template_version"] == "template-replies-v1"
+    assert [s.id for s in need.finding.subjects] == [upload_source(plain, tenant)]
+    # Nothing from a source deleted during the gap: with no other source, no catch-up.
+    owner_update(
+        plain, "UPDATE source_items SET status = 'deleted' WHERE user_id = :u", u=tenant.user_id
+    )
+    assert found(plain, tenant, kind, back) == []
+
+
+def test_the_catch_up_is_due_once_three_days_pass_ready_for_the_first_session_back(
+    plain: GraphPipeline,
+    tenant: Tenant,  # noqa: F811
+    script: Script,  # noqa: F811
+) -> None:
+    """REQ-4.19-02: due after 3 days without a session, before the user is back, and renewed
+    for each 24-hour window while they stay away."""
+    kind, start = NeedType.CATCHUP_DUE, plain.clock.now()
+    with_plan(plain, tenant, script)
+    last = app_session(plain, tenant, start + HOUR, start + 2 * HOUR)
+    left = start + 2 * HOUR
+    assert found(plain, tenant, kind, left + timedelta(days=3) - MINUTE) == []
+    [need] = found(plain, tenant, kind, left + timedelta(days=3, hours=12))
+    assert need.status is NeedStatus.DETECTED and need.card is None
+    assert need.finding.reasons == ["AWAY_3_DAYS", "NOTHING_IMPORTANT_CHANGED"]
+    assert need.finding.state["last_session"] == str(last)
+    assert need.finding.valid_until == left + timedelta(days=4)
+    assert need.finding.margin == pytest.approx(3)
+    # Still away a day later: the next window's need.
+    [later] = found(plain, tenant, kind, left + timedelta(days=4, hours=1))
+    assert later.finding.topic_key != need.finding.topic_key
+    assert later.finding.valid_until == left + timedelta(days=5)
 
 
 def test_a_shorter_absence_is_no_catch_up(

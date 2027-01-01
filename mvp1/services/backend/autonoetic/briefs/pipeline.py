@@ -53,6 +53,7 @@ from autonoetic.briefs.from_slots import Frame
 from autonoetic.briefs.generate import (
     R8_PROMPT,
     ROUTE,
+    ShellGivenError,
     generate,
     prompt_of,
     template_draft,
@@ -334,6 +335,12 @@ def compose(
     except LimitReachedError as limit:
         trace["model_attempts"] = attempts
         return template, GenerationMode.TEMPLATE, limit.reason_code
+    except ShellGivenError as shell:
+        # REQ-4.22-06: the gateway's template step; the trace names the template.
+        trace["model_attempts"] = attempts
+        trace["template"] = shell.template
+        trace["template_version"] = shell.template_version
+        return template, GenerationMode.TEMPLATE, "MODEL_FAILED"
     except GatewayError as error:
         trace["model_attempts"] = attempts
         trace["model_error"] = type(error).__name__

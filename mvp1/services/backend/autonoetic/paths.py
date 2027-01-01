@@ -27,6 +27,7 @@ CONFIG_MODULES = (
     "autonoetic.briefing.config",
     "autonoetic.identity.policy",
     "autonoetic.llm_gateway.registry",
+    "autonoetic.model_templates",
     "autonoetic.notifications.config",
     "autonoetic.planning.config",
     "autonoetic.planning.drift",

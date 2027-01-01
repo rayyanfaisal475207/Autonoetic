@@ -13,8 +13,10 @@ the gateway:
    output, validates the reply against the Pydantic type, asking the model **once** to repair
    an invalid reply (E03);
 4. walks the fallback chain when the champion fails (REQ-4.22-06): champion, then the route's
-   approved fallback (R0 and R1 outputs only), then the caller's template where it gives one,
-   then abstention (``ModelUnavailableError``, which callers already treat as a model failure).
+   approved fallback (R0 and R1 outputs only), then a template where the route may have one
+   (``model_templates.py``: the caller's, or for text the configured one; a route that states facts
+   refuses a template), then abstention (``ModelUnavailableError``, which callers already
+   treat as a model failure).
    A target whose circuit is open is skipped (``breaker.py``);
 5. records tokens, latency and cost (E26, E28), one record per step, and returns the output
    with its provenance, the chain's steps included (codes only).
@@ -42,6 +44,7 @@ from autonoetic.llm_gateway.errors import (
     PolicyBlockedError,
     ProviderError,
     StructuredOutputError,
+    TemplateRefusedError,
     UnknownRouteError,
 )
 from autonoetic.llm_gateway.policy import ProviderPolicy, SpendCap
@@ -62,6 +65,7 @@ from autonoetic.llm_gateway.types import (
     ProviderKind,
     StructuredResult,
 )
+from autonoetic.model_templates import TemplateSet, default_templates
 
 Operation = Literal["generate", "generate_structured", "embed"]
 _FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
@@ -198,6 +202,7 @@ class LlmGateway:
         retries: int = 1,
         breakers: Breakers | None = None,
         secrets: Sequence[str] = (),
+        templates: TemplateSet | None = None,
     ) -> None:
         """``secrets``: values that must never reach a model (the settings' secrets,
         REQ-4.22-07): a call whose messages contain one is refused and audited. Only values
@@ -214,6 +219,7 @@ class LlmGateway:
         self.retries = retries
         self.breakers = breakers or Breakers()
         self._secrets = tuple(s for s in secrets if guarded_secret(s))
+        self.templates = templates or default_templates()
 
     @property
     def routes(self) -> dict[str, ModelRoute]:
@@ -238,7 +244,8 @@ class LlmGateway:
         params: GenerationParams | None = None,
         template: Callable[[], str] | None = None,
     ) -> GenerateResult:
-        """``template``: the text to give when every model step fails (REQ-4.22-06)."""
+        """``template``: the text to give when every model step fails (REQ-4.22-06); without
+        one, a route with a configured template gives its text."""
 
         def run(call: _Call) -> GenerateResult:
             used = params or call.route.params
@@ -246,6 +253,9 @@ class LlmGateway:
             record = self._finish(call, Outcome.OK)
             return GenerateResult(completion.text, call.provenance(used), record)
 
+        configured = self.templates.for_route(route)
+        if template is None and configured is not None:
+            template = partial(str, configured.text)
         fill = None if template is None else partial(_text_from, template)
         return self._chain(ctx, route, "generate", run, fill)
 
@@ -334,6 +344,10 @@ class LlmGateway:
         route = self._routes.get(route_name)
         if route is None:
             raise UnknownRouteError(f"no model route named {route_name!r}")
+        allowed = self.templates.for_route(route_name)
+        if fill is not None and allowed is None:
+            # A route that states facts abstains: a fixed reply never stands in for it.
+            raise TemplateRefusedError(f"route {route_name!r} may not use a template")
         targets: list[tuple[ChainStepName, ModelRoute]] = [("champion", route)]
         if route.fallback is not None:
             targets.append(("fallback", route.fallback))
@@ -373,11 +387,14 @@ class LlmGateway:
         # Steps that call no model (an open circuit, the template, abstention) are counted on
         # the chain metric and kept in the steps, but write no usage record: usage counts calls.
         reason = steps[-1].reason or steps[-1].outcome
-        if fill is not None:
+        if fill is not None and allowed is not None:
             _count_step(route_name, "template", Outcome.TEMPLATE)
             record = self._step_record(ctx, route_name, operation, "template", Outcome.TEMPLATE)
-            steps.append(ChainStep("template", TEMPLATE, TEMPLATE, "template", reason))
-            return fill(self._template_provenance(ctx, route_name, steps), record)
+            # The step names the template: the trace says which fixed reply was given.
+            steps.append(ChainStep("template", TEMPLATE, allowed.template_id, "template", reason))
+            provenance = self._template_provenance(ctx, route_name, steps)
+            params = {"template": allowed.template_id, "template_version": self.templates.version}
+            return fill(replace(provenance, params=params), record)
 
         _count_step(route_name, "abstain", Outcome.UNAVAILABLE)
         steps.append(ChainStep("abstain", TEMPLATE, TEMPLATE, "unavailable", reason))
