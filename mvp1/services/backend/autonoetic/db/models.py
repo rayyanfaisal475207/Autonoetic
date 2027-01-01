@@ -1113,6 +1113,13 @@ class FeedbackEvent(Base):
     response: Mapped[dict[str, Any]]
     created_at: Mapped[datetime]
     undoes: Mapped[UUID | None] = mapped_column(default=None)  # an undo's rating (0037)
+    # Handling (0058): only these and ``handler_status``/``response`` may change, and only
+    # along the moves ``autonoetic_contracts.feedback.FEEDBACK_STATUS_MOVES`` lists.
+    reject_reason: Mapped[str | None] = mapped_column(Text, default=None)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    round: Mapped[int] = mapped_column(Integer, default=1)
+    last_error: Mapped[str | None] = mapped_column(Text, default=None)
+    handled_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 # --- Suggestion v0 (migration 0015, MVP1 10) ------------------------------------------------------
@@ -1149,6 +1156,10 @@ class Suggestion(Base):
     delivery_band: Mapped[str | None] = mapped_column(Text, default=None)
     action_affordance: Mapped[str | None] = mapped_column(Text, default=None)
     as_question: Mapped[bool] = mapped_column(Boolean, default=False)
+    # What became of it after it was shown, as the user reported it (migration 0058):
+    # ``ignored`` or an action outcome (``acted``, ``completed``, ``not_completed``).
+    engagement: Mapped[str | None] = mapped_column(Text, default=None)
+    engagement_at: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class SuggestionEvidence(Base):

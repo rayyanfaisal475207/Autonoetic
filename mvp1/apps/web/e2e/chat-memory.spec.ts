@@ -93,7 +93,7 @@ test("chat: streams a cited answer, opens the evidence at its span, and records 
     }
     if (path === "/api/v1/feedback" && method === "POST") {
       state.feedback.push(route.request().postDataJSON() as object);
-      return json(route, 200, { id: "fb", target_type: "message", target_id: "a1", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false }).then(() => true);
+      return json(route, 200, { id: "fb", target_type: "message", target_id: "a1", feedback_type: "relevant", handler_status: "applied", result: {}, replayed: false }).then(() => true);
     }
     return false;
   });

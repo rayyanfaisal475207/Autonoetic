@@ -182,7 +182,7 @@ test("chat and the evidence inspector work with the keyboard alone", async ({ pa
       return true;
     }
     if (path === "/api/v1/feedback" && method === "POST") {
-      await json(route, 200, { id: "fb", target_type: "citation", target_id: "a1", feedback_type: "relevant", handler_status: "pending",
+      await json(route, 200, { id: "fb", target_type: "citation", target_id: "a1", feedback_type: "relevant", handler_status: "applied",
         result: {}, replayed: false });
       return true;
     }

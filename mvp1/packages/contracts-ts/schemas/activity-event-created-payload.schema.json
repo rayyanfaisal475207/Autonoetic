@@ -43,6 +43,9 @@
         "app.suggestion_dismissed",
         "app.suggestion_snoozed",
         "app.suggestion_ignored",
+        "app.suggestion_acted",
+        "app.suggestion_completed",
+        "app.suggestion_not_completed",
         "app.notification_delivered",
         "app.notification_opened",
         "app.format_preference_stated",
@@ -62,7 +65,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.9.0:activity-event-created-payload",
+  "$id": "urn:autonoetic:contracts:1.10.0:activity-event-created-payload",
   "additionalProperties": false,
   "description": "``activity_event.created`` (reserved since 1.0.0, typed in 1.7.0): consumed by the\nfeature service (C21) to recompute within 5 minutes (REQ-4.14-02).",
   "properties": {

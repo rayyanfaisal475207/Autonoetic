@@ -102,6 +102,29 @@ describe("FactDetail", () => {
     });
   });
 
+  it("shows saving, then an error with retry when the correction could not be saved (TC-4.17-03)", async () => {
+    let status = "pending";
+    const fb = "0194d6a8-0000-7000-8000-00000000fb01";
+    const saved = { id: fb, target_type: "fact", target_id: FACT_ID, feedback_type: "correct", result: {}, replayed: false };
+    const calls = mockApi({
+      [`GET /api/v1/memory/facts/${FACT_ID}`]: { status: 200, body: fact() },
+      "POST /api/v1/feedback": { status: 202, body: { ...saved, handler_status: "pending" } },
+      [`GET /api/v1/feedback/${fb}`]: () => ({ status: 200, body: { ...saved, handler_status: status } }),
+      [`POST /api/v1/feedback/${fb}/retry`]: { status: 200, body: { ...saved, handler_status: "applied" } },
+    });
+    renderWithQuery(<FactDetail factId={FACT_ID} />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Correct value"), "Saturday 28 March 2026, 10:00");
+    await user.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
+    status = "dead";
+    expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("couldn't be saved. Try again.");
+    await user.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+    expect(calls.filter((c) => c.method === "POST" && c.path === "/api/v1/feedback")).toHaveLength(1);
+    expect(calls.some((c) => c.path === `/api/v1/feedback/${fb}/retry`)).toBe(true);
+  });
+
   it("explains a stale write and deletes after confirmation", async () => {
     const calls = mockApi({
       [`GET /api/v1/memory/facts/${FACT_ID}`]: { status: 200, body: fact() },

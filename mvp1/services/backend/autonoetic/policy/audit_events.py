@@ -95,6 +95,7 @@ SECURITY_ONLY = frozenset(
         "webhook.rejected",
         "source.registered",
         "deletion.graph_verified",
+        "feedback.foreign_target",  # a cross-user attempt (R2)
     }
 )
 

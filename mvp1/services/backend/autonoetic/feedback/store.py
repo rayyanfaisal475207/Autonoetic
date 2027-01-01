@@ -522,6 +522,9 @@ def ratings_of(
             " WHERE e.target_type = :k AND e.target_id = :i"
             " AND e.citation_ref IS NOT DISTINCT FROM CAST(:r AS uuid)"
             " AND e.feedback_type = ANY(:types)"
+            # Only what was applied counts: never a rejected, dead or still pending event
+            # (the one being applied is pending until its handler is done, 0058).
+            " AND e.handler_status = 'applied'"
             # A rating that was undone counts as never given (an undo names it, 0037).
             " AND NOT EXISTS (SELECT 1 FROM feedback_events u WHERE u.user_id = e.user_id"
             " AND u.undoes = e.id) ORDER BY e.seq"
@@ -549,9 +552,9 @@ def record_relevance(
     label: str,
     now: datetime,
 ) -> dict[str, Any]:
-    """Apply one relevance rating of a cited item (call before the event is stored, in the
-    same transaction). The result says which signature it counted for and the item's weight
-    there now; ``weights_changed`` is false for a repeat of the latest rating."""
+    """Apply one relevance rating of a cited item (call while the event is pending, in the
+    transaction that marks it applied). The result says which signature it counted for and the
+    item's weight there now; ``weights_changed`` is false for a repeat of the latest rating."""
     lock_feedback(session, user_id)
     item = cited_items(session, [(answer_id, ref)]).get((answer_id, ref))
     question = questions_of(session, [answer_id]).get(answer_id)
@@ -596,8 +599,9 @@ def record_trust(
     label: str,
     now: datetime,
 ) -> dict[str, Any]:
-    """Apply one convincing rating of an explanation (before the event is stored, in the same
-    transaction). Only ``explanation_trust`` changes: never a signature or a weight."""
+    """Apply one convincing rating of an explanation (while the event is pending, in the
+    transaction that marks it applied). Only ``explanation_trust`` changes: never a signature or
+    a weight."""
     lock_feedback(session, user_id)
     before = load_state(session, user_id, parts=TRUST_PARTS)
     previous = _latest_rating(session, target_type, target_id)
@@ -626,10 +630,10 @@ def record_acceptance(
     outcome: str,
     now: datetime,
 ) -> bool:
-    """Count one accept or reject outcome (``accept``, ``reject``, ``dismiss``) in the
-    acceptance statistics (before the event is stored, in the same transaction). Measurement
-    only: never a weight, trust, a timing statistic or a suggestion's state. False when it
-    changes nothing (the same outcome again)."""
+    """Count one accept or reject outcome (``accept``, ``reject``, ``dismiss``) in the acceptance
+    statistics (while the event is pending, in the transaction that marks it applied).
+    Measurement only: never a weight, trust, a timing statistic or a suggestion's state. False
+    when it changes nothing (the same outcome again)."""
     lock_feedback(session, user_id)
     before = load_state(session, user_id, parts=ACCEPTANCE_PARTS)
     previous = _standing(ratings_of(session, "suggestion", suggestion_id, None, list(ACCEPTANCE)))
@@ -687,8 +691,8 @@ def record_timing(
     timezone: str,
     now: datetime,
 ) -> bool:
-    """Count timing feedback (``snooze``, ``not_now``) in the Timing Engine's statistics
-    (before the event is stored, in the same transaction), in the local hour bin of
+    """Count timing feedback (``snooze``, ``not_now``) in the Timing Engine's statistics (while the
+    event is pending, in the transaction that marks it applied), in the local hour bin of
     ``timezone``. Only ``timing_feedback_stats`` changes: never the acceptance statistics, a
     need label, fact truth or a weight. False when it changes nothing (the same again)."""
     lock_feedback(session, user_id)
@@ -735,9 +739,9 @@ def _plan_standing(rated: Sequence[Rating]) -> tuple[str, date] | None:
 def record_plan(
     session: Session, user_id: UUID, *, suggestion_id: UUID, label: str, now: datetime
 ) -> bool:
-    """Count a suggestion's outcome for the goals it is about (before the event is stored, in
-    the same transaction): the plan-suggestion counts drift reads (REQ-4.13-14). A suggestion
-    about no goal changes nothing. Only ``plan_suggestion_counts`` changes."""
+    """Count a suggestion's outcome for the goals it is about (while the event is pending, in the
+    transaction that marks it applied): the plan-suggestion counts drift reads (REQ-4.13-14). A
+    suggestion about no goal changes nothing. Only ``plan_suggestion_counts`` changes."""
     goals = plan_goals(session, [suggestion_id]).get(suggestion_id, ())
     if not goals:
         return False
@@ -882,16 +886,18 @@ class LoggedRating:
 
 def _events(session: Session) -> list[LoggedRating]:
     """Relevance ratings of cited items, convincing ratings of explanations and suggestion
-    outcomes, in the order they were applied."""
+    outcomes that were applied, in the order they were stored (the latest by creation time
+    wins: an event applied after a later one changed nothing, ``feedback.handlers``)."""
     rows = session.execute(
         text(
             "SELECT e.id, e.target_type, e.target_id, e.citation_ref, e.feedback_type,"
             " e.created_at, s.rule, e.payload->>'timezone'"
             " FROM feedback_events e LEFT JOIN suggestions s"
             " ON e.target_type = 'suggestion' AND s.id = e.target_id"
-            " WHERE (e.target_type = 'citation' AND e.feedback_type = ANY(:r))"
+            " WHERE e.handler_status = 'applied' AND ("
+            "(e.target_type = 'citation' AND e.feedback_type = ANY(:r))"
             " OR (e.target_type = ANY(:e) AND e.feedback_type = ANY(:t))"
-            " OR (e.target_type = 'suggestion' AND e.feedback_type = ANY(:a)) ORDER BY e.seq"
+            " OR (e.target_type = 'suggestion' AND e.feedback_type = ANY(:a))) ORDER BY e.seq"
         ),
         {
             "r": list(RELEVANCE),

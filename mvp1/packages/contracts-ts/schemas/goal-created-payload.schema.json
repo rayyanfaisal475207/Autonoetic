@@ -23,7 +23,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.9.0:goal-created-payload",
+  "$id": "urn:autonoetic:contracts:1.10.0:goal-created-payload",
   "additionalProperties": false,
   "description": "``goal.created``: a goal was created, as a draft unless the user confirmed it at once.",
   "properties": {

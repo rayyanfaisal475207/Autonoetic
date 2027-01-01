@@ -23,6 +23,7 @@ from autonoetic_contracts.events import (
     ConflictOpenedPayload,
     ConflictResolvedPayload,
     EventEnvelope,
+    FeedbackAcceptedPayload,
     GoalCreatedPayload,
     GoalStatusChangedPayload,
     MilestoneChangedPayload,
@@ -103,6 +104,7 @@ PUBLIC_CONTRACTS: dict[str, Any] = {
     "notification-scheduled-payload": NotificationScheduledPayload,
     "notification-cancelled-payload": NotificationCancelledPayload,
     "notification-receipt-payload": NotificationReceiptPayload,
+    "feedback-accepted-payload": FeedbackAcceptedPayload,
 }
 
 MVP3_API_COMPONENTS: tuple[Any, ...] = (

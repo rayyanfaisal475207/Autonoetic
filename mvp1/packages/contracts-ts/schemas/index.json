@@ -1,5 +1,5 @@
 {
-  "contracts_version": "1.9.0",
+  "contracts_version": "1.10.0",
   "schemas": [
     "activity-event-created-payload.schema.json",
     "activity-event.schema.json",
@@ -14,6 +14,7 @@
     "extraction-gold-span.schema.json",
     "extraction-result.schema.json",
     "fact-proposal.schema.json",
+    "feedback-accepted-payload.schema.json",
     "goal-created-payload.schema.json",
     "goal-milestone.schema.json",
     "goal-status-changed-payload.schema.json",

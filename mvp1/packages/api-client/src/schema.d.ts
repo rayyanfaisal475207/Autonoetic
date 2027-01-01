@@ -1560,7 +1560,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Give Feedback */
+        /**
+         * Give Feedback
+         * @description Store one typed feedback event, then apply its handler (REQ-4.17-01, -04, -07). 200 when
+         *     applied; 202 when stored but not applied yet (``pending``: retried in the background, poll
+         *     ``GET /feedback/{id}``); a refusal is stored as rejected and answered with its problem.
+         */
         post: operations["give_feedback_api_v1_feedback_post"];
         delete?: never;
         options?: never;
@@ -1583,6 +1588,48 @@ export interface paths {
         get: operations["read_trust_api_v1_feedback_trust_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Feedback
+         * @description One of the caller's feedback events as it stands: the web app polls a ``pending`` one
+         *     until it is applied, or dead (REQ-4.17-07: saving, then an error with retry).
+         */
+        get: operations["read_feedback_api_v1_feedback__feedback_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Feedback
+         * @description Retry a dead-lettered feedback event (REQ-4.17-07): pending again with a new round of
+         *     attempts, the first made now. 409 for an event that isn't dead.
+         */
+        post: operations["retry_feedback_api_v1_feedback__feedback_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3191,7 +3238,7 @@ export interface components {
          * @description The initial allow-list of activity event types (main plan).
          * @enum {string}
          */
-        ActivityType: "calendar.event_scheduled" | "calendar.event_rescheduled" | "calendar.event_cancelled" | "calendar.event_elapsed" | "task.created" | "task.due_changed" | "task.completed" | "task.reopened" | "doc.revised" | "mail.thread_active" | "mail.sent_reply" | "code.commit_pushed" | "code.pr_opened" | "code.pr_merged" | "code.issue_closed" | "app.session" | "app.goal_updated" | "app.checkpoint_reported" | "app.work_session_reported" | "app.suggestion_shown" | "app.suggestion_accepted" | "app.suggestion_rejected" | "app.suggestion_dismissed" | "app.suggestion_snoozed" | "app.suggestion_ignored" | "app.notification_delivered" | "app.notification_opened" | "app.format_preference_stated" | "browser.visit_session";
+        ActivityType: "calendar.event_scheduled" | "calendar.event_rescheduled" | "calendar.event_cancelled" | "calendar.event_elapsed" | "task.created" | "task.due_changed" | "task.completed" | "task.reopened" | "doc.revised" | "mail.thread_active" | "mail.sent_reply" | "code.commit_pushed" | "code.pr_opened" | "code.pr_merged" | "code.issue_closed" | "app.session" | "app.goal_updated" | "app.checkpoint_reported" | "app.work_session_reported" | "app.suggestion_shown" | "app.suggestion_accepted" | "app.suggestion_rejected" | "app.suggestion_dismissed" | "app.suggestion_snoozed" | "app.suggestion_ignored" | "app.suggestion_acted" | "app.suggestion_completed" | "app.suggestion_not_completed" | "app.notification_delivered" | "app.notification_opened" | "app.format_preference_stated" | "browser.visit_session";
         /**
          * AgentRunOut
          * @description The run that produced an answer (REQ-4.22-13): what ran, under which configuration.
@@ -5174,7 +5221,7 @@ export interface components {
              * Feedback Type
              * @enum {string}
              */
-            feedback_type: "correct" | "confirm" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "reject" | "snooze" | "not_now" | "dismiss";
+            feedback_type: "correct" | "confirm" | "save" | "delete" | "relevant" | "not_relevant" | "convincing" | "partial" | "not_convincing" | "accept" | "reject" | "snooze" | "not_now" | "dismiss" | "ignore" | "acted" | "completed" | "not_completed";
             /** Note */
             note?: string | null;
             /** Reason */
@@ -5202,12 +5249,14 @@ export interface components {
              * Handler Status
              * @enum {string}
              */
-            handler_status: "applied" | "pending";
+            handler_status: "pending" | "applied" | "rejected" | "dead";
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Reason */
+            reason?: string | null;
             /**
              * Replayed
              * @default false
@@ -11432,6 +11481,15 @@ export interface operations {
                     "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
+            /** @description Stored; its handler is retrying */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -11459,6 +11517,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrustOut"];
+                };
+            };
+        };
+    };
+    read_feedback_api_v1_feedback__feedback_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_feedback_api_v1_feedback__feedback_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Queued again; still retrying */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -20,6 +20,28 @@ The server now holds the product terms and checks passwords against a common-pas
 - `timezone` at registration and Google sign-up must be an IANA time zone, as `PATCH /profile` already required (422 otherwise).
 - `DocumentOut.searchable` (documents list and detail) is now true only once every chunk of the version is embedded with the deployment's active embedding model. It used to become true at parse time. A parsed document stays `searchable: false` while its projection is pending or failing.
 
+## 2027-01-01 — MVP 1–3 completion R2 Feedback pipeline (REQ-4.17-02, REQ-4.17-04, REQ-4.17-07)
+
+Feedback is stored first and applied by a typed handler afterwards. `FeedbackOut.handler_status` is one of `pending`, `applied`, `rejected` and `dead`. Before, it was `applied` or `pending`, and `pending` meant "stored only".
+
+- `POST /feedback` makes the first attempt at once. Applied answers 200, as before. If the handler fails, the event stays `pending` and the answer is **202**; the worker retries it 5 times with backoff, and after that it is `dead` (nothing changed). The client polls `GET /feedback/{feedback_id}` while it is pending.
+- Invalid feedback is **stored as `rejected`** with `reason` (new on `FeedbackOut`): `type_not_allowed`, `citation_ref_mismatch`, `value_required`, `target_not_found`, `target_closed`, `target_changed`, `target_deleted` or `nothing_to_confirm`. The status codes and details are as before (422, 404, 409, 412). A repeat of the same Idempotency-Key answers the stored rejection again.
+- A target owned by another user answers 404 "no such fact" (or "suggestion", "answer"), the same as a missing one, and writes the security audit event `feedback.foreign_target`.
+- New feedback types:
+  - `save` on a fact: the same as `confirm`.
+  - `ignore`, `acted`, `completed` and `not_completed` on a suggestion. Each sets the suggestion's engagement and records one behaviour input (`app.suggestion_*`). They change nothing else until MVP 4 actions exist.
+- Whole-answer relevance (`relevant` and `not_relevant` on a message) is `applied` once stored. Before, it was `pending`.
+- Undo of a rating that isn't `applied` is 409 "this rating was not saved, so there is nothing to undo".
+
+**Added**
+
+| Route | What it does |
+|---|---|
+| `GET /feedback/{feedback_id}` | The caller's feedback event as `FeedbackOut`, with its `handler_status` and `reason`. 404 if it isn't the caller's. |
+| `POST /feedback/{feedback_id}/retry` | Retries a `dead` event, the user's "Try again". This starts a new round, applied at once (200) or `pending` again (202). Any other status is 409. Needs an Idempotency-Key. |
+
+The new event `feedback.accepted` (contracts 1.10.0) queues a pending event for the worker. The dead-letter counter `autonoetic_feedback_dead_letters_total` pages through the `FeedbackDeadLetters` alert.
+
 ## 2027-01-01 — MVP 1–3 completion R3: connectors and deletion (REQ-4.21-01, REQ-4.2-08, -09, -12, -14, -16, -17; PERF-10)
 
 A source's data can be deleted as a whole. Stop and Delete now works the same way for all six connectors: Calendar, Drive, Gmail, Tasks, Contacts and GitHub. Calendar's `POST /connections/{account_id}/disconnect` with `choice: stop_and_delete` used to answer 422; it now deletes every selected calendar's events. Each source becomes one `source` deletion request: the source and its items are blocked at once, and one `item` request per item runs under it. The source request is `completed` only when every item request is verified at zero residue (E12) and no item of the source is left. Deleting the upload source opens it again, empty. A connector's source can be collected again afresh once its deletion has finished (409 while it runs).

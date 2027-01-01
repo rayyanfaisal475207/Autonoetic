@@ -25,6 +25,12 @@ groups:
         annotations:
           summary: "An event failed for the last time; its work was not done"
 
+      - alert: FeedbackDeadLetters
+        expr: sum(increase(autonoetic_feedback_dead_letters_total[15m])) > 0
+        labels: { severity: page }
+        annotations:
+          summary: "A feedback event was dead-lettered: every attempt of its handler failed"
+
       - alert: EvaluationRegression
         expr: max(autonoetic_eval_regressions) > 0
         labels: { severity: ticket }

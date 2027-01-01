@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic_contracts.events import EventType
+from autonoetic_contracts.feedback import FeedbackType
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     REGISTRY,
@@ -110,6 +111,14 @@ DEAD_LETTER_TASKS = (
 )
 for _event_type in (*(e.value for e in EventType), *DEAD_LETTER_TASKS):
     DEAD_LETTERS.labels(_event_type)
+FEEDBACK_DEAD_LETTERS = Counter(
+    "autonoetic_feedback_dead_letters",
+    "Feedback events dead-lettered: every attempt of their typed handler failed (REQ-4.17-07),"
+    " by feedback type.",
+    ["feedback_type"],
+)
+for _feedback_type in FeedbackType:
+    FEEDBACK_DEAD_LETTERS.labels(_feedback_type.value)
 OUTBOX_BACKLOG = Gauge(
     "autonoetic_outbox_backlog",
     "Outbox events committed but not yet published.",

@@ -16,7 +16,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.9.0:plan-proposed-payload",
+  "$id": "urn:autonoetic:contracts:1.10.0:plan-proposed-payload",
   "additionalProperties": false,
   "description": "``plan.proposed``: a ``PlanProposal`` v1 was stored as proposed (REQ-4.13-17).",
   "properties": {

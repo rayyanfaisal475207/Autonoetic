@@ -25,6 +25,7 @@ from autonoetic_contracts.behaviour import (
     ObservationType,
 )
 from autonoetic_contracts.compat import SchemaVersion, consumer_accepts
+from autonoetic_contracts.feedback import FeedbackHandlerStatus, FeedbackTargetType, FeedbackType
 from autonoetic_contracts.goals import (
     CheckpointReport,
     CheckpointSource,
@@ -350,6 +351,20 @@ class NotificationReceiptPayload(_Payload):
     schedule_status: ScheduleStatus | None = None
 
 
+class FeedbackAcceptedPayload(_Payload):
+    """``feedback.accepted``: a feedback event was stored and accepted, and its typed handler
+    is to run outside the event's transaction (REQ-4.17-07). Written with the event, and again
+    each time the user retries a dead-lettered one: ``round`` counts them (the envelope's
+    aggregate version). IDs and enums only; the event's values stay in ``feedback_events``."""
+
+    feedback_id: UUID
+    target_type: FeedbackTargetType
+    target_id: UUID
+    feedback_type: FeedbackType
+    handler_status: FeedbackHandlerStatus
+    round: Annotated[int, Field(ge=1)]
+
+
 EVENT_PAYLOADS: dict[EventType, type[_Payload]] = {
     EventType.CONFLICT_OPENED: ConflictOpenedPayload,
     EventType.CONFLICT_RESOLVED: ConflictResolvedPayload,
@@ -366,6 +381,7 @@ EVENT_PAYLOADS: dict[EventType, type[_Payload]] = {
     EventType.NOTIFICATION_SCHEDULED: NotificationScheduledPayload,
     EventType.NOTIFICATION_CANCELLED: NotificationCancelledPayload,
     EventType.NOTIFICATION_RECEIPT: NotificationReceiptPayload,
+    EventType.FEEDBACK_ACCEPTED: FeedbackAcceptedPayload,
 }
 """Event types whose payload has a typed model (1.6.0+). The envelope checks these payloads;
 every other type keeps the generic IDs-and-enums payload."""

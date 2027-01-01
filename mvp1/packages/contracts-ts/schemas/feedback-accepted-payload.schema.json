@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "FeedbackHandlerStatus": {
+      "enum": [
+        "pending",
+        "applied",
+        "rejected",
+        "dead"
+      ],
+      "title": "FeedbackHandlerStatus",
+      "type": "string"
+    },
+    "FeedbackTargetType": {
+      "enum": [
+        "fact",
+        "message",
+        "citation",
+        "suggestion"
+      ],
+      "title": "FeedbackTargetType",
+      "type": "string"
+    },
+    "FeedbackType": {
+      "description": "The feedback types of REQ-4.17-02, as the API names them.",
+      "enum": [
+        "correct",
+        "confirm",
+        "save",
+        "delete",
+        "relevant",
+        "not_relevant",
+        "convincing",
+        "partial",
+        "not_convincing",
+        "accept",
+        "reject",
+        "dismiss",
+        "snooze",
+        "not_now",
+        "ignore",
+        "acted",
+        "completed",
+        "not_completed",
+        "undo"
+      ],
+      "title": "FeedbackType",
+      "type": "string"
+    }
+  },
+  "$id": "urn:autonoetic:contracts:1.10.0:feedback-accepted-payload",
+  "additionalProperties": false,
+  "description": "``feedback.accepted``: a feedback event was stored and accepted, and its typed handler\nis to run outside the event's transaction (REQ-4.17-07). Written with the event, and again\neach time the user retries a dead-lettered one: ``round`` counts them (the envelope's\naggregate version). IDs and enums only; the event's values stay in ``feedback_events``.",
+  "properties": {
+    "feedback_id": {
+      "format": "uuid",
+      "title": "Feedback Id",
+      "type": "string"
+    },
+    "feedback_type": {
+      "$ref": "#/$defs/FeedbackType"
+    },
+    "handler_status": {
+      "$ref": "#/$defs/FeedbackHandlerStatus"
+    },
+    "round": {
+      "minimum": 1,
+      "title": "Round",
+      "type": "integer"
+    },
+    "target_id": {
+      "format": "uuid",
+      "title": "Target Id",
+      "type": "string"
+    },
+    "target_type": {
+      "$ref": "#/$defs/FeedbackTargetType"
+    }
+  },
+  "required": [
+    "feedback_id",
+    "target_type",
+    "target_id",
+    "feedback_type",
+    "handler_status",
+    "round"
+  ],
+  "title": "FeedbackAcceptedPayload",
+  "type": "object"
+}

@@ -43,7 +43,7 @@ describe("ChatView", () => {
     const calls = mockApi({
       "GET /api/v1/chat/sessions": { status: 200, body: [SESSION] },
       "GET /api/v1/chat/sessions/s1/messages": () => ({ status: 200, body: messages }),
-      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "pending", result: {}, replayed: false, undo_until: "2999-01-01T00:00:00Z" } },
+      "POST /api/v1/feedback": { status: 200, body: { id: "f1", target_type: "message", target_id: "m2", feedback_type: "relevant", handler_status: "applied", result: {}, replayed: false, undo_until: "2999-01-01T00:00:00Z" } },
       "POST /api/v1/feedback/f1/undo": { status: 200, body: { id: "u1", target_type: "message", target_id: "m2", feedback_type: "undo", handler_status: "applied", result: { undone_id: "f1", restored: "not_relevant" }, replayed: false } },
     });
     stubStream([

@@ -33,6 +33,7 @@
 | `autonoetic_worker_events_total` | counter | event_type, consumer, outcome (`done`, `skipped`, `failed`) | Each consumer's handling of an outbox event. `skipped` = already processed (redelivery) | Dashboard "Worker events" |
 | `autonoetic_projection_lag_seconds` | histogram | consumer | From the event's commit to its consumer finishing it | Dashboard "Projection lag p95" |
 | `autonoetic_dead_letters_total` | counter | event_type | A task failed after its last retry: the work was not done. Every event type and worker task starts at 0, so the first dead letter after a restart is an increase | DeadLetters |
+| `autonoetic_feedback_dead_letters_total` | counter | feedback_type | A feedback event was dead-lettered: its typed handler failed on the first attempt and all 5 retries, so nothing changed and the user sees an error with a retry (REQ-4.17-07). Every feedback type starts at 0 | FeedbackDeadLetters |
 | `autonoetic_outbox_backlog` | gauge | – | Committed outbox events not yet published | Dashboard |
 | `autonoetic_outbox_oldest_unpublished_seconds` | gauge | – | Age of the oldest unpublished event (0 when none) | OutboxBacklog |
 | `autonoetic_outbox_publish_failures_total` | counter | – | Publish attempts that failed (each is retried) | Dashboard |
@@ -66,6 +67,7 @@ Rules: `infra/observability/alerts.yml`. Tests: `infra/observability/alerts.test
 | ApiServerErrors | 5xx share above 2% for 5 minutes | page |
 | OutboxBacklog | oldest unpublished event older than 2 minutes, for 5 minutes | page |
 | DeadLetters | any new dead letter in 15 minutes | page |
+| FeedbackDeadLetters | any feedback event dead-lettered in 15 minutes (REQ-4.17-07); the events are `handler_status = 'dead'` in `feedback_events`, with `last_error` naming the exception class | page |
 | EvaluationRegression | any regression in the latest recorded evaluation run | ticket |
 | FirstTokenSlow | first-token p95 above 3 s for 15 minutes (PERF-03) | ticket |
 | ReconciliationDrift | a reconciliation run in the last day found drift above 0.5% (provisional), or any orphan of deleted data, per store (MVP2 3, REQ-4.8-10); runbook [reconciliation drift](../runbooks/reconciliation-drift.md) | page |
