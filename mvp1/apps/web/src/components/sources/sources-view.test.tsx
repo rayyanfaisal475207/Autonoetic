@@ -98,6 +98,6 @@ describe("SourcesView", () => {
   it("explains withdrawn terms instead of an error", async () => {
     mockApi({ "GET /api/v1/sources": { status: 403, body: { status: 403, code: "consent_required" } } });
     renderWithQuery(<SourcesView />);
-    expect(await screen.findByText("Not available while the product terms are withdrawn")).toBeInTheDocument();
+    expect(await screen.findByText("Not available until you accept the product terms")).toBeInTheDocument();
   });
 });

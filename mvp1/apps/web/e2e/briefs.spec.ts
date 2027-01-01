@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /**
  * MVP2 8 briefs in the browser (REQ-4.12-*, wireframes §14): "Prepare me" on a calendar event
@@ -9,7 +10,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  */
 
 const ME = { id: "u1", email: "hira@example.edu", display_name: "Hira", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 
 const EVENT = "a0000000-0000-4000-8000-000000000001";
 const FIRST = "b0000000-0000-4000-8000-000000000001";

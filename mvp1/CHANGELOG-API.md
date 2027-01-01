@@ -9,6 +9,15 @@ No route or schema changed. The need detector, the Timing Engine and the suggest
 - Setting a variable to `v0` restores MVP 1's behaviour.
 - See `docs/operations/pipeline-defaults.md`.
 
+## 2027-01-01 — Product terms 1.1 (REQ-4.1-01; QUAL-09)
+
+No route or response schema changes; `openapi.json` and the client are unchanged.
+
+- **Product terms 1.1.** `GET /terms/product` now serves version `1.1`. One sentence changed, in plain language (QUAL-09): "… or delete documents at any time. Autonoetic checks that every deletion is complete. Only IDs and hashes stay, in the audit log and in deletion records that keep deleted items from coming back." It replaces "… deletions are verified across every store." Every other sentence is unchanged. Registration, Google sign-up and `POST /consents` now accept only version `1.1` (412 `precondition_failed` for `1.0`).
+- **Product consent counts only for the current version.** Migration `0063_product_terms_version`: `product_consent_active()` also requires the consent's `version` to be the current terms version, which every tenant transaction sets from `config/accounts/product-terms.json`. A user who accepted `1.0` gets **403** `consent_required` on every data route until they accept `1.1`, and retrieval, proactive gates, syncing and actions stop using their data meanwhile. Account, profile, session and consent routes keep working. `GET /consents` still lists the `1.0` acceptance, with `withdrawn_at: null`. The check fails closed: a transaction that names no terms version, or an empty one, has no product consent. Only the tenant statement sets the version, from the terms file; an agent's read-only session refuses `set_config`.
+- **Withdrawing the product terms withdraws every active product consent.** `POST /consents/{id}/withdraw` on a product consent now also withdraws the user's other active product consents, for example the older `1.0` acceptance, and audits each one as `consent.withdrawn`.
+- The web app says "The product terms changed" (banner and Settings → Consents) to a user whose acceptance is for an older version, and labels that row "Older version". A data panel refused with `consent_required` says "Not available until you accept the product terms".
+
 ## 2027-01-01 — MVP 1–3 completion R4: accounts, documents and audit (REQ-4.1-01, -02, -10; SEC-11; REQ-4.3-12, -13)
 
 The server now holds the product terms and checks passwords against a common-password list. The user can read their own activity history. A document is searchable only once every chunk is embedded.

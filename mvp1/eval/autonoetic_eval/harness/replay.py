@@ -33,7 +33,16 @@ from sqlalchemy import text
 from autonoetic_eval.harness.stack import Stack
 
 PASSWORD = "replay-Passphrase-2026!"  # noqa: S105 - a synthetic test user's password
-CONSENT_VERSION = "1.0"
+
+
+def consent_version(client: TestClient) -> str:
+    """The current product terms version, as the server holds it (REQ-4.1-01): registering with
+    any other version is refused, so a replay never pins one."""
+    response = client.get("/api/v1/terms/product")
+    response.raise_for_status()
+    return str(response.json()["version"])
+
+
 MIME = {
     "pdf": "application/pdf",
     "txt": "text/plain",
@@ -95,7 +104,7 @@ class WorldReplay:
                 "display_name": self.me["name"],
                 "timezone": self.spec["timezone"],
                 "accept_product_consent": True,
-                "product_consent_version": CONSENT_VERSION,
+                "product_consent_version": consent_version(self.client),
                 "data_class": "synthetic",
             },
         )

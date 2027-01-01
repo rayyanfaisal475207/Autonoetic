@@ -104,6 +104,27 @@ def test_only_the_current_terms_are_accepted(
         current_terms(current.version)
 
 
+def test_every_tenant_transaction_names_the_current_terms_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Migration 0063: ``product_consent_active()`` counts only a consent to the version the
+    tenant statement sets, so that version always follows the terms file."""
+    from uuid import uuid4
+
+    from autonoetic.db import engine as engine_module
+
+    user = uuid4()
+    assert engine_module._tenant(user) == {
+        "user_id": str(user),
+        "terms_version": product_terms().version,
+    }
+    path = tmp_path / "terms.json"
+    path.write_text(json.dumps({"version": "9.9", "paragraphs": ["New."]}))
+    monkeypatch.setenv(terms_module.PRODUCT_TERMS_ENV, str(path))
+    assert engine_module._tenant(user)["terms_version"] == "9.9"
+    assert "app.product_terms_version" in str(engine_module._SET_TENANT)
+
+
 class _Zone(BaseModel):
     zone: IanaTimezone
 

@@ -133,7 +133,7 @@ def test_api_session_flow(database: Database) -> None:
         "password": PASSWORD,
         "display_name": "Api User",
         "accept_product_consent": True,
-        "product_consent_version": "1.0",
+        "product_consent_version": product_terms().version,
     }
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
     assert client.post("/api/v1/auth/register", json=body).status_code == 409
@@ -166,7 +166,7 @@ def test_weak_password_and_real_data_are_rejected_by_the_api(database: Database)
         "email": "weak@example.edu",
         "display_name": "Weak",
         "accept_product_consent": True,
-        "product_consent_version": "1.0",
+        "product_consent_version": product_terms().version,
     }
     assert (
         client.post("/api/v1/auth/register", json={**base, "password": "short"}).status_code == 422

@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /**
  * MVP2 6 Why / Why-not in the browser (REQ-4.10-05 to -07, REQ-4.8-09; wireframes §15): the
@@ -10,7 +11,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
  */
 
 const ME = { id: "u1", email: "hira@example.edu", display_name: "Hira", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 const PLAN = "0c1d1e1f-0000-4000-8000-000000000001";
 const EMAIL = "0c1d1e1f-0000-4000-8000-000000000002";
 const FACT = "0c1d1e1f-0000-4000-8000-000000000003";

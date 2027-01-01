@@ -1,17 +1,21 @@
 """MVP1 1: profile, sessions, source registration, forbidden sources and consent withdrawal."""
 
+import json
 from collections.abc import Iterator
+from pathlib import Path
 from uuid import UUID
 
 import pytest
 from autonoetic_contracts.enums import DataClass, SourcePurpose
+from autonoetic_contracts.ids import content_hash
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from autonoetic.api.app import create_app
+from autonoetic.auth.terms import PRODUCT_TERMS_ENV, product_terms
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
-from autonoetic.db.engine import tenant_transaction
+from autonoetic.db.engine import anonymous_transaction, tenant_transaction
 from autonoetic.policy.context import AuthContext
 from autonoetic.policy.enforcer import PolicyEnforcer
 from tests.integration.helpers import PASSWORD, START, Database, Tenant, make_tenant, owner_rows
@@ -252,7 +256,7 @@ def test_product_consent_withdrawal_blocks_data_but_not_account_management(
     # refused, and the server records its own text.
     terms = client.get("/api/v1/terms/product").json()
     for stale in (
-        {"version": "1.1"},
+        {"version": "0.9"},
         {"version": terms["version"], "consent_text": "Autonoetic product terms v1.1"},
     ):
         refused = client.post("/api/v1/consents", json={"consent_type": "product", **stale})
@@ -265,6 +269,83 @@ def test_product_consent_withdrawal_blocks_data_but_not_account_management(
     assert regrant.json()["version"] == terms["version"]
     assert client.get("/api/v1/sources").status_code == 200
     assert _enforcer_ids(database, tenant, SourcePurpose.CHAT)
+
+
+def test_a_user_who_accepted_older_terms_accepts_the_new_version_first(
+    database: Database, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """REQ-4.1-01: the product terms are versioned. After they change (1.0 to 1.1, decisions
+    2027-01-01), a user who accepted 1.0 gets consent_required on every data route, and the
+    policy functions stop using their data, until they accept the current version; the server
+    records 1.1 and its own text. Account routes keep working meanwhile."""
+    older = tmp_path / "product-terms-1.0.json"
+    older.write_text(json.dumps({"version": "1.0", "paragraphs": ["The older terms."]}))
+    monkeypatch.setenv(PRODUCT_TERMS_ENV, str(older))
+    tenant = make_tenant(database.app, START, label="terms")  # accepts 1.0 at registration
+    monkeypatch.delenv(PRODUCT_TERMS_ENV)
+    current = product_terms()
+    assert current.version == "1.1"
+    assert owner_rows(
+        database,
+        "SELECT version, withdrawn_at FROM consents WHERE user_id = :u AND consent_type = 'product'",
+        u=tenant.user_id,
+    ) == [("1.0", None)]
+
+    with _client(database) as client:
+        login = {"email": tenant.email, "password": PASSWORD}
+        assert client.post("/api/v1/auth/login", json=login).status_code == 204
+        for path in (
+            "/api/v1/sources",
+            f"/api/v1/sources/{tenant.source_id}",
+            "/api/v1/documents",
+            "/api/v1/chat/sessions",
+        ):
+            blocked = client.get(path)
+            assert blocked.status_code == 403, path
+            assert blocked.json()["code"] == "consent_required", path
+        assert _enforcer_ids(database, tenant, SourcePurpose.CHAT) == set()
+        for path in ("/api/v1/me", "/api/v1/profile", "/api/v1/consents", "/api/v1/sessions"):
+            assert client.get(path).status_code == 200, path
+        # Fails closed: a session that names no terms version has no product consent at all.
+        with anonymous_transaction(database.app) as session:
+            session.execute(
+                text("SELECT set_config('app.user_id', :u, true)"), {"u": str(tenant.user_id)}
+            )
+            assert session.execute(text("SELECT product_consent_active()")).scalar_one() is False
+
+        terms = client.get("/api/v1/terms/product").json()
+        assert terms == {"version": "1.1", "text": current.text}
+        refused = client.post(
+            "/api/v1/consents", json={"consent_type": "product", "version": "1.0"}
+        )
+        assert refused.status_code == 412 and refused.json()["code"] == "precondition_failed"
+        accepted = client.post(
+            "/api/v1/consents", json={"consent_type": "product", "version": terms["version"]}
+        )
+        assert accepted.status_code == 201 and accepted.json()["version"] == "1.1"
+        assert [
+            tuple(r)
+            for r in owner_rows(
+                database,
+                "SELECT version, text_hash FROM consents WHERE user_id = :u"
+                " AND consent_type = 'product' AND withdrawn_at IS NULL ORDER BY version",
+                u=tenant.user_id,
+            )
+        ] == [("1.0", content_hash("The older terms.")), ("1.1", current.text_hash)]
+        assert client.get("/api/v1/sources").status_code == 200
+        assert client.get("/api/v1/documents").status_code == 200
+        assert tenant.source_id in _enforcer_ids(database, tenant, SourcePurpose.CHAT)
+
+        # Withdrawing the product terms withdraws every acceptance still active, the older too.
+        assert client.post(f"/api/v1/consents/{accepted.json()['id']}/withdraw").status_code == 204
+        assert owner_rows(
+            database,
+            "SELECT count(*) FROM consents WHERE user_id = :u AND consent_type = 'product'"
+            " AND withdrawn_at IS NULL",
+            u=tenant.user_id,
+        ) == [(0,)]
+        assert _audit_actions(database, tenant).count("consent.withdrawn") == 2
+        assert client.get("/api/v1/sources").status_code == 403
 
 
 def test_unknown_consent_type_is_rejected(client: TestClient) -> None:

@@ -5,8 +5,10 @@ create B's rows, and a transaction with no tenant must see and write nothing.
 """
 
 import hashlib
+import json
 import re
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -19,16 +21,20 @@ from sqlalchemy.exc import DBAPIError, ProgrammingError
 
 from autonoetic.agents import (
     AgentRole,
+    CanonicalWriteRefused,
     PostgresAgentStore,
     RunMode,
     RunNotResumableError,
     agent_config,
     inject_context,
 )
+from autonoetic.agents.policy import read_only_session
 from autonoetic.api.app import create_app
 from autonoetic.auth.service import login
+from autonoetic.auth.terms import PRODUCT_TERMS_ENV, product_terms
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
+from autonoetic.connectors.sdk.runner import collectable
 from autonoetic.db.engine import anonymous_transaction, tenant_transaction
 from autonoetic.db.models import Entity
 from autonoetic.deletion.service import request_document_deletion
@@ -263,6 +269,60 @@ def test_malformed_tenant_setting_errors(database: Database) -> None:
     with pytest.raises(DBAPIError), anonymous_transaction(database.app) as session:
         session.execute(text("SELECT set_config('app.user_id', 'not-a-uuid', true)"))
         session.execute(text("SELECT count(*) FROM users")).scalar_one()
+
+
+_CONSENT = text("SELECT product_consent_active()")
+_TERMS_SETTING = text("SELECT current_setting('app.product_terms_version', true)")
+
+
+def test_missing_terms_version_fails_closed(
+    database: Database, tenants: tuple[Tenant, Tenant]
+) -> None:
+    """Migration 0063: product consent counts only for the terms version the transaction names.
+    A transaction that sets the tenant but no version, or an empty or other version, has none."""
+    a, _ = tenants  # registered under the current terms
+    with tenant_transaction(database.app, a.user_id) as session:
+        assert session.execute(_TERMS_SETTING).scalar_one() == product_terms().version
+        assert session.execute(_CONSENT).scalar_one() is True
+    with anonymous_transaction(database.app) as session:
+        session.execute(text("SELECT set_config('app.user_id', :u, true)"), {"u": str(a.user_id)})
+        assert session.execute(_TERMS_SETTING).scalar_one() in (None, "")
+        assert session.execute(_CONSENT).scalar_one() is False
+    for version in ("", "0.0-not-the-terms"):
+        with tenant_transaction(database.app, a.user_id) as session:
+            session.execute(
+                text("SELECT set_config('app.product_terms_version', :v, true)"), {"v": version}
+            )
+            assert session.execute(_CONSENT).scalar_one() is False, version
+    # The setting lasts only for its transaction: a pooled connection never carries it on.
+    with anonymous_transaction(database.app) as session:
+        assert session.execute(_TERMS_SETTING).scalar_one() in (None, "")
+
+
+def test_the_worker_and_agent_paths_set_the_terms_version(
+    database: Database, tenants: tuple[Tenant, Tenant], tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # fmt: skip
+    """The sync runner's guard (``collectable``) and the agents' read-only session name the
+    current terms version from the terms file, so they stop for a user whose consent is for
+    another version. An agent can't change the version: its statement guard refuses
+    ``set_config``."""
+    a, _ = tenants
+    assert collectable(database.app, a.user_id, a.source_id) is True
+    with read_only_session(database.app, a.user_id) as session:
+        assert session.execute(_TERMS_SETTING).scalar_one() == product_terms().version
+        assert session.execute(_CONSENT).scalar_one() is True
+    with pytest.raises(CanonicalWriteRefused):
+        with read_only_session(database.app, a.user_id) as session:
+            session.execute(text("SELECT set_config('app.product_terms_version', '', true)"))
+
+    newer = tmp_path / "product-terms-9.9.json"
+    newer.write_text(json.dumps({"version": "9.9", "paragraphs": ["Newer terms."]}))
+    monkeypatch.setenv(PRODUCT_TERMS_ENV, str(newer))
+    assert collectable(database.app, a.user_id, a.source_id) is False
+    with read_only_session(database.app, a.user_id) as session:
+        assert session.execute(_TERMS_SETTING).scalar_one() == "9.9"
+        assert session.execute(_CONSENT).scalar_one() is False
 
 
 # --- tenant A against tenant B ----------------------------------------------------------------

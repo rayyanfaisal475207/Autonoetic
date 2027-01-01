@@ -21,11 +21,12 @@ import {
   type Consent,
   describeError,
   fetchConsents,
-  hasActiveProductConsent,
+  productConsentState,
   queryKeys,
   unwrap,
 } from "@/lib/api";
 import { SOURCE_TYPES } from "@/lib/purposes";
+import { useProductTerms } from "@/lib/terms";
 
 const LABELS: Record<string, string> = {
   product: "Product terms",
@@ -48,7 +49,8 @@ function day(value: string): string {
 export function ConsentsPanel() {
   const queryClient = useQueryClient();
   const consents = useQuery({ queryKey: queryKeys.consents, queryFn: fetchConsents });
-  // Source names are a nicety: while the product terms are withdrawn /sources answers 403.
+  const currentVersion = useProductTerms().data?.version;
+  // Source names are a nicety: until the product terms are accepted /sources answers 403.
   const sources = useQuery({
     queryKey: queryKeys.sources,
     queryFn: () => unwrap(api().GET("/api/v1/sources")),
@@ -76,17 +78,29 @@ export function ConsentsPanel() {
     return LABELS[consent.consent_type] ?? consent.consent_type;
   }
 
+  // An active acceptance of older product terms no longer counts (the terms are versioned).
+  function older(consent: Consent): boolean {
+    return consent.consent_type === "product" && currentVersion !== undefined && consent.version !== currentVersion;
+  }
+
   const ordered = [...consents.data].sort((a, b) => b.granted_at.localeCompare(a.granted_at));
+  const state = productConsentState(consents.data, currentVersion);
   return (
     <div className="flex flex-col gap-4">
-      {hasActiveProductConsent(consents.data) ? null : <AcceptTerms />}
+      {state === "current" ? null : <AcceptTerms outdated={state === "outdated"} />}
       <ul className="flex flex-col divide-y rounded-md border">
         {ordered.map((consent) => (
           <li key={consent.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
             <div>
               <p className="flex items-center gap-2 font-medium">
                 {label(consent)}
-                {consent.withdrawn_at ? <Badge>Withdrawn</Badge> : <Badge tone="good">Active</Badge>}
+                {consent.withdrawn_at ? (
+                  <Badge>Withdrawn</Badge>
+                ) : older(consent) ? (
+                  <Badge>Older version</Badge>
+                ) : (
+                  <Badge tone="good">Active</Badge>
+                )}
               </p>
               <p className="text-muted-foreground">
                 Version {consent.version} · given {day(consent.granted_at)}

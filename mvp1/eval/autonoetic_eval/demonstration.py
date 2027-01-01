@@ -38,6 +38,7 @@ from autonoetic.projection.vector_store import ChromaVectorStore
 from autonoetic_mock_providers import MockServer, MockState
 from fastapi.testclient import TestClient
 
+from autonoetic_eval.harness.replay import consent_version
 from autonoetic_eval.harness.stack import Engines, Stack
 
 EMAIL = "sara.ahmed+demonstration@example.edu"
@@ -234,7 +235,7 @@ class Demonstration:
             "/api/v1/auth/register",
             json={"email": EMAIL, "password": PASSWORD, "display_name": "Sara Ahmed",
                   "timezone": TIMEZONE, "accept_product_consent": True,
-                  "product_consent_version": "1.0",
+                  "product_consent_version": consent_version(c),
                   "data_class": "synthetic"},
         )  # fmt: skip
         s.check("account created", registered.status_code == 201)

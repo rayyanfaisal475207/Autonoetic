@@ -45,7 +45,7 @@ describe("PanelError", () => {
 
   it("treats withdrawn consent as a state, not a failure", () => {
     render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} onRetry={() => {}} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("Not available while the product terms are withdrawn");
+    expect(screen.getByRole("alert")).toHaveTextContent("Not available until you accept the product terms");
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });

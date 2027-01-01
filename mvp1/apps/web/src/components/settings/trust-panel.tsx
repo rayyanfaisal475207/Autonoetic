@@ -65,7 +65,7 @@ export function TrustPanel() {
     if (isConsentRequired(trust.error)) {
       return (
         <p role="status" className="text-sm text-muted-foreground">
-          Not shown while the product terms are withdrawn.
+          Not shown until you accept the product terms.
         </p>
       );
     }

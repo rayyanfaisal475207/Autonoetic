@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
+import { TERMS } from "./terms";
 
 /**
  * Keyboard-only flows (SRS QUAL-09, MC2): sign-in, upload, chat and the evidence inspector,
@@ -7,7 +8,7 @@ import { expect, test, type Locator, type Page, type Route } from "@playwright/t
  */
 
 const ME = { id: "u1", email: "a@example.edu", display_name: "Ayesha", timezone: "Asia/Karachi", data_class: "synthetic" };
-const CONSENTS = [{ id: "c1", consent_type: "product", version: "1.0", granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
+const CONSENTS = [{ id: "c1", consent_type: "product", version: TERMS.version, granted_at: "2026-11-20T08:00:00Z", withdrawn_at: null }];
 const REF = "0c1d1e1f-0000-4000-8000-000000000001";
 const DOC_ID = "01a20f95-16ab-76b2-9180-bb2be96a17e1";
 const PASSWORD = "correct horse battery staple";

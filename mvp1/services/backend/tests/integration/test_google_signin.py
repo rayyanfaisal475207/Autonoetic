@@ -25,6 +25,7 @@ from sqlalchemy import text
 from autonoetic.api.app import create_app
 from autonoetic.api.csrf import attach_csrf_header
 from autonoetic.auth.google import google_signin_from
+from autonoetic.auth.terms import product_terms
 from autonoetic.calendar.service import CalendarRuntime
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
@@ -37,7 +38,7 @@ pytestmark = pytest.mark.integration
 REDIRECT = "http://localhost:3000/auth/google/callback"
 TERMS = {
     "accept_product_consent": True,
-    "product_consent_version": "1.0",
+    "product_consent_version": product_terms().version,
 }
 
 
@@ -178,10 +179,22 @@ def test_tc_4_1_07_google_sign_up_links_the_account_and_grants_no_connector_scop
     assert "autonoetic_session" not in client.cookies  # nothing signed in before the terms
     assert _user_id(harness.db, email) is None
 
+    # The terms come from the server (REQ-4.1-01): an older version is refused before any
+    # account exists, and the current one is recorded.
+    terms = client.get("/api/v1/terms/product").json()
+    assert terms["version"] == product_terms().version
+    older = client.post(
+        "/api/v1/auth/google/signup",
+        json={**TERMS, "display_name": "Sana", "timezone": "Asia/Karachi",
+              "product_consent_version": "0.9"},
+    )  # fmt: skip
+    assert older.status_code == 412 and older.json()["code"] == "precondition_failed"
+    assert _user_id(harness.db, email) is None
     created = client.post(
         "/api/v1/auth/google/signup",
-        json={"display_name": "Sana", "timezone": "Asia/Karachi", **TERMS},
-    )
+        json={**TERMS, "display_name": "Sana", "timezone": "Asia/Karachi",
+              "product_consent_version": terms["version"]},
+    )  # fmt: skip
     assert created.status_code == 201, created.text
     user_id = created.json()["user_id"]
 
@@ -201,7 +214,7 @@ def test_tc_4_1_07_google_sign_up_links_the_account_and_grants_no_connector_scop
         harness.db,
         "SELECT consent_type, version FROM consents WHERE user_id = :u AND withdrawn_at IS NULL",
         u=user_id,
-    ) == [("product", "1.0")]
+    ) == [("product", terms["version"])]
 
     # No connector scope or token was granted by sign-in.
     assert owner_rows(

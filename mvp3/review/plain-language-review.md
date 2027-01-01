@@ -151,7 +151,7 @@ These only need sentence case, which is part of the same change.
 | Location | Current | Rules | Proposed |
 |---|---|---|---|
 | `lib/purposes.ts:8` | Confirmed actions (arrives in MVP 4) | 6 | Confirmed actions (not available yet: Autonoetic takes no actions for you) *(This is a purpose label, not versioned consent text. Confirm that before changing it.)* |
-| `lib/terms.ts:11` (after R4: `config/accounts/product-terms.json`), **flag only** | "… deletions are verified across every store." (the second sentence has 24 words) | 6, 7 | **Not edited.** The product terms are versioned (REQ-4.1-01). If the terms are revised, a later version could read: "You can withdraw these terms, change source permissions, disconnect sources or delete documents at any time. Autonoetic checks that every deletion is complete." |
+| `lib/terms.ts:11` (after R4: `config/accounts/product-terms.json`), **flag only** | "… deletions are verified across every store." (the second sentence has 24 words) | 6, 7 | **Not edited here.** The product terms are versioned (REQ-4.1-01). If the terms are revised, a later version could read: "You can withdraw these terms, change source permissions, disconnect sources or delete documents at any time. Autonoetic checks that every deletion is complete." *Fixed later in product terms 1.1 (section G).* |
 
 The withdraw texts in `consents-panel.tsx:39` and `:41` and the accept-terms screen pass rules 1, 3, 5 and 7. The consent "(vN)" texts on the Drive, Gmail, Tasks and Calendar cards were read and are unchanged.
 
@@ -234,7 +234,7 @@ The withdraw texts in `consents-panel.tsx:39` and `:41` and the accept-terms scr
 | `components/shell/model-banner.tsx:27–28` | The model is having trouble. Answers and briefs may come from a backup model, a fixed template, or say they can't answer for now. | 6 | Autonoetic's AI is having trouble. Answers and briefs may come from a backup AI or a fixed template, or may be unavailable for now. |
 | `lib/chat.ts` (`model_unavailable`) | I can't answer right now because the model is unavailable. Try again in a few minutes. | 6 | I can't answer right now because Autonoetic's AI is unavailable. Try again in a few minutes. |
 | `api/routes_audit.py` | invalid cursor | 1, 4, 6 | This list changed while you were viewing it. Reload the page. |
-| `config/accounts/product-terms.json`, **flag only** | R4 moved the product terms here from `lib/terms.ts`. The "every store" sentence is unchanged. | 6, 7 | Not edited. The terms-version change is with Rayyan. |
+| `config/accounts/product-terms.json`, **flag only** | R4 moved the product terms here from `lib/terms.ts`. The "every store" sentence is unchanged. | 6, 7 | Not edited here. The terms-version change was with Rayyan. *Fixed later in product terms 1.1 (section G).* |
 
 ## C. Optional polish (not counted as failures)
 
@@ -250,7 +250,7 @@ Rule 7 says "mostly" active. These passives are clear, so they pass. They could 
 
 - The findings are accepted. The general fix is at the source: the backend `detail` texts and `describeError`. Error codes and contracts don't change.
 - **Deletion texts:** drop "within a minute". Say what is removed and what stays: the audit log keeps IDs and hashes only, with no content.
-- **`lib/terms.ts`:** left unchanged. The coordinator is taking the sentence to Rayyan as a terms-version change, because changing it means new consent.
+- **`lib/terms.ts`:** left unchanged. The coordinator is taking the sentence to Rayyan as a terms-version change, because changing it means new consent. *Later the same day Rayyan approved product terms 1.1, which fixes it (section G).*
 - **Release names:** "(arrives in MVP 4)", "OCR (MVP 4)", "in v1" and "(no model)" are replaced by what the user can do now, with no release names.
 - **`components/section-placeholder.tsx`:** deleted in the same PR, because no page renders it. Its now-unused `epic` and `wireframe` fields in `lib/sections.ts` go with it if nothing else reads them.
 
@@ -287,7 +287,7 @@ All the rows above are fixed except the product-terms sentence, which is flagged
 |---|---:|---:|---:|---|
 | Overview, shell and navigation | 114 | 4 | 0 | pass |
 | Sign-in, register and onboarding | 59 | 0 | 0 | pass |
-| Consent and product terms | 27 | 2 (+1 flagged) | 0 (+1 flagged) | pass; terms sentence flagged |
+| Consent and product terms | 27 | 2 (+1 flagged) | 0 (+1 flagged) | pass; terms sentence flagged (fixed in 1.1, section G) |
 | Settings and deletions | 89 | 2 | 0 | pass |
 | Sources | 20 | 1 | 0 | pass |
 | Connections | 422 | 31 | 0 | pass |
@@ -314,3 +314,25 @@ The sweep after R4 found six more strings, which are fixed and not counted in th
 - the two "… deleted from every store" activity labels.
 
 The `plans/store.py` and `tasks/store.py` texts are counted in the API row.
+
+## G. Product terms 1.1 (`mvp3/m3-26-terms-1-1`)
+
+Rayyan approved a terms-version change on 2027-01-01 ([decisions](../decisions/2027-01-01.md)). `config/accounts/product-terms.json` is now version 1.1, and the flagged sentence reads:
+
+> You can withdraw these terms, change source permissions, disconnect sources or delete documents at any time. Autonoetic checks that every deletion is complete. Only IDs and hashes stay, in the audit log and in deletion records that keep deleted items from coming back.
+
+- **Checked against the code (rule 8).** Each deletion is verified store by store before it completes, so "checks that every deletion is complete" holds. The audit log keeps IDs and hashes only. So do the tombstones (REQ-4.21-05), whose `key_hash` stops a deleted item being added again, and the deletion records (`deletion_requests` and `deletion_tasks`). "Only IDs and hashes stay, in the audit log" alone would have left the tombstones out, so the last sentence names both places.
+- **Other sentences:** unchanged.
+- **Every user re-accepts.** A consent to 1.0 no longer counts (migration `0063_product_terms_version`). The web shows new wording to a user who accepted 1.0. Each string was checked against the eight rules, and all pass:
+  - the banner: "The product terms changed." "Your data isn't used, and only account pages work, until you accept the new version." "Read and accept the new terms";
+  - Settings → Consents: "The product terms changed", "Read the new version. Accepting it lets Autonoetic keep using your sources for the purposes you allow on each one." and the row label "Older version".
+- **Reworded for both states.** A user can be blocked because they withdrew the terms, or because the terms changed, so the shared texts no longer say "withdrawn" (rule 8):
+  - the data-panel notice now reads "Not available until you accept the product terms" and "Your data isn't used until you accept the current terms.";
+  - the trust panel now reads "Not shown until you accept the product terms."
+
+| Screen or error group | Checked | Failing after 1.1 | Result |
+|---|---:|---:|---|
+| Consent and product terms | 33 (27 + 6 new) | 0 | pass |
+| Every other group | 1,983 | 0 | pass (unchanged) |
+| **Total** | **2,016** | **0** | no string flagged |
+
