@@ -286,7 +286,7 @@ def list_memory_items(
     summary line per document, filtered by kind (repeat it for several), by the source it came
     from, and by period (``since`` inclusive, ``until`` exclusive)."""
     if (since and since.tzinfo is None) or (until and until.tzinfo is None):
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "times need a time zone offset")
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter the time with its time zone.")
     with tenant_transaction(engine, ctx.user_id) as session:
         items = memory_items(
             session,
@@ -326,14 +326,18 @@ def _expected(if_match: str | None) -> int | None:
 def _locked_fact(session: Session, fact_id: UUID) -> Fact:
     fact = session.scalar(select(Fact).where(Fact.id == fact_id).with_for_update())
     if fact is None:  # RLS: another user's fact is simply not found
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     return fact
 
 
 def _owned_fact(session: Session, fact_id: UUID) -> Fact:
     fact = session.get(Fact, fact_id)  # RLS: another user's fact is simply not found
     if fact is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     return fact
 
 
@@ -346,16 +350,20 @@ def get_fact(
         fact = _owned_fact(session, fact_id)
         out = _fact_out(session, fact, include_history=True, now=clock.now())
     if out is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(out.row_version)
     return out
 
 
 def _check_valid_time(start: datetime | None, end: datetime | None) -> None:
     if any(t is not None and t.tzinfo is None for t in (start, end)):
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "times need a time zone offset")
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter the time with its time zone.")
     if start is not None and end is not None and end <= start:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "valid_until must be after valid_from")
+        raise ProblemError(
+            422, ErrorCode.VALIDATION_FAILED, "The end date must be after the start date."
+        )
 
 
 class CorrectionIn(BaseModel):
@@ -385,7 +393,7 @@ def correct_fact(
     with tenant_transaction(engine, ctx.user_id) as session:
         fact = _locked_fact(session, fact_id)
         if body.value is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter the value that is right.")
         _check_valid_time(body.valid_from, body.valid_until)
         expected = _expected(if_match)
         try:
@@ -408,7 +416,9 @@ def correct_fact(
             raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(out.row_version)
     return out
 
@@ -427,7 +437,11 @@ def undo_correction(
         try:
             fact = undo(session, user_id=ctx.user_id, correction_id=correction_id, now=now)
         except CorrectionNotFoundError as exc:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such correction") from exc
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This correction doesn't exist or was deleted. Reload the page.",
+            ) from exc
         except UndoExpiredError as exc:
             raise ProblemError(
                 409, ErrorCode.CONFLICT, "this correction can no longer be undone"
@@ -438,7 +452,9 @@ def undo_correction(
             ) from exc
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(out.row_version)
     return out
 
@@ -510,7 +526,9 @@ def confirm_fact(
         )
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(out.row_version)
     return out
 
@@ -544,7 +562,9 @@ def _pin(
             raise ProblemError(409, ErrorCode.CONFLICT, "this fact was deleted") from exc
         out = _fact_out(session, fact, include_history=True, now=now)
     if out is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such fact")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This fact doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(out.row_version)
     return out
 
@@ -665,7 +685,11 @@ def _decide(
         with tenant_transaction(engine, ctx.user_id) as session:
             result = decide(session, ctx.user_id, proposal_id, confirm=confirm, now=clock.now())
     except ProposalNotFoundError as exc:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such confirmation") from exc
+        raise ProblemError(
+            404,
+            ErrorCode.NOT_FOUND,
+            "This confirmation doesn't exist or was deleted. Reload the page.",
+        ) from exc
     except ProposalNotPendingError as exc:
         raise ProblemError(409, ErrorCode.CONFLICT, "this item was already decided") from exc
     except EvidenceUnavailableError as exc:

@@ -93,8 +93,8 @@ def warn(session: Session, *, now: datetime, time_zone: str) -> list[str]:
                 topic_key=topic_key(account),
                 title=f"Reconnect {provider} to keep syncing",
                 body=(
-                    f"{provider} ends this connection on {_local(expiry, time_zone)}, while the "
-                    "app is in Testing mode. Reconnect before then and syncing carries on."
+                    f"{provider} ends this connection on {_local(expiry, time_zone)} while "
+                    "Autonoetic is in testing. Reconnect before then to keep syncing."
                 ),
                 channel=IN_APP.value,
                 status="unread",

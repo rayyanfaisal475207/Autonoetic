@@ -137,7 +137,9 @@ def _agent(request: Request, engine: Engine) -> PlanningAgent:
 def _owned(session: Session, plan_id: UUID) -> PlanProposalRow:
     row = session.get(PlanProposalRow, plan_id)
     if row is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such plan")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This plan doesn't exist or was deleted. Reload the page."
+        )
     return row
 
 
@@ -311,7 +313,9 @@ def plan_why_not(plan_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> PlanWhy
         proposed = PlanProposal.model_validate(row.proposal)
     answer = why_not(proposed, list(proposed.sessions))
     if answer is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "this plan has no runner-up")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "There is no other plan to compare with this one."
+        )
     return PlanWhyNotOut(
         plan_id=answer.plan_id,
         runner_up_summary=answer.runner_up_summary,

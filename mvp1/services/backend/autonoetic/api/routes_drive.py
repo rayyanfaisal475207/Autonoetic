@@ -135,9 +135,7 @@ def _google_account(session: Session, account_id: UUID | None) -> ConnectedAccou
     if not accounts:
         raise ProblemError(409, ErrorCode.PRECONDITION_FAILED, "connect your Google account first")
     if len(accounts) > 1:
-        raise ProblemError(
-            422, ErrorCode.VALIDATION_FAILED, "say which Google account to use (account_id)"
-        )
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose which Google account to use.")
     return accounts[0]
 
 
@@ -376,7 +374,12 @@ def disconnect_drive(
             query = query.where(Source.id.in_(request.source_ids))
         sources = session.scalars(query).all()
         if request.source_ids is not None and len(sources) != len(set(request.source_ids)):
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "unknown Drive file for this account")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "That file isn't collected from this Google account. "
+                "Reload the page and pick it again.",
+            )
         for source in sources:
             source.connection_status = "disconnected"
             source.collection_stopped_at = source.collection_stopped_at or now

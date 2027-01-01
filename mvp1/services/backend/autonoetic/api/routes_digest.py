@@ -69,10 +69,17 @@ def put_digest(
             raise ProblemError(401, ErrorCode.UNAUTHENTICATED)
         verified = verified_address(session, user) is not None
         if body.enabled and not settings.smtp_enabled:
-            raise ProblemError(412, ErrorCode.PRECONDITION_FAILED, "email isn't set up here")
+            raise ProblemError(
+                412,
+                ErrorCode.PRECONDITION_FAILED,
+                "Email isn't set up on this server, so the digest can't be turned on.",
+            )
         if body.enabled and not verified:
             raise ProblemError(
-                412, ErrorCode.PRECONDITION_FAILED, "the account's address isn't verified"
+                412,
+                ErrorCode.PRECONDITION_FAILED,
+                "Your email address isn't verified. "
+                "Link a Google account that uses it, in Sign-in methods.",
             )
         before = session.get(DigestSettings, ctx.user_id)
         was = bool(before and before.enabled)

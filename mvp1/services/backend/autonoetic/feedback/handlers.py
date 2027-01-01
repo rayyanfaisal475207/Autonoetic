@@ -134,10 +134,10 @@ def family(feedback_type: str) -> frozenset[str]:
 # --- refusals -----------------------------------------------------------------------------------
 
 _NOT_FOUND = {
-    "fact": "no such fact",
-    "suggestion": "no such suggestion",
-    "message": "no such answer",
-    "citation": "no such citation on this answer",
+    "fact": "This fact doesn't exist or was deleted. Reload the page.",
+    "suggestion": "This suggestion doesn't exist or was deleted. Reload the page.",
+    "message": "This answer doesn't exist or was deleted. Reload the page.",
+    "citation": "This answer doesn't cite that evidence. Reload the page.",
 }
 REFUSALS: Mapping[FeedbackRejectReason, tuple[int, ErrorCode, str]] = {
     FeedbackRejectReason.TYPE_NOT_ALLOWED: (422, ErrorCode.VALIDATION_FAILED, ""),

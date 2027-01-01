@@ -474,7 +474,7 @@ def preference_value(kind: ObservationType, value: dict[str, Any]) -> dict[str, 
     def whole(name: str, high: int) -> int:
         raw = value.get(name)
         if not isinstance(raw, int) or isinstance(raw, bool) or not 0 <= raw <= high:
-            raise PreferenceValueError(f"{name}: a whole number from 0 to {high}")
+            raise PreferenceValueError(f"Enter a whole number from 0 to {high}.")
         return raw
 
     if kind is ObservationType.PREFERRED_WORK_WINDOW:
@@ -482,17 +482,19 @@ def preference_value(kind: ObservationType, value: dict[str, Any]) -> dict[str, 
         if part not in ("morning", "afternoon", "evening", "night") or set(value) != {
             "part_of_day"
         }:
-            raise PreferenceValueError("part_of_day: morning, afternoon, evening or night")
+            raise PreferenceValueError("Choose morning, afternoon, evening or night.")
         return {"part_of_day": part}
     if kind is ObservationType.RECURRING_PROJECT_SESSIONS:
         if set(value) != {"sessions_per_week"}:
-            raise PreferenceValueError("expected sessions_per_week")
+            raise PreferenceValueError("Enter how many sessions a week.")
         return {"sessions_per_week": whole("sessions_per_week", 14)}
     if kind is ObservationType.TASK_COMPLETION_PATTERN:
         if set(value) != {"lead_days"}:
-            raise PreferenceValueError("expected lead_days")
+            raise PreferenceValueError("Enter how many days before the due date.")
         return {"lead_days": whole("lead_days", 60)}
-    raise PreferenceValueError(f"{kind.value} cannot be corrected in v1")  # pragma: no cover
+    raise PreferenceValueError(
+        "You can't correct this kind of pattern. You can stop using it or delete it."
+    )  # pragma: no cover
 
 
 def _audit(session: Session, row: BehaviourObservationRow, action: str, now: datetime) -> None:
