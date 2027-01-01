@@ -114,6 +114,7 @@ from autonoetic.plans import store as plan_store
 from autonoetic.plans.workflow import WORKFLOW as PLAN_WORKFLOW
 from autonoetic.policy.context import AuthContext
 from autonoetic.runs.record import RunSpec, record_run
+from autonoetic.suggestions.needs.base import PURPOSE
 from autonoetic.suggestions.needs.store import to_contract
 from autonoetic.suggestions.needs.triggers import detect, run_pass
 from autonoetic.tasks.sink import TasksSink
@@ -136,7 +137,7 @@ from autonoetic_contracts.planning import (
 )
 from autonoetic_contracts.proactive import NeedPrediction, SubjectKind
 from autonoetic_mock_providers import MockState
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.orm import Session
 
 from autonoetic_eval.mvp2.conflict_replay import Step, timeline
@@ -860,7 +861,15 @@ class NeedReplay(WorldModelReplay):
         """Each cited reference as the world names its source: ``<document>@<version>``,
         ``gmail:<thread>/<message>``, ``drive:<file>@<version>``, ``calendar:<event>``,
         ``tasks:<task>``; the app's own records (``app_record``, ``app_session``) as
-        ``app:<kind>/<id>``. A fact version is named by its newest supporting document."""
+        ``app:<kind>/<id>``.
+
+        A fact version is named by its newest supporting document that the product could use at
+        the pass: an active item whose source is eligible for suggestions, as
+        ``fact_version_eligible`` requires. A fact version stays usable while any one of its
+        supporting documents is, so a newer supporter that is gone (deleted at the provider,
+        unlabelled, unshared) is not what the need relies on. Only when no supporter is usable
+        is it named by its newest one of any status, so a fact cited without usable support is
+        still seen."""
         out: dict[UUID, str] = {}
         by_kind: dict[str, set[UUID]] = {}
         for entry in cited:
@@ -880,11 +889,19 @@ class NeedReplay(WorldModelReplay):
                     )
                     .join(Evidence, Evidence.id == FactVersionEvidence.evidence_id)
                     .join(DocumentVersion, DocumentVersion.id == Evidence.document_version_id)
+                    .join(SourceItem, SourceItem.id == DocumentVersion.source_item_id)
                     .where(
                         FactVersionEvidence.fact_version_id.in_(by_kind["fact_version"]),
                         FactVersionEvidence.role == "supports",
                     )
-                    .order_by(Evidence.evidence_time.desc(), Evidence.id)
+                    .order_by(
+                        (
+                            (SourceItem.status == "active")
+                            & func.source_eligible(SourceItem.source_id, PURPOSE)
+                        ).desc(),
+                        Evidence.evidence_time.desc(),
+                        Evidence.id,
+                    )
                 )
             ]
         if by_kind.get("chunk"):
