@@ -12,6 +12,7 @@ from autonoetic import __version__
 from autonoetic.answers.service import AnswerDeps, AnswerOptions
 from autonoetic.api import health as health_routes
 from autonoetic.api import (
+    routes_audit,
     routes_auth,
     routes_briefing,
     routes_briefs,
@@ -249,6 +250,7 @@ def create_app(
         return Response(exposition(), media_type=CONTENT_TYPE_LATEST)
 
     application.include_router(routes_auth.router)
+    application.include_router(routes_audit.router)
     application.include_router(routes_google_auth.router)  # Google Sign-In (AU1)
     application.include_router(routes_consents.router)
     application.include_router(routes_profile.router)

@@ -7,6 +7,7 @@ import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery } from "@/test/render";
 import { TERMS, TERMS_ROUTE } from "@/test/terms";
 
+import { ActivityPanel } from "./activity-panel";
 import { ConsentsPanel } from "./consents-panel";
 import { ProfileForm } from "./profile-form";
 import { SessionsPanel } from "./sessions-panel";
@@ -220,5 +221,48 @@ describe("TrustPanel", () => {
     });
     renderWithQuery(<TrustPanel />);
     expect(await screen.findByText("Not shown while the product terms are withdrawn.")).toHaveAttribute("role", "status");
+  });
+});
+
+describe("ActivityPanel", () => {
+  const event = (id: string, action: string, label: string, actor: "you" | "autonoetic") => ({
+    id,
+    action,
+    label,
+    actor,
+    target_type: null,
+    target_id: null,
+    at: "2026-11-25T10:00:00Z",
+  });
+
+  it("lists the user's own activity in plain language and pages back (SEC-11)", async () => {
+    let pages = 0;
+    mockApi({
+      "GET /api/v1/audit-events": () => {
+        pages += 1;
+        return pages === 1
+          ? {
+              status: 200,
+              body: {
+                items: [
+                  event("9", "document.uploaded", "Document uploaded", "you"),
+                  event("8", "digest.sent", "Email digest sent", "autonoetic"),
+                ],
+                next_cursor: "8",
+              },
+            }
+          : { status: 200, body: { items: [event("3", "account.registered", "Account created", "you")], next_cursor: null } };
+      },
+    });
+    const { container } = renderWithQuery(<ActivityPanel />);
+    const list = await screen.findByRole("list", { name: "Your activity" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(list).toHaveTextContent("Document uploaded");
+    expect(list).toHaveTextContent("Autonoetic");
+    await userEvent.click(screen.getByRole("button", { name: "Show earlier activity" }));
+    expect(await screen.findByText("Account created")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show earlier activity" })).toBeNull();
+    expect(pages).toBe(2);
+    await expectAccessible(container);
   });
 });

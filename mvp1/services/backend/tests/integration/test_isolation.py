@@ -1404,6 +1404,21 @@ def test_lists_return_only_own_rows(database: Database, tenants: tuple[Tenant, T
         for r in owner_rows(database, "SELECT id FROM consents WHERE user_id = :u", u=b.user_id)
     }
     assert consents and not ({c["id"] for c in consents} & b_consents)
+    # The activity history (SEC-11): A's own audit rows only, even with B's row as the cursor.
+    seqs = {
+        str(r.seq): r.user_id
+        for r in owner_rows(
+            database,
+            "SELECT seq, user_id FROM audit_log WHERE user_id IN (:a, :b)",
+            a=a.user_id,
+            b=b.user_id,
+        )
+    }
+    b_seqs = sorted((int(q) for q, u in seqs.items() if u == b.user_id), reverse=True)
+    events = client.get("/api/v1/audit-events").json()["items"]
+    assert events and all(seqs[e["id"]] == a.user_id for e in events)
+    paged = client.get("/api/v1/audit-events", params={"cursor": str(b_seqs[0] + 1)}).json()
+    assert all(seqs[e["id"]] == a.user_id for e in paged["items"])
     # Explanation trust (MVP2 10): only A's own ratings count, never B's.
     with database.owner.begin() as conn:
         conn.execute(

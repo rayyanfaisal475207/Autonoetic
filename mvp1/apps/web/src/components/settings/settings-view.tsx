@@ -1,7 +1,9 @@
 import {
   Brain,
+  Database,
   FileText,
   Gauge,
+  History,
   KeyRound,
   Laptop,
   Mail,
@@ -15,6 +17,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { ActivityPanel } from "@/components/settings/activity-panel";
 import { AppearancePanel } from "@/components/settings/appearance-panel";
 import { ConsentsPanel } from "@/components/settings/consents-panel";
 import { DigestPanel } from "@/components/settings/digest-panel";
@@ -32,6 +35,7 @@ const SECTIONS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "sign-in-methods", label: "Sign-in methods", icon: KeyRound },
   { id: "sessions", label: "Sessions", icon: Laptop },
   { id: "consents", label: "Consents", icon: ShieldCheck },
+  { id: "activity", label: "Activity", icon: History },
   { id: "trust", label: "Explanation trust", icon: Gauge },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "data", label: "Data and deletion", icon: Trash2 },
@@ -66,6 +70,7 @@ const DELETE_PLACES: { href: string; label: string; what: string; icon: LucideIc
   { href: "/documents", label: "Documents", what: "Delete a file and every version; the verification shows there.", icon: FileText },
   { href: "/memory", label: "Memory", what: "Delete a fact; it won't be learned again from the same evidence.", icon: Brain },
   { href: "/people", label: "People", what: "Delete a person and everything cited about them.", icon: Users },
+  { href: "/sources", label: "Sources", what: "Delete everything a source brought in, or disconnect it.", icon: Database },
 ];
 
 /** Account pages: they keep working while the product terms are withdrawn. */
@@ -118,6 +123,13 @@ export function SettingsView() {
             <ConsentsPanel />
           </Section>
           <Section
+            id="activity"
+            title="Activity"
+            description="What you did, and what Autonoetic did for you: uploads, connections, consents, corrections and deletions. Sign-ins and other security records are kept but not listed."
+          >
+            <ActivityPanel />
+          </Section>
+          <Section
             id="trust"
             title="Explanation trust"
             description="How convincing you found Autonoetic's explanations, from your Yes, Partly and No answers to “Was this convincing?”. Trust is (convincing + half of partly + 1) ÷ (ratings + 2), so it starts at 50%. It is a measurement only: it never changes answers, retrieval or suggestions."
@@ -133,7 +145,7 @@ export function SettingsView() {
             description="Delete where the data lives. Each deletion is checked in every store before it is shown as done."
             danger
           >
-            <ul className="grid gap-3 sm:grid-cols-3">
+            <ul className="grid gap-3 sm:grid-cols-2">
               {DELETE_PLACES.map((p) => (
                 <li key={p.href}>
                   <Link
