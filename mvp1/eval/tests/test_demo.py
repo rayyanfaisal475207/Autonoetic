@@ -12,7 +12,16 @@ from autonoetic.config import Settings
 from autonoetic_worldgen.build import build_world
 from sqlalchemy import text
 
-from autonoetic_eval.demo import DemoError, demo_stack, grant_evaluator, load, reset, status
+from autonoetic_eval.demo import (
+    DemoError,
+    _cycle_links,
+    _purge_order,
+    demo_stack,
+    grant_evaluator,
+    load,
+    reset,
+    status,
+)
 from autonoetic_eval.harness.stack import Engines
 
 pytestmark = pytest.mark.integration
@@ -95,3 +104,32 @@ def test_the_demo_loads_and_resets_offline(
     assert count(database, "SELECT count(*) FROM user_roles WHERE user_id = :u", u=uid) == 1
     with pytest.raises(DemoError, match="no account"):
         grant_evaluator(database.owner, "nobody@example.edu", datetime.now(UTC))
+
+
+def test_every_reference_cycle_the_purge_meets_has_a_link_it_can_clear(database: Any) -> None:
+    """M3-26: v1's suggestion candidates, timing decisions and suggestions point round in a
+    cycle, and the purge could not reset the demo. Each cycle between the purged tables must
+    close on a nullable link, which the purge clears first; a new cycle without one fails here,
+    not in a reset.
+    (Whether a CHECK keeps a link set is the demo test's to find: it purges real v1 rows.)"""
+    tables = set(_purge_order(database.owner))
+    links = _cycle_links(database.owner, tables)
+    assert ("suggestion_candidates", "timing_decisions", ("delivery_of",)) in links
+    with database.owner.connect() as conn:
+        edges = {
+            (child, parent)
+            for child, parent in conn.execute(
+                text(
+                    "SELECT conrelid::regclass::text, confrelid::regclass::text FROM pg_constraint"
+                    " WHERE contype = 'f' AND conrelid <> confrelid"
+                )
+            )
+            if child in tables and parent in tables
+        }
+    # With the clearable links gone, no cycle is left: every table can be deleted in order.
+    remaining = edges - {(child, parent) for child, parent, _ in links}
+    left = set(tables)
+    while left:
+        ready = {t for t in left if not any(p == t and c in left for c, p in remaining)}
+        assert ready, f"a reference cycle with no nullable link: {sorted(left)}"
+        left -= ready

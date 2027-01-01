@@ -202,6 +202,52 @@ def _purge_order(owner: Engine) -> list[str]:
     return order
 
 
+def _cycle_links(owner: Engine, tables: set[str]) -> list[tuple[str, str, tuple[str, ...]]]:
+    """The foreign keys that close a reference cycle between two of ``tables``, as (table,
+    parent, columns) with every column but ``user_id`` nullable: setting those columns to NULL
+    for the user breaks the cycle, so the purge can delete in order. MVP 1's tables had none;
+    v1's suggestion candidates, timing decisions and suggestions (MVP 3) point round in one,
+    and a later cycle is found the same way."""
+    with owner.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT c.conrelid::regclass::text, c.confrelid::regclass::text,"
+                " array_agg(a.attname::text ORDER BY a.attname),"
+                " bool_and(NOT a.attnotnull OR a.attname = 'user_id')"
+                " FROM pg_constraint c"
+                " JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY(c.conkey)"
+                " WHERE c.contype = 'f' AND c.conrelid <> c.confrelid"
+                " GROUP BY c.oid, c.conrelid, c.confrelid"
+            )
+        ).all()
+    edges = [
+        (child, parent, cols, nullable)
+        for child, parent, cols, nullable in rows
+        if child in tables and parent in tables
+    ]
+    parents: dict[str, set[str]] = {t: set() for t in tables}
+    for child, parent, _, _ in edges:
+        parents[child].add(parent)
+
+    def reaches(start: str, goal: str) -> bool:
+        seen, stack = set(), [start]
+        while stack:
+            table = stack.pop()
+            if table == goal:
+                return True
+            if table not in seen:
+                seen.add(table)
+                stack.extend(parents[table])
+        return False
+
+    links = {
+        (child, parent, tuple(c for c in cols if c != "user_id"))
+        for child, parent, cols, nullable in edges
+        if nullable and reaches(parent, child)
+    }
+    return sorted(links)
+
+
 def purge(
     owner: Engine, vectors: VectorStore, objects: ObjectStore, user_id: UUID, *, model_version: str
 ) -> dict[str, int]:
@@ -227,11 +273,20 @@ def purge(
         }
     removed: dict[str, int] = {}
     order = _purge_order(owner)
+    links = _cycle_links(owner, set(order))
     with owner.begin() as conn:
-        # The one reference cycle: a fact points at its current version.
-        conn.execute(
-            text("UPDATE facts SET current_version_id = NULL WHERE user_id = :u"), {"u": user_id}
-        )
+        # Break each reference cycle: clear the nullable links that close it. A link a CHECK
+        # keeps set is left; the other link of its cycle breaks it.
+        for table, _, columns in links:
+            assignments = ", ".join(f"{c} = NULL" for c in columns)
+            try:
+                with conn.begin_nested():
+                    conn.execute(
+                        text(f"UPDATE {table} SET {assignments} WHERE user_id = :u"),  # noqa: S608 - catalog names
+                        {"u": user_id},
+                    )
+            except IntegrityError:
+                continue
         # Dependency order first; a delete that still hits a foreign key (a cycle) is rolled
         # back to its savepoint and tried again on the next pass.
         remaining = list(order)
