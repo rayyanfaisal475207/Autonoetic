@@ -782,6 +782,9 @@ def test_the_record_features_read_the_users_own_rows_under_rls(
         at=at,
     )
     with tenant_transaction(database.app, world.user_id) as session:
-        assert service.product_records(
-            session, user_id=world.user_id, now=at, config=service.default_config()
-        ) == service.feature_rules.Records()
+        assert (
+            service.product_records(
+                session, user_id=world.user_id, now=at, config=service.default_config()
+            )
+            == service.feature_rules.Records()
+        )
