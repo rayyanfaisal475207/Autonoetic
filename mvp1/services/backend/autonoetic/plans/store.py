@@ -57,7 +57,9 @@ class PlanError(Exception):
 
 class PlanNotFoundError(PlanError):
     def __init__(self, what: str = "plan") -> None:
-        super().__init__(404, "NOT_FOUND", f"no such {what}")
+        super().__init__(
+            404, "NOT_FOUND", f"This {what} doesn't exist or was deleted. Reload the page."
+        )
 
 
 @dataclass(frozen=True)

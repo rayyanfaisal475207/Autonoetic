@@ -195,26 +195,44 @@ def _run(
             commitment = actions.locked(session, commitment_id)
             act(session, commitment, now, _expected(if_match))
         except actions.CommitmentNotFoundError as exc:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such commitment") from exc
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This commitment doesn't exist or was deleted. Reload the page.",
+            ) from exc
         except actions.StaleCommitmentError as exc:
             raise ProblemError(
                 412, ErrorCode.PRECONDITION_FAILED, "the commitment changed; reload it"
             ) from exc
         except actions.OwnerRequiredError as exc:
             raise ProblemError(
-                409, ErrorCode.CONFLICT, "owner_required: say who owns this commitment"
+                409,
+                ErrorCode.CONFLICT,
+                "owner_required: Say who owns this commitment, then save again.",
             ) from exc
         except actions.UnknownOwnerError as exc:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "not one of your people") from exc
+            raise ProblemError(
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "That person isn't in your People. Choose someone from the list.",
+            ) from exc
         except status_evidence.UnknownLinkError as exc:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, f"not one of your {exc}s") from exc
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, f"That {exc} isn't one of yours. Choose another."
+            ) from exc
         except actions.UnreadableDueError as exc:
             raise ProblemError(
-                422, ErrorCode.VALIDATION_FAILED, "the due date could not be read"
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "Autonoetic couldn't read that due date. Enter a date, for example 8 Jan 2027.",
             ) from exc
         shown = _view(session, commitment, self_entity(session, ctx.user_id, now))
     if shown is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such commitment")
+        raise ProblemError(
+            404,
+            ErrorCode.NOT_FOUND,
+            "This commitment doesn't exist or was deleted. Reload the page.",
+        )
     response.headers["ETag"] = _etag(shown.row_version)
     return shown
 
@@ -293,7 +311,7 @@ def set_status(
 
     def act(session: Session, c: Commitment, now: datetime, expected: int | None) -> None:
         if body.status is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "status is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose a status.")
         actions.set_status(
             session,
             user_id=ctx.user_id,
@@ -357,7 +375,11 @@ def delete_commitment(
                 expected_row_version=_expected(if_match),
             )
         except actions.CommitmentNotFoundError as exc:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such commitment") from exc
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This commitment doesn't exist or was deleted. Reload the page.",
+            ) from exc
         except actions.StaleCommitmentError as exc:
             raise ProblemError(
                 412, ErrorCode.PRECONDITION_FAILED, "the commitment changed; reload it"

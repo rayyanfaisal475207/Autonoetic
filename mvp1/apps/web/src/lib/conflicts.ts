@@ -23,9 +23,9 @@ export function whyText(card: ConflictCard): string {
   const current = card.versions.find((v) => v.is_current);
   if (card.current_reason_code) {
     const detail = current?.selection_reason_detail ? `: ${current.selection_reason_detail}` : "";
-    return `Why this one is current: ${reasonText(card.current_reason_code)} (${card.current_reason_code}${detail})`;
+    return `Why this one is current: ${reasonText(card.current_reason_code)}${detail}`;
   }
-  return `Why there is no current value: ${reasonText(card.opened_reason)} (${card.opened_reason})`;
+  return `Why there is no current value: ${reasonText(card.opened_reason)}`;
 }
 
 /** "Signed SOW v2.txt", "notice.eml (2 copies of one source)" for each source of a version. */

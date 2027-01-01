@@ -138,7 +138,9 @@ def _authority_tag(value: object) -> str | None:
         return AuthorityTag(str(value)).value
     except ValueError:
         raise ProblemError(
-            422, ErrorCode.VALIDATION_FAILED, "authority_tag must be 'authoritative' or 'normal'"
+            422,
+            ErrorCode.VALIDATION_FAILED,
+            "Choose whether the document is authoritative or normal.",
         ) from None
 
 

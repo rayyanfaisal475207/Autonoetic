@@ -173,7 +173,9 @@ def change_briefing_settings(
             )
         except LookupError as exc:
             raise ProblemError(
-                409, ErrorCode.CONFLICT, "the daily briefing is not available for this account"
+                409,
+                ErrorCode.CONFLICT,
+                "The daily briefing can't be set up for this account right now. Try again later.",
             ) from exc
         response.headers["Cache-Control"] = "no-store"
         return _settings(job)

@@ -220,7 +220,11 @@ def read_notification(
     with tenant_transaction(engine, ctx.user_id) as session:
         n = session.get(Notification, notification_id)  # RLS: another user's is not found
         if n is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such notification")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This notification doesn't exist or was deleted. Reload the page.",
+            )
         mark_read(session, n, clock.now())
         return _out(n, cited_items(session, [n])[n.id])
 
@@ -309,9 +313,15 @@ def create_snooze(
             except ValueError:
                 item = None
             if item is None:  # RLS: another user's item is not found either
-                raise ProblemError(404, ErrorCode.NOT_FOUND, "no such item")
+                raise ProblemError(
+                    404,
+                    ErrorCode.NOT_FOUND,
+                    "This item doesn't exist or was deleted. Reload the page.",
+                )
         if body.scope == "need_type" and body.target not in SNOOZABLE_TYPES:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "unknown need type")
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, "That kind of item can't be snoozed."
+            )
         row = snooze(
             session,
             user_id=ctx.user_id,
@@ -335,7 +345,11 @@ def cancel_snooze(
     with tenant_transaction(engine, ctx.user_id) as session:
         row = session.get(Snooze, snooze_id)
         if row is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such snooze")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This snooze doesn't exist or was deleted. Reload the page.",
+            )
         if row.cancelled_at is None:
             row.cancelled_at = clock.now()
     return Response(status_code=204)

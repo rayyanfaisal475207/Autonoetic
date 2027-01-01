@@ -185,7 +185,9 @@ def select_labels(
                 or not GmailLabelInfo(row.label_id, row.name, row.label_type).selectable
             ):
                 raise ProblemError(
-                    422, ErrorCode.VALIDATION_FAILED, f"label {label_id} can't be selected"
+                    422,
+                    ErrorCode.VALIDATION_FAILED,
+                    "One of these labels can't be collected. Reload the page and choose again.",
                 )
         added = [i for i in wanted if not labels[i].selected]
         removed = [

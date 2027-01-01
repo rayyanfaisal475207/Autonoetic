@@ -196,9 +196,9 @@ describe("Connections: Gmail", () => {
     });
     renderWithQuery(<ConnectionsView />);
     const box = await screen.findByRole("checkbox", { name: /Autonoetic/ });
-    expect(screen.queryByText(/stop being used as soon as you save/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/stops using messages without a chosen label/)).not.toBeInTheDocument();
     await userEvent.click(box);
-    expect(screen.getByText(/stop being used as soon as you save, and are deleted after 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/as soon as you save\. It deletes them after 30\s+days/)).toBeInTheDocument();
   });
 
   it("warns a day before Google access ends in Testing mode, with a reconnect", async () => {

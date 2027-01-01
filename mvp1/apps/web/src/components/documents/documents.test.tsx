@@ -218,7 +218,7 @@ describe("DocumentsView", () => {
     renderWithQuery(<DocumentsView />);
     await userEvent.click(await screen.findByRole("button", { name: "Delete CS-401 syllabus.pdf" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("can't be undone");
+    expect(dialog).toHaveTextContent("can't undo this");
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Deleting…")).toBeInTheDocument();
     expect(screen.getByText("CS-401 syllabus.pdf")).toBeInTheDocument(); // the title, now in the deletions list

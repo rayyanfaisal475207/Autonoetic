@@ -27,7 +27,7 @@ const DELAYS: Record<string, string> = {
 export function taskListView(list: TaskList): TaskListView {
   if (list.retained_data === "delete_requested" || list.retained_data === "deleted") {
     return list.open_tasks + list.done_tasks > 0
-      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every task Autonoetic read, checking each store." }
+      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every task Autonoetic read, and checking that none is left." }
       : { text: "Deleted from Autonoetic", tone: "neutral", busy: false, detail: "Your Google Tasks are untouched." };
   }
   if (list.retained_data === "excluded") {
@@ -67,9 +67,9 @@ export function taskListView(list: TaskList): TaskListView {
             busy: false,
             detail: "Google no longer lets Autonoetic read this list. Allow Google Tasks again to continue.",
           }
-        : { text: "Sync failed", tone: "bad", busy: false, detail: null };
+        : { text: "Sync failed", tone: "bad", busy: false, detail: "Autonoetic tries again at the next sync. If this keeps happening, disconnect and connect again." };
     default:
-      return { text: sync.state, tone: "neutral", busy: false, detail: null };
+      return { text: "Status unknown", tone: "neutral", busy: false, detail: null };
   }
 }
 

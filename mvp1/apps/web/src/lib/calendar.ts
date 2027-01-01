@@ -20,11 +20,11 @@ export function syncView(calendar: ConnectedCalendar): { text: string; tone: Ton
     case "error":
       return sync.error_code === "permission_lost"
         ? { text: "Can't read this calendar any more (removed or unshared)", tone: "bad", busy: false }
-        : { text: "Sync failed", tone: "bad", busy: false };
+        : { text: "Sync failed; retrying on the next sync", tone: "bad", busy: false };
     case "disconnected":
       return { text: "Not collected", tone: "neutral", busy: false };
     default:
-      return { text: sync.state, tone: "neutral", busy: false };
+      return { text: "Status unknown", tone: "neutral", busy: false };
   }
 }
 

@@ -184,7 +184,7 @@ test("chat: rename a conversation, regenerate its answer, then delete it after c
 
   await page.getByRole("button", { name: "Delete" }).click();
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText("can't be undone");
+  await expect(dialog).toContainText("can't undo this");
   await expectAccessible(page);
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText(/No questions yet/)).toBeVisible();

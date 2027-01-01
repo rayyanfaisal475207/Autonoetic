@@ -312,7 +312,11 @@ def retry_feedback(
                 409, ErrorCode.CONFLICT, "only feedback that could not be saved can be retried"
             ) from exc
         if event is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such feedback")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This feedback doesn't exist or was deleted. Reload the page.",
+            )
     done = attempt(engine, ctx.user_id, feedback_id, _context(request), now)
     if done.refusal is not None:
         raise ProblemError(
@@ -336,7 +340,11 @@ def undo_feedback(
     with tenant_transaction(engine, ctx.user_id) as session:
         event = session.get(FeedbackEvent, feedback_id)  # RLS: never another user's
         if event is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such feedback")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This feedback doesn't exist or was deleted. Reload the page.",
+            )
         lock_feedback(session, ctx.user_id)
         earlier = session.scalar(
             select(FeedbackEvent).where(
@@ -443,7 +451,11 @@ def read_feedback(feedback_id: UUID, ctx: ConsentedDep, engine: EngineDep) -> Fe
     with tenant_transaction(engine, ctx.user_id) as session:
         event = session.get(FeedbackEvent, feedback_id)  # RLS: never another user's
         if event is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such feedback")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This feedback doesn't exist or was deleted. Reload the page.",
+            )
         return _out(
             event.response or {},
             id=event.id,

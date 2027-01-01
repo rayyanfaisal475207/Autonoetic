@@ -124,7 +124,7 @@ test("a choice becomes the user's correction, keeps the history and can be undon
   await expect(card.getByText(/^Current: PKR 1\.2 M · Signed SOW v2 · an official document/)).toBeVisible();
   await expect(card.getByText(/^Other: PKR 1\.5 M · Review meeting notes \(2 copies of one source\) · notes by people involved/)).toBeVisible();
   await expect(card.getByText(/We agreed the budget is PKR 1\.5 M/)).toBeVisible();
-  await expect(card.getByText(/^Why this one is current: .*\(HIGHER_AUTHORITY\)$/)).toBeVisible();
+  await expect(card.getByText(/^Why this one is current: [^(]*$/)).toBeVisible();
   await expectAccessible(page);
 
   await card.getByRole("button", { name: "Choose PKR 1.5 M" }).click();

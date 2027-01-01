@@ -30,7 +30,7 @@ export function repositoryView(repo: GitHubRepository): RepositoryView | null {
   if (repo.source_id === null) return null;
   if (repo.retained_data === "delete_requested" || repo.retained_data === "deleted") {
     return repo.items > 0
-      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every record Autonoetic read, checking each store." }
+      ? { text: "Deleting", tone: "neutral", busy: true, detail: "Removing every record Autonoetic read, and checking that none is left." }
       : { text: "Deleted from Autonoetic", tone: "neutral", busy: false, detail: "The repository on GitHub is untouched." };
   }
   if (repo.retained_data === "excluded") {
@@ -66,9 +66,9 @@ export function repositoryView(repo: GitHubRepository): RepositoryView | null {
         detail: DELAYS[sync.error_code ?? ""] ?? "GitHub couldn't be read this time. Retrying on the next sync.",
       };
     case "error":
-      return { text: "Sync failed", tone: "bad", busy: false, detail: null };
+      return { text: "Sync failed", tone: "bad", busy: false, detail: "Autonoetic tries again at the next sync. If this keeps happening, disconnect and connect again." };
     default:
-      return { text: sync.state, tone: "neutral", busy: false, detail: null };
+      return { text: "Status unknown", tone: "neutral", busy: false, detail: null };
   }
 }
 

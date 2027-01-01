@@ -72,7 +72,9 @@ def get_conflict(
     with tenant_transaction(engine, ctx.user_id) as session:
         found = cards.card(session, conflict_id, clock.now())
     if found is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conflict")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This conflict doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(found.row_version)
     return found
 
@@ -92,13 +94,19 @@ def resolve_conflict(
     with tenant_transaction(engine, ctx.user_id) as session:
         group = session.get(ConflictGroup, conflict_id)
         if group is None:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conflict")
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This conflict doesn't exist or was deleted. Reload the page.",
+            )
         if body.choice is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "choice is required")
+            raise ProblemError(
+                422, ErrorCode.VALIDATION_FAILED, "Choose how to settle this conflict."
+            )
         if body.choice == "both_wrong" and body.value is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter the value that is right.")
         if body.choice == "choose" and body.version_id is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "version_id is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose the value that is right.")
         try:
             row = resolve.resolve(
                 session,
@@ -112,7 +120,11 @@ def resolve_conflict(
                 expected_row_version=_expected(if_match),
             )
         except resolve.CardNotFoundError as exc:
-            raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conflict") from exc
+            raise ProblemError(
+                404,
+                ErrorCode.NOT_FOUND,
+                "This conflict doesn't exist or was deleted. Reload the page.",
+            ) from exc
         except resolve.StaleCardError as exc:
             raise ProblemError(
                 412, ErrorCode.PRECONDITION_FAILED, "the fact changed; reload the card"
@@ -126,6 +138,8 @@ def resolve_conflict(
         latest = cards.latest_group_id(session, row.fact_id)
         found = cards.card(session, latest, now) if latest is not None else None
     if found is None:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such conflict")
+        raise ProblemError(
+            404, ErrorCode.NOT_FOUND, "This conflict doesn't exist or was deleted. Reload the page."
+        )
     response.headers["ETag"] = _etag(found.row_version)
     return found

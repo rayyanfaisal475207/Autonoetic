@@ -235,7 +235,7 @@ describe("ChatView", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
-    expect(dialog).toHaveTextContent("can't be undone");
+    expect(dialog).toHaveTextContent("can't undo this");
     await user.click(within(dialog).getByRole("button", { name: "Keep" }));
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
 

@@ -85,8 +85,8 @@ describe("AppShell", () => {
   it("shows the degraded-model banner only while /health says the model is degraded (REQ-4.22-05)", async () => {
     api({ "GET /api/v1/health": { status: 200, body: health("degraded") } });
     renderWithQuery(<AppShell me={ME}>content</AppShell>);
-    expect(await screen.findByText("The model is having trouble.")).toBeInTheDocument();
-    expect(screen.getByText(/backup model, a fixed template/).closest("[role=status]")).not.toBeNull();
+    expect(await screen.findByText("Autonoetic's AI is having trouble.")).toBeInTheDocument();
+    expect(screen.getByText(/backup AI or a fixed template/).closest("[role=status]")).not.toBeNull();
     await expectAccessible();
   });
 
@@ -94,7 +94,7 @@ describe("AppShell", () => {
     const calls = api();
     renderWithQuery(<AppShell me={ME}>content</AppShell>);
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/health")).toBe(true));
-    expect(screen.queryByText("The model is having trouble.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Autonoetic's AI is having trouble.")).not.toBeInTheDocument();
   });
 
   it("shows the grouped sidebar with counts said in words, and stays accessible", async () => {

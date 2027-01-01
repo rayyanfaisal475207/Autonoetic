@@ -31,7 +31,7 @@ export function DocumentsView() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Documents"
-        description="Files Autonoetic reads and cites. Replacing a file keeps older versions for history questions; deleting removes every version from every store."
+        description="Files Autonoetic reads and cites. Replacing a file keeps older versions for history questions; deleting removes every version, and Autonoetic checks that none is left."
       />
       <UploadPanel documents={documents.data} />
       <section aria-labelledby="documents-title" className="flex flex-col gap-3">

@@ -449,7 +449,8 @@ def set_status(
     if status not in MILESTONE_TRANSITIONS[current]:
         raise GoalStateError(
             "TRANSITION_NOT_ALLOWED",
-            f"a milestone that is {current.value} cannot become {status.value}",
+            f"A {current.value} milestone can't be marked {status.value}. "
+            "Reload the goal to see its current state.",
         )
     write_status(session, goal, row, status, now, actor=StatusActor.USER)
     return row

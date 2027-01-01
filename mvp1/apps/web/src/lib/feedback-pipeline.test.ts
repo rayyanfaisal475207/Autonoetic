@@ -53,6 +53,6 @@ describe("saving feedback (REQ-4.17-07)", () => {
     const failed = await sendFeedback({ target_type: "fact", target_id: FACT, feedback_type: "delete" }, NO_WAIT).catch(
       (e: unknown) => e,
     );
-    expect(describeError(failed)).toBe("no such fact");
+    expect(describeError(failed)).toBe("No such fact."); // a server fragment reads as a sentence
   });
 });

@@ -145,7 +145,11 @@ def test_tc_4_17_01_missing_and_foreign_targets_are_stored_as_rejected(
     )
     # The caller can't tell them apart: the same 404 and the same detail.
     assert missing.status_code == theirs.status_code == 404
-    assert missing.json()["detail"] == theirs.json()["detail"] == "no such fact"
+    assert (
+        missing.json()["detail"]
+        == theirs.json()["detail"]
+        == "This fact doesn't exist or was deleted. Reload the page."
+    )
     rows = owner_rows(
         database,
         "SELECT client_event_id, handler_status, reject_reason FROM feedback_events"

@@ -195,9 +195,9 @@ export function DocumentRow({
         <AlertDialogContent>
           <AlertDialogTitle>Delete “{document.title}”?</AlertDialogTitle>
           <AlertDialogDescription>
-            Every version is deleted and this can&apos;t be undone. It stops being used at once and is removed
-            from every store within a minute; you&apos;ll see when that is verified. Uploading the same file
-            later asks you first.
+            Autonoetic deletes every version, and you can&apos;t undo this. It stops using the file at once, then
+            removes it and shows you when that is verified. Its audit log keeps only IDs and hashes, no content, so
+            uploading the same file later asks you first.
           </AlertDialogDescription>
           {/* Mounted only while the dialog is open: it reads goals only when asked to delete. */}
           <GoalsAtRisk documentId={document.id} />

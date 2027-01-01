@@ -135,7 +135,7 @@ describe("ConflictsView", () => {
     expect(within(budget).getByText(/Signed SOW v2 · an official document/)).toBeInTheDocument();
     expect(within(budget).getByText(/Review meeting notes \(3 copies of one source\) · notes by people involved/)).toBeInTheDocument();
     expect(within(budget).getByText(/Budget is PKR 1.5 M/)).toBeInTheDocument();
-    expect(within(budget).getByText(/^Why this one is current: .*\(HIGHER_AUTHORITY\)$/)).toBeInTheDocument();
+    expect(within(budget).getByText(/^Why this one is current: [^(]*$/)).toBeInTheDocument();
     expect(within(budget).getByRole("button", { name: "Keep current" })).toBeInTheDocument();
     expect(within(budget).getByRole("button", { name: "Choose PKR 1.5 M" })).toBeInTheDocument();
 
@@ -229,7 +229,7 @@ describe("conflict text", () => {
   it("words sources and reasons", () => {
     expect(sourceText(version({ sources: [], created_by: "user" }))).toBe("You");
     expect(whyText(card({ versions: [version({ selection_reason_detail: "signed document over meeting notes" })] }))).toMatch(
-      /\(HIGHER_AUTHORITY: signed document over meeting notes\)$/,
+      /: signed document over meeting notes$/,
     );
   });
 });

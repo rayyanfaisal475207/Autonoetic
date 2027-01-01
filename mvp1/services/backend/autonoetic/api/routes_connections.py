@@ -166,7 +166,7 @@ def get_calendar_runtime(request: Request) -> CalendarRuntime:
     runtime: CalendarRuntime | None = request.app.state.calendar()
     if runtime is None:
         raise ProblemError(
-            503, ErrorCode.SERVICE_UNAVAILABLE, "Google Calendar is not configured here"
+            503, ErrorCode.SERVICE_UNAVAILABLE, "Google Calendar isn't set up on this server yet."
         )
     return runtime
 
@@ -840,10 +840,18 @@ def _exchange(
             )
         except OAuthStateError as exc:
             failure = ProblemError(400, ErrorCode.VALIDATION_FAILED, str(exc))
-        except AuthProviderError as exc:
-            failure = ProblemError(400, ErrorCode.VALIDATION_FAILED, f"Google refused: {exc.code}")
+        except AuthProviderError:
+            failure = ProblemError(
+                400,
+                ErrorCode.VALIDATION_FAILED,
+                "Google didn't accept the request. Try connecting again.",
+            )
         except ProviderError:
-            failure = ProblemError(503, ErrorCode.SERVICE_UNAVAILABLE, "Google is unreachable")
+            failure = ProblemError(
+                503,
+                ErrorCode.SERVICE_UNAVAILABLE,
+                "Autonoetic can't reach Google right now. Try again in a few minutes.",
+            )
     if failure is not None:
         raise failure
     if tokens is None:
@@ -934,9 +942,17 @@ def _complete_callback(
     error: str | None,
 ) -> ConnectionOut:
     if error is not None:
-        raise ProblemError(400, ErrorCode.VALIDATION_FAILED, f"authorization not granted: {error}")
+        raise ProblemError(
+            400,
+            ErrorCode.VALIDATION_FAILED,
+            "Google didn't grant access. Connect again and allow access when Google asks.",
+        )
     if not code or not state:
-        raise ProblemError(400, ErrorCode.VALIDATION_FAILED, "missing code or state")
+        raise ProblemError(
+            400,
+            ErrorCode.VALIDATION_FAILED,
+            "The link back from Google was incomplete. Try connecting again.",
+        )
     now = clock.now()
     tokens, requested = _exchange(engine, ctx, runtime, code, state, now)
     alone = requested[0] if len(requested) == 1 else None
@@ -956,7 +972,9 @@ def _complete_callback(
         ).list_selectable_sources()
     except ProviderError as exc:
         raise ProblemError(
-            503, ErrorCode.SERVICE_UNAVAILABLE, f"listing calendars failed: {exc.code}"
+            503,
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Autonoetic couldn't get your calendars from Google. Try again in a few minutes.",
         ) from exc
     if not calendars:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "this Google account has no calendars")
@@ -966,7 +984,10 @@ def _complete_callback(
             labels = gmail_connector(runtime, settings, tokens.access_token, clock).list_labels()
         except ProviderError as exc:
             raise ProblemError(
-                503, ErrorCode.SERVICE_UNAVAILABLE, f"listing Gmail labels failed: {exc.code}"
+                503,
+                ErrorCode.SERVICE_UNAVAILABLE,
+                "Autonoetic couldn't get your Gmail labels from Google. "
+                "Try again in a few minutes.",
             ) from exc
     task_lists: list[TaskListInfo] | None = None
     if TASKS_READONLY_SCOPE in tokens.scopes:
@@ -976,7 +997,9 @@ def _complete_callback(
             ).list_task_lists()
         except ProviderError as exc:
             raise ProblemError(
-                503, ErrorCode.SERVICE_UNAVAILABLE, f"listing task lists failed: {exc.code}"
+                503,
+                ErrorCode.SERVICE_UNAVAILABLE,
+                "Autonoetic couldn't get your task lists from Google. Try again in a few minutes.",
             ) from exc
     identity = next((c for c in calendars if c.primary), calendars[0]).provider_container_id
     with tenant_transaction(engine, ctx.user_id) as session:
@@ -1117,7 +1140,9 @@ def select_calendars(
         unknown = [c for c in wanted if c not in listed]
         if unknown:
             raise ProblemError(
-                422, ErrorCode.VALIDATION_FAILED, "unknown calendar for this account"
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "That calendar isn't in this Google account. Reload the page and choose again.",
             )
         names = {
             c.provider_container_id: c.display_name
@@ -1294,9 +1319,7 @@ def list_events(
     start = start or clock.now()
     end = end or start + timedelta(days=7)
     if end <= start or end - start > MAX_EVENT_RANGE:
-        raise ProblemError(
-            422, ErrorCode.VALIDATION_FAILED, "range must be positive and at most 92 days"
-        )
+        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose a range of 1 to 92 days.")
     first_day, last_day = start.date(), end.date()
     e = CalendarEvent
     overlaps = or_(

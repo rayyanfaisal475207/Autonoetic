@@ -353,7 +353,11 @@ def list_contacts(
         try:
             after = UUID(cursor)
         except ValueError as exc:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "unreadable cursor") from exc
+            raise ProblemError(
+                422,
+                ErrorCode.VALIDATION_FAILED,
+                "This list changed while you were viewing it. Reload the page.",
+            ) from exc
     with tenant_transaction(engine, ctx.user_id) as session:
         query = select(ContactRow).where(func.contact_eligible(ContactRow.id, purpose.value))
         if after is not None:

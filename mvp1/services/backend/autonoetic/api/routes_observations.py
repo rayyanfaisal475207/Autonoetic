@@ -113,7 +113,11 @@ def _problems() -> Iterator[None]:
     try:
         yield
     except service.ObservationNotFoundError as exc:
-        raise ProblemError(404, ErrorCode.NOT_FOUND, "no such observation") from exc
+        raise ProblemError(
+            404,
+            ErrorCode.NOT_FOUND,
+            "This observation doesn't exist or was deleted. Reload the page.",
+        ) from exc
     except service.PreferenceValueError as exc:
         raise ProblemError(422, ErrorCode.VALIDATION_FAILED, str(exc)) from exc
 
@@ -279,7 +283,7 @@ def correct_observation(
         service.owned(session, observation_id)
         value: dict[str, Any] | None = body.value if body else None
         if value is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "value is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Enter your preference.")
         row, _ = service.correct(
             session, observation_id=observation_id, value=value, now=clock.now()
         )

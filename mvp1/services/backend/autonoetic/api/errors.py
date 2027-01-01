@@ -85,12 +85,16 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
-        fields = ", ".join(".".join(str(p) for p in err["loc"]) for err in exc.errors())
+        # The last part of each location names the field in the user's terms ("title", not
+        # "body.title"); the sentence says what to do next.
+        names = [str(err["loc"][-1]).replace("_", " ") for err in exc.errors() if err["loc"]]
+        fields = ", ".join(dict.fromkeys(names))
+        detail = f"Some of what you entered isn't valid ({fields}). Check it and try again."
         return problem_response(
             ProblemDetails.build(
                 422,
                 ErrorCode.VALIDATION_FAILED,
-                detail=f"invalid fields: {fields}" if fields else None,
+                detail=detail if fields else None,
                 instance=request.url.path,
             )
         )

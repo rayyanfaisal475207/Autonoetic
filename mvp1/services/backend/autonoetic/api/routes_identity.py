@@ -462,7 +462,7 @@ def merge_entity(
     with tenant_transaction(engine, ctx.user_id) as session:
         _visible(session, entity_id)
         if body.merge_entity_id is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "merge_entity_id is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose the person to merge.")
         _visible(session, body.merge_entity_id)
         try:
             decision = merge_entities(
@@ -509,7 +509,7 @@ def delete_entity(
             raise ProblemError(404, ErrorCode.NOT_FOUND) from exc
         except PersonNotDeletableError as exc:
             raise ProblemError(
-                409, ErrorCode.CONFLICT, "only another person can be deleted"
+                409, ErrorCode.CONFLICT, "You can't delete yourself from People."
             ) from exc
         return PersonDeletionOut(
             request_id=result.request_id, status=result.status, residue=result.residue
@@ -579,7 +579,7 @@ def answer_review(
         if session.get(IdentityCandidate, candidate_id) is None:
             raise ProblemError(404, ErrorCode.NOT_FOUND)
         if body.decision is None:
-            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "decision is required")
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "Choose an answer.")
         try:
             pair = answer(session, ctx.user_id, candidate_id, body.decision, clock.now())
         except ReviewError as exc:

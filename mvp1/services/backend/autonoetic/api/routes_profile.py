@@ -136,7 +136,9 @@ def update_profile(
 ) -> ProfileOut:
     changes: dict[str, Any] = body.model_dump(exclude_unset=True)
     if not changes:
-        raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "no fields to update")
+        raise ProblemError(
+            422, ErrorCode.VALIDATION_FAILED, "Nothing changed, so there is nothing to save."
+        )
     with tenant_transaction(engine, ctx.user_id) as session:
         user = session.scalar(select(User))
         profile = session.get(UserProfile, ctx.user_id)
