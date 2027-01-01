@@ -39,7 +39,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:checkpoint",
+  "$id": "urn:autonoetic:contracts:1.11.0:checkpoint",
   "additionalProperties": false,
   "description": "``checkpoints``: progress asked at a session end or a milestone due date (REQ-4.13-12).",
   "properties": {

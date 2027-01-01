@@ -10,13 +10,14 @@
         "missing_milestone",
         "schedule_conflict",
         "free_time",
-        "user_request"
+        "user_request",
+        "evidence_changed"
       ],
       "title": "PlanTrigger",
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:plan-proposed-payload",
+  "$id": "urn:autonoetic:contracts:1.11.0:plan-proposed-payload",
   "additionalProperties": false,
   "description": "``plan.proposed``: a ``PlanProposal`` v1 was stored as proposed (REQ-4.13-17).",
   "properties": {

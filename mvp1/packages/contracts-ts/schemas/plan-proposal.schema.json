@@ -329,7 +329,8 @@
         "missing_milestone",
         "schedule_conflict",
         "free_time",
-        "user_request"
+        "user_request",
+        "evidence_changed"
       ],
       "title": "PlanTrigger",
       "type": "string"
@@ -355,7 +356,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.10.0:plan-proposal",
+  "$id": "urn:autonoetic:contracts:1.11.0:plan-proposal",
   "additionalProperties": false,
   "description": "``PlanProposal v1`` (REQ-4.13-17), stored in ``plan_proposals``.",
   "properties": {

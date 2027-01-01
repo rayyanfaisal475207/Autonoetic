@@ -2156,6 +2156,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Memory Items
+         * @description Everything remembered, newest first: facts, preferences, interests, observations and a
+         *     summary line per document, filtered by kind (repeat it for several), by the source it came
+         *     from, and by period (``since`` inclusive, ``until`` exclusive).
+         */
+        get: operations["list_memory_items_api_v1_memory_items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/milestones/{milestone_id}": {
         parameters: {
             query?: never;
@@ -3950,6 +3972,8 @@ export interface components {
             content?: string | null;
             /** Graph */
             graph?: boolean | null;
+            /** Source Ids */
+            source_ids?: string[] | null;
             /** Temporal */
             temporal?: boolean | null;
         };
@@ -3985,6 +4009,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Missing Slots
+             * @default []
+             */
+            missing_slots?: string[];
             /** Reason Code */
             reason_code: string | null;
             /** Regenerated From */
@@ -4569,6 +4598,10 @@ export interface components {
         CorrectionIn: {
             /** Note */
             note?: string | null;
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
             /** Value */
             value?: string | null;
         };
@@ -4953,7 +4986,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chunk" | "fact_version" | "calendar_event";
+            kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
             /** Label */
             label: string;
             /**
@@ -4993,7 +5026,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chunk" | "fact_version" | "calendar_event";
+            kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
             /** Label */
             label?: string | null;
             /**
@@ -5095,6 +5128,8 @@ export interface components {
             source_authority: string;
             /** Stale After */
             stale_after: string | null;
+            /** Valid From */
+            valid_from?: string | null;
             /** Valid Until */
             valid_until: string | null;
             /** Value */
@@ -5168,6 +5203,10 @@ export interface components {
              * @enum {string}
              */
             target_type: "fact" | "message" | "citation" | "suggestion";
+            /** Valid From */
+            valid_from?: string | null;
+            /** Valid Until */
+            valid_until?: string | null;
             /** Value */
             value?: string | null;
         };
@@ -5831,6 +5870,8 @@ export interface components {
             calendar?: string | null;
             /** Claim Status */
             claim_status?: string | null;
+            /** Due */
+            due?: string | null;
             /** Ends */
             ends?: string | null;
             /** Event Status */
@@ -5841,7 +5882,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chunk" | "fact_version" | "calendar_event";
+            kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
             /** Location */
             location?: string | null;
             /**
@@ -5865,6 +5906,8 @@ export interface components {
             starts?: string | null;
             /** Statement */
             statement?: string | null;
+            /** Status */
+            status?: string | null;
             /** Verification */
             verification?: string | null;
         };
@@ -6020,6 +6063,52 @@ export interface components {
             status?: components["schemas"]["BriefStatus"];
             /** Talking Points */
             talking_points?: components["schemas"]["CitedText"][];
+        };
+        /**
+         * MemoryItemOut
+         * @description One thing the assistant remembers (REQ-4.11-01).
+         */
+        MemoryItemOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Document Id */
+            document_id?: string | null;
+            /** Fact Id */
+            fact_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Info Type */
+            info_type?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "fact" | "preference" | "interest" | "observation" | "document_summary";
+            /**
+             * Sources
+             * @default []
+             */
+            sources?: components["schemas"]["MemorySourceOut"][];
+            /** Text */
+            text: string;
+        };
+        /** MemorySourceOut */
+        MemorySourceOut: {
+            /** Name */
+            name: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Type */
+            source_type: string;
         };
         /** MergeIn */
         MergeIn: {
@@ -6748,7 +6837,7 @@ export interface components {
          * @description What started the planning run (REQ-4.13-05).
          * @enum {string}
          */
-        PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request";
+        PlanTrigger: "weekly_window" | "daily_check" | "deadline_changed" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "free_time" | "user_request" | "evidence_changed";
         /** PlanWhyNotOut */
         PlanWhyNotOut: {
             /** Differences */
@@ -8091,6 +8180,10 @@ export interface components {
             created_at: string;
             /** Error Code */
             error_code: string | null;
+            /** Extraction Error */
+            extraction_error?: string | null;
+            /** Extraction Status */
+            extraction_status?: ("running" | "succeeded" | "partial" | "failed") | null;
             /**
              * Id
              * Format: uuid
@@ -8182,7 +8275,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "chunk" | "fact_version" | "calendar_event";
+            kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
             /** Label */
             label: string;
             /**
@@ -11313,7 +11406,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                evidence_kind: "chunk" | "fact_version" | "calendar_event";
+                evidence_kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
                 evidence_ref: string;
             };
             cookie?: never;
@@ -12411,6 +12504,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_memory_items_api_v1_memory_items_get: {
+        parameters: {
+            query?: {
+                kind?: ("fact" | "preference" | "interest" | "observation" | "document_summary")[] | null;
+                source_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryItemOut"][];
                 };
             };
             /** @description Validation Error */
@@ -13986,7 +14113,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                evidence_kind: "chunk" | "fact_version" | "calendar_event";
+                evidence_kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
                 evidence_ref: string;
             };
             cookie?: never;

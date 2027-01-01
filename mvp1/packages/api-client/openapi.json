@@ -2441,6 +2441,22 @@
             ],
             "title": "Graph"
           },
+          "source_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ids"
+          },
           "temporal": {
             "anyOf": [
               {
@@ -2523,6 +2539,14 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "missing_slots": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Slots",
+            "type": "array"
           },
           "reason_code": {
             "anyOf": [
@@ -4366,6 +4390,30 @@
             ],
             "title": "Note"
           },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
           "value": {
             "anyOf": [
               {
@@ -5460,7 +5508,9 @@
             "enum": [
               "chunk",
               "fact_version",
-              "calendar_event"
+              "calendar_event",
+              "commitment",
+              "goal"
             ],
             "title": "Kind",
             "type": "string"
@@ -5561,7 +5611,9 @@
             "enum": [
               "chunk",
               "fact_version",
-              "calendar_event"
+              "calendar_event",
+              "commitment",
+              "goal"
             ],
             "title": "Kind",
             "type": "string"
@@ -5864,6 +5916,18 @@
             ],
             "title": "Stale After"
           },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
           "valid_until": {
             "anyOf": [
               {
@@ -6143,6 +6207,30 @@
             ],
             "title": "Target Type",
             "type": "string"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
           },
           "value": {
             "anyOf": [
@@ -8085,6 +8173,17 @@
             ],
             "title": "Claim Status"
           },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
           "ends": {
             "anyOf": [
               {
@@ -8122,7 +8221,9 @@
             "enum": [
               "chunk",
               "fact_version",
-              "calendar_event"
+              "calendar_event",
+              "commitment",
+              "goal"
             ],
             "title": "Kind",
             "type": "string"
@@ -8191,6 +8292,17 @@
               }
             ],
             "title": "Statement"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
           },
           "verification": {
             "anyOf": [
@@ -8631,6 +8743,111 @@
           "confidence"
         ],
         "title": "MeetingBrief",
+        "type": "object"
+      },
+      "MemoryItemOut": {
+        "description": "One thing the assistant remembers (REQ-4.11-01).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          },
+          "fact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "info_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Info Type"
+          },
+          "kind": {
+            "enum": [
+              "fact",
+              "preference",
+              "interest",
+              "observation",
+              "document_summary"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MemorySourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "text",
+          "at"
+        ],
+        "title": "MemoryItemOut",
+        "type": "object"
+      },
+      "MemorySourceOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "name",
+          "source_type"
+        ],
+        "title": "MemorySourceOut",
         "type": "object"
       },
       "MergeIn": {
@@ -10775,7 +10992,8 @@
           "missing_milestone",
           "schedule_conflict",
           "free_time",
-          "user_request"
+          "user_request",
+          "evidence_changed"
         ],
         "title": "PlanTrigger",
         "type": "string"
@@ -14421,6 +14639,34 @@
             ],
             "title": "Error Code"
           },
+          "extraction_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Error"
+          },
+          "extraction_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "running",
+                  "succeeded",
+                  "partial",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Status"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -14743,7 +14989,9 @@
             "enum": [
               "chunk",
               "fact_version",
-              "calendar_event"
+              "calendar_event",
+              "commitment",
+              "goal"
             ],
             "title": "Kind",
             "type": "string"
@@ -19067,7 +19315,9 @@
               "enum": [
                 "chunk",
                 "fact_version",
-                "calendar_event"
+                "calendar_event",
+                "commitment",
+                "goal"
               ],
               "title": "Evidence Kind",
               "type": "string"
@@ -20737,6 +20987,118 @@
           }
         },
         "summary": "Unpin Fact"
+      }
+    },
+    "/api/v1/memory/items": {
+      "get": {
+        "description": "Everything remembered, newest first: facts, preferences, interests, observations and a\nsummary line per document, filtered by kind (repeat it for several), by the source it came\nfrom, and by period (``since`` inclusive, ``until`` exclusive).",
+        "operationId": "list_memory_items_api_v1_memory_items_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "fact",
+                      "preference",
+                      "interest",
+                      "observation",
+                      "document_summary"
+                    ],
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemoryItemOut"
+                  },
+                  "title": "Response List Memory Items Api V1 Memory Items Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Memory Items"
       }
     },
     "/api/v1/milestones/{milestone_id}": {
@@ -22866,7 +23228,9 @@
               "enum": [
                 "chunk",
                 "fact_version",
-                "calendar_event"
+                "calendar_event",
+                "commitment",
+                "goal"
               ],
               "title": "Evidence Kind",
               "type": "string"
