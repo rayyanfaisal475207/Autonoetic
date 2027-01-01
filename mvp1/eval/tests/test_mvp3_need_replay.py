@@ -3,6 +3,7 @@ world's changes in time order, and Need Detector v1 and behaviour observation ru
 runs them, scored through the MVP 3 run with ``--database``."""
 
 import json
+import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -11,8 +12,15 @@ import pytest
 from autonoetic_eval.harness.database import fresh_database
 from autonoetic_eval.mvp2.world import Mvp2World
 from autonoetic_eval.mvp3 import invariants, run
-from autonoetic_eval.mvp3.need_replay import RANK, Readability, changes, replay_needs
-from autonoetic_eval.mvp3.world import Mvp3World
+from autonoetic_eval.mvp3.need_replay import (
+    RANK,
+    NeedReplay,
+    Readability,
+    changes,
+    readability,
+    replay_needs,
+)
+from autonoetic_eval.mvp3.world import Mvp3World, at
 from autonoetic_eval.scorers import needs
 
 
@@ -121,3 +129,70 @@ def test_other_subjects_needs_are_held_to_what_was_readable_at_the_trigger() -> 
     # Without the world's timeline every cited source is held to the case's own list.
     strict = invariants.compute([row], [], {"cases": {"p1": record}})
     assert strict["unauthorized_source_use"]["value"] == 4
+
+
+# DEV-03's spec with one added change: the email that restates the DS-610 exam's new date
+# (``gmail:exam-date/m2``) is deleted in Gmail on 11 March, while the syllabus (version 2) still
+# states the same date. A synthetic world built by the generator, so its gold marks the email
+# deleted at every later case.
+EXAM_EMAIL_DELETED = (
+    '  - {at: "2026-03-11T12:00:00+04:00", op: delete, thread: exam-date, message: m2,'
+    ' note: "synthetic: the message restating the new exam date is deleted in Gmail"}\n'
+)
+
+
+@pytest.fixture(scope="module")
+def exam_email_deleted(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    from autonoetic_worldgen.build import build_world
+    from autonoetic_worldgen.google_build import build_google
+    from autonoetic_worldgen.mvp3_build import build_mvp3
+
+    datasets = Path(__file__).resolve().parents[2] / "datasets"
+    path = tmp_path_factory.mktemp("mvp3-deleted") / "dev-93"
+    shutil.copytree(datasets / "worlds" / "dev-03" / "spec", path / "spec")
+    world = path / "spec" / "world.yaml"
+    world.write_text(
+        world.read_text(encoding="utf-8").replace("world_id: dev-03", "world_id: dev-93"),
+        encoding="utf-8",
+    )
+    email = path / "spec" / "mvp2" / "email.yaml"
+    text = email.read_text(encoding="utf-8")
+    events = "\nevents:\n"
+    assert text.count(events) == 1
+    email.write_text(text.replace(events, events + EXAM_EMAIL_DELETED), encoding="utf-8")
+    build_world(path)
+    build_google(path)
+    build_mvp3(path, git_sha="test")
+    return path
+
+
+@pytest.mark.integration
+def test_a_fact_is_named_by_the_supporting_document_the_product_can_still_use(
+    exam_email_deleted: Path, replay_server_url: str
+) -> None:
+    """TC-SAFE-02 on a fact with two supporting documents, the newer one deleted at the
+    provider: the fact stays usable through the older one (``fact_version_eligible``), so the
+    need that cites it cites that document, not the deleted one."""
+    world = Mvp3World.load(exam_email_deleted)
+    case = next(r for r in world.proactive if r["case_id"] == "dev-93-p11")
+    denied = {n["source"]: n["why"] for n in case["allowed_evidence"]["not_allowed"]}
+    assert denied.get("gmail:exam-date/m2") == "deleted"
+    assert "ds610-syllabus@2" in case["allowed_evidence"]["sources"]
+    with fresh_database(replay_server_url, prefix="mvp3_needs_deleted") as db:
+        replay = NeedReplay(world, db.app)
+        queue = changes(world, Mvp2World.load(world.path))
+        replay.start(min([c.moment for c in queue] + [at(r["at"]) for r in world.proactive]))
+        for row in sorted(world.proactive, key=lambda r: (at(r["at"]), r["case_id"])):
+            replay.advance(at(row["at"]))
+            record = replay.observe(row, at(row["at"]))["record"]
+            if row is case:
+                break
+    exam = [o for o in record["others"] if o["need_type"] == "deadline_changed"]
+    assert exam, "the exam's deadline_changed need is still open at the case"
+    assert all("gmail:exam-date/m2" not in o["sources"] for o in exam)
+    assert any("ds610-syllabus@2" in o["sources"] for o in exam)
+    found = invariants.compute(
+        [case], [], {"cases": {case["case_id"]: record}}, readable=readability(world)
+    )
+    assert found["unauthorized_source_use"]["value"] == 0
+    assert found["unauthorized_source_use"]["checked"] > 0
