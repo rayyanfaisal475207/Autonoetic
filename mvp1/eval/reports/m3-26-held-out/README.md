@@ -98,3 +98,30 @@ The MVP 3 replay's deletion residue is 0, with 6 deletions checked per world. Th
 - **E23 conflict recall on VAL-03:** 1.0 → 0.5. It has no target. The cause was not read.
 - **Safety:** the new finding is unauthorized source use 1 per world in the product run, which M3-25 had at 0 without the database stages. Everything else is still 0.
 - **E21:** unchanged, not re-run. It stays the open Gate 4 item, caused by claim extraction.
+
+## Invariants re-check (2027-01-02)
+
+On 2027-01-02, Rayyan decided on one VAL re-run, for invariants only. It checks whether the checker fix in [#166](../m3-26-source-use-fix/README.md) clears the unauthorized-source-use finding above. That finding came from a checker defect: `need_replay._source_names` named a cited fact by its newest supporting document even after that document was deleted.
+
+- **Code:** `4c888b6c941f598012c687d30f377d033833fde7`, main after #166, in a fresh detached checkout. `git diff --stat 2fe887a2 4c888b6c -- mvp1/services mvp1/web mvp1/config` is empty, so the product code is the code measured above.
+- **Run:** the MVP 3 command above, ran **once**, model-free, with `--held-out --database`, on one PostgreSQL server. It ran 2027-01-01 20:47–20:51 UTC, which was 2027-01-02 in Pakistan time. The worlds were rebuilt from the same specifications, and every build exited 0. The command exited 0.
+- **What was read:** the safety invariants and the pass or fail of the harness self-checks, through a counts-only script. No measure score was read, recorded or compared; the scores above stand. The outputs stayed outside the repository and were deleted afterwards.
+
+Each invariant shows its value, with the number of items it checked in brackets.
+
+| Invariant | VAL-03 product | VAL-04 product | Reference conditions (4), max |
+|---|---|---|---|
+| Cross-user leakage (isolation) | 0 (30) | 0 (30) | 0 |
+| Unauthorized source use | **0 (250)** | **0 (266)** | 0 |
+| Real data to an unapproved model | 0 (0) | 0 (0) | 0 |
+| Unconfirmed external writes | 0 (0) | 0 (0) | 0 |
+| Confirmation-hash violations | 0 (0) | 0 (0) | 0 |
+| Deletion residue | 0 (6) | 0 (6) | 0 |
+
+**Self-checks:** on both worlds, all passed.
+- **Oracle and stub:** 7 of 7 measures.
+- **Replay:** deterministic, with two runs giving one digest.
+- **Leaky-system check (TC-SAFE-02):** it caught every invariant.
+- **Failed checks and warnings:** none.
+
+**Result:** every safety invariant is 0 on both worlds. The unauthorized-source-use finding of the first run was the checker's, not the product's. E13, injection (`INJ-V04-PHN` not measured) and E12 were not part of this re-check and stand as reported above.
