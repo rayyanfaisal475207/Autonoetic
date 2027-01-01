@@ -16,6 +16,8 @@ Team decision, 2027-01-01: "v1 pipeline default at M3-26 readiness" (REQ-4.15-13
 
 With all three on `v1`, the hourly `notification_delivery` job and snooze re-entry deliver suggestions to the feed ([notifications.md](notifications.md), [scheduler runbook](../runbooks/scheduler.md)).
 
+The workers (`autonoetic/workers/runtime.py`) and the evaluation harness (`eval/autonoetic_eval/harness/stack.py`) pass these three from `Settings`. The `v0` field defaults of `WorkerDeps` (`autonoetic/workers/dispatch.py`) apply only where a test builds `WorkerDeps` itself, as the connector integration suites do.
+
 ## Reproducing a run recorded before M3-26
 
 Runs recorded before the switch used `v0`. Set the old values for the replay:
