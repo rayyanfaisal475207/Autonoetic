@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import {
   type AuthorityTag,
@@ -368,6 +369,7 @@ function DriveFileRow({ file, onStop }: { file: DriveFile; onStop: () => void })
       </div>
       {view.detail ? <p className={view.tone === "bad" ? "text-destructive" : "text-muted-foreground"}>{view.detail}</p> : null}
       <p className="text-muted-foreground">{syncLine(file)}</p>
+      <SyncHealth sourceId={file.source_id} sync={file.sync} />
     </li>
   );
 }

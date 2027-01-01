@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SourceTile } from "@/components/memory-ui/source";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { CONNECTIONS_PATH, rememberReturn } from "@/lib/drive";
 import {
@@ -291,6 +292,7 @@ export function GmailCard({ connection }: { connection: Connection }) {
               <span className="text-muted-foreground">{gmailCounts(part)}</span>
             </p>
             {view.detail ? <p className={view.tone === "bad" ? "text-destructive" : "text-muted-foreground"}>{view.detail}</p> : null}
+            <SyncHealth sourceId={part.source_id} sync={part.sync} />
             {part.excluded > 0 ? (
               <p className="text-muted-foreground">
                 {part.excluded} message{part.excluded === 1 ? " is" : "s are"} excluded: {part.excluded === 1 ? "its" : "their"}{" "}

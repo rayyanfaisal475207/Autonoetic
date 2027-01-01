@@ -1215,6 +1215,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deletions/{request_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Deletion Request
+         * @description Queue an unfinished item or source request again (an item request of a source request
+         *     is retried through it). 409 for a completed request or another scope.
+         */
+        post: operations["retry_deletion_request_api_v1_deletions__request_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/digest": {
         parameters: {
             query?: never;
@@ -2727,6 +2748,85 @@ export interface paths {
         get: operations["get_source_api_v1_sources__source_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Source Data
+         * @description Delete this source's data (REQ-4.21-01): collection stops and the source and its items
+         *     are blocked at once; one source request deletes every item, verified store by store.
+         */
+        post: operations["delete_source_data_api_v1_sources__source_id__deletion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Failures */
+        get: operations["get_failures_api_v1_sources__source_id__failures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/failures/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard Failures
+         * @description Stop counting the failed items; nothing is read again.
+         */
+        post: operations["discard_failures_api_v1_sources__source_id__failures_discard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/failures/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Failures
+         * @description Read the failed items again: one full sync of the source. 409 when the source is not
+         *     being collected (reconnect or select it again first).
+         */
+        post: operations["retry_failures_api_v1_sources__source_id__failures_retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4503,6 +4603,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Items */
+            items?: number | null;
+            /** Items Completed */
+            items_completed?: number | null;
+            /** Parent Id */
+            parent_id?: string | null;
             /**
              * Requested At
              * Format: date-time
@@ -4512,6 +4618,11 @@ export interface components {
             residue: {
                 [key: string]: number;
             };
+            /**
+             * Retryable
+             * @default false
+             */
+            retryable?: boolean;
             /** Scope */
             scope: string;
             /** Status */
@@ -5007,6 +5118,13 @@ export interface components {
             unit: string;
             /** Worse */
             worse: boolean;
+        };
+        /** FailuresResolvedOut */
+        FailuresResolvedOut: {
+            /** Resolved */
+            resolved: number;
+            /** Sync Requested */
+            sync_requested: boolean;
         };
         /**
          * FeatureKey
@@ -6141,9 +6259,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "suggestion" | "identity_review" | "goal_checkin" | "daily_briefing";
+            kind: "suggestion" | "identity_review" | "goal_checkin" | "daily_briefing" | "connection_expiry";
             /** Need Type */
-            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due" | "deadline_changed" | "contradiction_detected" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "catchup_due") | ("identity_review" | "goal_checkin" | "daily_briefing");
+            need_type: ("meeting_prep_due" | "deadline_at_risk" | "commitment_due" | "deadline_changed" | "contradiction_detected" | "goal_stalled" | "missing_milestone" | "schedule_conflict" | "catchup_due") | ("identity_review" | "goal_checkin" | "daily_briefing" | "connection_expiry");
             /** Read At */
             read_at: string | null;
             /** Scheduled For */
@@ -6920,6 +7038,11 @@ export interface components {
          * @enum {string}
          */
         ResolutionOption: "extend" | "reduce_scope" | "defer_other" | "move_session";
+        /** ResolveFailuresIn */
+        ResolveFailuresIn: {
+            /** Failure Ids */
+            failure_ids?: string[] | null;
+        };
         /**
          * RetentionTier
          * @enum {string}
@@ -7586,6 +7709,55 @@ export interface components {
              */
             suppression_id: string;
         };
+        /** SyncFailureOut */
+        SyncFailureOut: {
+            /** Attempts */
+            attempts: number;
+            /** Dead Lettered At */
+            dead_lettered_at: string | null;
+            /** Error Class */
+            error_class: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Provider Item Id */
+            provider_item_id: string | null;
+        };
+        /** SyncFailuresOut */
+        SyncFailuresOut: {
+            /** Failures */
+            failures: components["schemas"]["SyncFailureOut"][];
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
+        /**
+         * SyncProgressOut
+         * @description How the current full read of the source is going (REQ-4.2-08): summed over the runs
+         *     since it began. Items are stored at the end of each run.
+         */
+        SyncProgressOut: {
+            /** Initial Complete */
+            initial_complete: boolean;
+            /** Items Changed */
+            items_changed: number;
+            /** Items Deleted */
+            items_deleted: number;
+            /** Items Seen */
+            items_seen: number;
+            /** Items Stored */
+            items_stored: number;
+            /** Runs */
+            runs: number;
+            /** Since */
+            since: string | null;
+        };
         /** SyncRequested */
         SyncRequested: {
             /** Requested */
@@ -7597,12 +7769,18 @@ export interface components {
             error_code: string | null;
             /** Events */
             events: number;
+            /**
+             * Failed Items
+             * @default 0
+             */
+            failed_items?: number;
             /** Last Attempt At */
             last_attempt_at: string | null;
             /** Last Success At */
             last_success_at: string | null;
             /** Next Sync At */
             next_sync_at: string | null;
+            progress?: components["schemas"]["SyncProgressOut"] | null;
             /** State */
             state: string;
         };
@@ -10556,6 +10734,37 @@ export interface operations {
             };
         };
     };
+    retry_deletion_request_api_v1_deletions__request_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_digest_api_v1_digest_get: {
         parameters: {
             query?: never;
@@ -13202,6 +13411,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_source_data_api_v1_sources__source_id__deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_failures_api_v1_sources__source_id__failures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncFailuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_failures_api_v1_sources__source_id__failures_discard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResolveFailuresIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailuresResolvedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_failures_api_v1_sources__source_id__failures_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ResolveFailuresIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailuresResolvedOut"];
                 };
             };
             /** @description Validation Error */

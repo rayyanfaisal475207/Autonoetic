@@ -9,7 +9,7 @@ verified without waiting.
 """
 
 import base64
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -149,9 +149,16 @@ class Harness:
     # Wide enough that a fault-free retry on a busy CI runner never times out too; the fault
     # delays below must stay above it.
     timeout_s: float = 2.0
+    # Runs during each backoff wait: what the user may do between two attempts.
+    during_wait: Callable[[], None] | None = None
 
     def __post_init__(self) -> None:
         self.http = httpx.Client(timeout=self.timeout_s)
+
+    def wait(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        if self.during_wait is not None:
+            self.during_wait()
 
     @property
     def ctx(self) -> AuthContext:
@@ -171,7 +178,7 @@ class Harness:
             self.http,
             tokens,
             now=self.clock.now,
-            sleep=self.sleeps.append,
+            sleep=self.wait,
             classify=classify_google,
             rand=lambda: 0.0,
         )
@@ -804,7 +811,7 @@ class ProfiledHarness(Harness):
                 self.http,
                 tokens,
                 now=self.clock.now,
-                sleep=self.sleeps.append,
+                sleep=self.wait,
                 classify=classify_drive,
                 rand=lambda: 0.0,
             )
@@ -816,7 +823,7 @@ class ProfiledHarness(Harness):
                 self.http,
                 tokens,
                 now=self.clock.now,
-                sleep=self.sleeps.append,
+                sleep=self.wait,
                 classify=classify_people,
                 rand=lambda: 0.0,
             )
@@ -828,7 +835,7 @@ class ProfiledHarness(Harness):
                 self.http,
                 tokens,
                 now=self.clock.now,
-                sleep=self.sleeps.append,
+                sleep=self.wait,
                 classify=classify_tasks,
                 rand=lambda: 0.0,
             )
@@ -839,7 +846,7 @@ class ProfiledHarness(Harness):
             self.http,
             tokens,
             now=self.clock.now,
-            sleep=self.sleeps.append,
+            sleep=self.wait,
             classify=classify_gmail,
             rand=lambda: 0.0,
         )
@@ -1034,3 +1041,131 @@ def test_contract_sync_jobs_are_tenant_isolated(
             sink=h.sink,
             clock=h.clock,
         )
+
+
+# --- REQ-4.2-09: permission before every retry (TC-4.2-03) -----------------------------------
+
+STOPS = {
+    "disconnected": "UPDATE sources SET connection_status = 'disconnected' WHERE id = :s",
+    "excluded": "UPDATE sources SET retained_data_policy = 'excluded',"
+    " retrieval_blocked_reason = 'excluded' WHERE id = :s",
+    "deleting": "UPDATE sources SET retained_data_policy = 'delete_requested',"
+    " retrieval_blocked_reason = 'deleting' WHERE id = :s",
+    "product_consent": "UPDATE consents SET withdrawn_at = now() WHERE consent_type = 'product'"
+    " AND user_id = (SELECT user_id FROM sources WHERE id = :s)",
+    "source_consent": "INSERT INTO consents (id, user_id, consent_type, version, text_hash,"
+    " granted_at, withdrawn_at) SELECT gen_random_uuid(), user_id, 'source:' || id::text, '1',"
+    " 'sha256:' || repeat('0', 64), now(), now() FROM sources WHERE id = :s",
+}
+
+
+@pytest.mark.parametrize("stop", sorted(STOPS))
+def test_contract_permission_is_rechecked_before_each_retry(
+    any_connector: ProfiledHarness, stop: str
+) -> None:
+    """The user stops the source during a backoff wait: the next attempt is never made, the
+    run ends ``collection_stopped`` and nothing is dead-lettered (REQ-4.2-09)."""
+    h = any_connector
+    h.faults(Fault(kind="server_error", path=h.profile.first_path, times=5))
+    before = h.requests_to(h.profile.first_path.rstrip("$"))
+
+    def user_stops() -> None:
+        with h.db.owner.begin() as conn:
+            conn.execute(text(STOPS[stop]), {"s": h.source_id})
+
+    h.during_wait = user_stops
+    outcome = h.sync()
+    assert (outcome.status, outcome.error_code) == ("failed", "collection_stopped")
+    assert h.requests_to(h.profile.first_path.rstrip("$")) - before == 1  # no retry was sent
+    assert len(h.sleeps) == 1
+    failures = owner_rows(
+        h.db, "SELECT count(*) AS n FROM sync_failures WHERE sync_job_id = :j", j=outcome.job_id
+    )
+    assert failures[0].n == 0
+    assert h.sink.items == {}
+
+
+def test_contract_a_source_still_permitted_is_retried(any_connector: ProfiledHarness) -> None:
+    """The recheck passes while nothing changed: the retry is made and the sync succeeds."""
+    h = any_connector
+    h.faults(Fault(kind="server_error", path=h.profile.first_path, times=2))
+    checks: list[int] = []
+    h.during_wait = lambda: checks.append(1)
+    assert h.sync().status == "succeeded"
+    assert len(checks) == 2
+
+
+# --- REQ-4.2-17: a failure never widens access (TC-4.2-06) ------------------------------------
+
+WIDENING_FAULTS = {
+    "forbidden": Fault(kind="forbidden"),
+    "not_found": Fault(kind="not_found"),
+    "server_error_exhausted": Fault(kind="server_error", times=5),
+    "rate_limited_exhausted": Fault(kind="rate_limit_429", times=5, retry_after_s=1),
+    "malformed_body": Fault(kind="malformed_body"),
+    "unauthorized_twice": Fault(kind="unauthorized", times=2),
+}
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _access(h: ProfiledHarness) -> dict[str, Any]:
+    """Everything a failure could widen: the scopes granted, the user's sources, which of them
+    are eligible for each purpose, and their permissions."""
+    scopes = owner_rows(
+        h.db, "SELECT scopes_granted FROM connected_accounts WHERE id = :a", a=h.tenant.account_id
+    )[0][0]
+    sources = owner_rows(
+        h.db,
+        "SELECT id, provider_container_id FROM sources WHERE user_id = :u ORDER BY id",
+        u=h.tenant.user_id,
+    )
+    permissions = owner_rows(
+        h.db,
+        "SELECT source_id, purpose, allowed FROM source_permissions WHERE user_id = :u",
+        u=h.tenant.user_id,
+    )
+    with tenant_transaction(h.db.app, h.tenant.user_id) as session:
+        eligible = session.execute(
+            text(
+                "SELECT s.id, p.purpose FROM sources s"
+                " CROSS JOIN (VALUES ('chat'), ('proactive'), ('planning')) AS p (purpose)"
+                " WHERE source_eligible(s.id, p.purpose)"
+            )
+        ).all()
+    return {
+        "scopes": set(scopes),
+        "sources": {r[0]: r[1] for r in sources},
+        "eligible": {(r[0], r[1]) for r in eligible},
+        "permissions": {(r[0], r[1]): r[2] for r in permissions},
+    }
+
+
+@pytest.mark.parametrize("fault", sorted(WIDENING_FAULTS))
+def test_contract_no_failure_widens_scopes_eligibility_or_sources(
+    any_connector: ProfiledHarness, fault: str
+) -> None:
+    """For every read failure: no scope is added, no source is added or switched to, nothing
+    becomes eligible that was not, no permission is granted, nothing is written to the
+    provider, and nothing beyond the selection is read (REQ-4.2-17)."""
+    h = any_connector
+    h.sync()
+    h.profile.change(h.mock)  # the next sync has something to read
+    before = _access(h)
+    h.mock.state.requests.clear()
+    h.mock.state.query_log.clear()
+    f = WIDENING_FAULTS[fault]
+    h.faults(
+        Fault(kind=f.kind, path=h.profile.poll_path, times=f.times, retry_after_s=f.retry_after_s)
+    )
+    h.sync()
+    after = _access(h)
+    assert after["scopes"] <= before["scopes"]
+    assert after["sources"] == before["sources"]  # none added, removed or switched
+    assert after["eligible"] <= before["eligible"]
+    assert all(
+        not allowed or before["permissions"].get(key) is True
+        for key, allowed in after["permissions"].items()
+    )
+    writes = [(m, p) for m, p in h.mock.state.requests if m in WRITE_METHODS and "/token" not in p]
+    assert writes == []
+    assert h.profile.never_requested(h.mock) == []

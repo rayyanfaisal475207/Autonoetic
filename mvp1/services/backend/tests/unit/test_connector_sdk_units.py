@@ -20,6 +20,7 @@ from autonoetic.connectors.sdk.crypto import (
     token_aad,
 )
 from autonoetic.connectors.sdk.errors import (
+    CollectionStoppedError,
     CursorInvalidError,
     MalformedResponseError,
     RetriesExhaustedError,
@@ -31,6 +32,7 @@ from autonoetic.connectors.sdk.retry import (
     backoff_delay,
     call_with_retries,
     parse_retry_after,
+    retry_guard,
 )
 from autonoetic.connectors.sdk.status import (
     InvalidTransitionError,
@@ -100,6 +102,46 @@ def test_non_retryable_errors_are_not_retried() -> None:
     with pytest.raises(MalformedResponseError):
         call_with_retries(broken, policy=RetryPolicy(), sleep=lambda _: None)
     assert len(calls) == 1
+
+
+def test_permission_is_asked_again_before_every_retry() -> None:
+    """REQ-4.2-09 (TC-4.2-03): the guard runs after each wait and before each retry, never
+    before the first attempt; once it refuses, no further request is made."""
+    calls: list[int] = []
+    asked: list[int] = []
+
+    def always() -> None:
+        calls.append(1)
+        raise RetryableProviderError("http_503")
+
+    def allowed() -> None:
+        asked.append(len(calls))
+
+    with retry_guard(allowed), pytest.raises(RetriesExhaustedError):
+        call_with_retries(always, policy=RetryPolicy(), sleep=lambda _: None, rand=lambda: 0.0)
+    assert asked == [1, 2, 3, 4]  # before attempts 2..5, after the attempt that failed
+
+    calls.clear()
+
+    def stopped_after_two() -> None:
+        if len(calls) >= 2:
+            raise CollectionStoppedError("collection_stopped")
+
+    with retry_guard(stopped_after_two), pytest.raises(CollectionStoppedError):
+        call_with_retries(always, policy=RetryPolicy(), sleep=lambda _: None, rand=lambda: 0.0)
+    assert len(calls) == 2  # the refusal stops the retries: no third request
+
+
+def test_no_guard_outside_a_sync() -> None:
+    calls: list[int] = []
+
+    def always() -> None:
+        calls.append(1)
+        raise RetryableProviderError("http_503")
+
+    with pytest.raises(RetriesExhaustedError):
+        call_with_retries(always, policy=RetryPolicy(), sleep=lambda _: None, rand=lambda: 0.0)
+    assert len(calls) == 5
 
 
 # --- status ----------------------------------------------------------------------------------

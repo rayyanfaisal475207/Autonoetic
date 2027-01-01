@@ -70,6 +70,7 @@ from autonoetic.connectors.google_tasks.connector import (
     TaskListInfo,
 )
 from autonoetic.connectors.sdk.errors import AuthProviderError, ProviderError
+from autonoetic.connectors.sdk.failures import sync_progress
 from autonoetic.connectors.sdk.http import ProviderHttp
 from autonoetic.connectors.sdk.oauth import (
     OAuthStateError,
@@ -93,12 +94,14 @@ from autonoetic.db.models import (
     GmailMessage,
     Source,
     SourceItem,
+    SyncCursor,
     SyncJob,
     SyncSchedule,
     TaskListCandidate,
     TaskRow,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
+from autonoetic.deletion.service import queue_source_deletion, source_deletion_pending
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -174,6 +177,19 @@ RuntimeDep = Annotated[CalendarRuntime, Depends(get_calendar_runtime)]
 # --- response models --------------------------------------------------------------------------
 
 
+class SyncProgressOut(BaseModel):
+    """How the current full read of the source is going (REQ-4.2-08): summed over the runs
+    since it began. Items are stored at the end of each run."""
+
+    initial_complete: bool
+    since: datetime | None
+    runs: int
+    items_seen: int
+    items_changed: int
+    items_deleted: int
+    items_stored: int
+
+
 class SyncStatusOut(BaseModel):
     state: (
         str  # connected | syncing | up_to_date | delayed | reauth_required | error | disconnected
@@ -183,6 +199,10 @@ class SyncStatusOut(BaseModel):
     last_attempt_at: datetime | None
     next_sync_at: datetime | None
     events: int
+    progress: SyncProgressOut | None = None
+    # Items that couldn't be processed (REQ-4.2-12): retry or discard them through
+    # /sources/{source_id}/failures.
+    failed_items: int = 0
 
 
 class CalendarOut(BaseModel):
@@ -395,6 +415,7 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
     else:
         state = "up_to_date"
     active = state not in ("disconnected", "reauth_required", "error")
+    progress = sync_progress(session, source.id)
     return SyncStatusOut(
         state=state,
         error_code=code,
@@ -402,6 +423,16 @@ def _sync_status(session: Session, account: ConnectedAccount, source: Source) ->
         last_attempt_at=last.started_at if last else None,
         next_sync_at=schedule.next_poll_at if schedule and active else None,
         events=events or 0,
+        progress=SyncProgressOut(
+            initial_complete=progress.initial_complete,
+            since=progress.since,
+            runs=progress.runs,
+            items_seen=progress.items_seen,
+            items_changed=progress.items_changed,
+            items_deleted=progress.items_deleted,
+            items_stored=progress.items_stored,
+        ),
+        failed_items=progress.failed_items,
     )
 
 
@@ -1110,6 +1141,16 @@ def select_calendars(
             elif source.connection_status in ("connected", "reauth_required"):
                 continue
             else:
+                if source.retained_data_policy == "delete_requested":
+                    if source_deletion_pending(session, source.id):
+                        raise ProblemError(
+                            409, ErrorCode.CONFLICT, "that calendar is still being deleted"
+                        )
+                    # Stop and Delete removed its events: collect it again from the start.
+                    source.retained_data_policy, source.retrieval_blocked_reason = "usable", "none"
+                    cursor = session.get(SyncCursor, source.id)
+                    if cursor is not None:
+                        cursor.value, cursor.full_sync_required = None, True
                 source.connection_status = "connected"
                 source.connected_account_id = account.id
                 source.collection_started_at, source.collection_stopped_at = now, None
@@ -1199,13 +1240,6 @@ def disconnect(
     body: DisconnectIn | None = None,
 ) -> ConnectionOut:
     choice = (body or DisconnectIn()).choice
-    if choice is DisconnectChoiceIn.STOP_AND_DELETE:
-        raise ProblemError(
-            422,
-            ErrorCode.VALIDATION_FAILED,
-            "disconnect-and-delete arrives with the full disconnect screen; stop collection "
-            "or exclude the data for now",
-        )
     now = clock.now()
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _account(session, account_id)
@@ -1220,6 +1254,10 @@ def disconnect(
                 source.retained_data_policy = "excluded"
                 source.retrieval_blocked_reason = "excluded"
                 forget_stored_responses(session, ctx.user_id)
+            elif choice is DisconnectChoiceIn.STOP_AND_DELETE:
+                # Every source of the Google account (REQ-4.2-14): blocked now, each deleted by
+                # one source request through the deletion coordinator (E12).
+                queue_source_deletion(session, ctx.user_id, source, now=now)
             source.row_version += 1
         request_revoke(session, ctx.user_id, account.id, now)
         write_audit(

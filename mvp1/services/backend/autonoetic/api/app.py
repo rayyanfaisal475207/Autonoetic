@@ -42,6 +42,7 @@ from autonoetic.api import (
     routes_profile,
     routes_sources,
     routes_suggestions,
+    routes_sync_failures,
     routes_tasks,
     webhooks,
 )
@@ -254,6 +255,7 @@ def create_app(
     application.include_router(routes_sources.router)
     application.include_router(routes_documents.router)
     application.include_router(routes_deletions.router)
+    application.include_router(routes_sync_failures.router)
     # Before routes_connections: /connections/google_drive/... must not be read as an account ID.
     application.include_router(routes_drive.router)
     application.include_router(routes_gmail.router)

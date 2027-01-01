@@ -52,7 +52,7 @@ from autonoetic.connectors.sdk.oauth import begin_authorization
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import ConnectedAccount, DriveFile, Source, SourceItem, SyncCursor
 from autonoetic.db.stored_responses import forget_stored_responses
-from autonoetic.deletion.service import request_document_deletion
+from autonoetic.deletion.service import queue_source_deletion
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -367,7 +367,6 @@ def disconnect_drive(
 ) -> DriveFilesOut:
     request = body or DriveDisconnectIn()
     choice, now = request.choice, clock.now()
-    doomed: list[UUID] = []
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _google_account(session, request.account_id)
         query = select(Source).where(
@@ -385,13 +384,9 @@ def disconnect_drive(
                 source.retained_data_policy = "excluded"
                 source.retrieval_blocked_reason = "excluded"
             elif choice is DisconnectChoiceIn.STOP_AND_DELETE:
-                source.retained_data_policy = "delete_requested"
-                source.retrieval_blocked_reason = "deleting"
-                doomed += session.scalars(
-                    select(SourceItem.id).where(
-                        SourceItem.source_id == source.id, SourceItem.status != "deleted"
-                    )
-                ).all()
+                # Blocked now; one source request deletes every item, verified store by store
+                # by the deletion coordinator (E12).
+                queue_source_deletion(session, ctx.user_id, source, now=now)
             source.row_version += 1
         if choice is not DisconnectChoiceIn.STOP_COLLECTION:
             forget_stored_responses(session, ctx.user_id)
@@ -405,10 +400,6 @@ def disconnect_drive(
             target_id=str(account.id),
             details={"choice": choice.value, "sources": [str(s.id) for s in sources]},
         )
-    # Retrieval is already blocked (``deleting``); each item's deletion is its own request,
-    # verified store by store by the deletion coordinator (E12).
-    for item_id in doomed:
-        request_document_deletion(engine, ctx, item_id, now=now)
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _google_account(session, account.id)
         return DriveFilesOut(account_id=account.id, files=drive_files_out(session, account))

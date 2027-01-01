@@ -2,7 +2,7 @@
 completion R2; REQ-4.17-02, -04, -07).
 
 Revision ID: 0058_feedback_pipeline
-Revises: 0057_email_digest
+Revises: 0059_connectors_deletion
 Create Date: 2027-01-01
 
 * ``feedback_events.handler_status`` is ``pending``, ``applied``, ``rejected`` or ``dead``
@@ -42,7 +42,7 @@ Downgrade: forward-only.
 from alembic import op
 
 revision = "0058_feedback_pipeline"
-down_revision = "0057_email_digest"
+down_revision = "0059_connectors_deletion"
 branch_labels = None
 depends_on = None
 

@@ -19,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { api, ApiError, type Connection, describeError, queryKeys, unwrap } from "@/lib/api";
 import { CONNECTIONS_PATH, rememberReturn } from "@/lib/drive";
 import { navigateTo } from "@/lib/navigation";
@@ -260,6 +261,7 @@ export function TasksCard({ connection }: { connection: Connection }) {
                 <span className="text-muted-foreground">{taskListCounts(list)}</span>
               </p>
               {view.detail ? <p className={view.tone === "bad" ? "text-destructive" : "text-muted-foreground"}>{view.detail}</p> : null}
+              <SyncHealth sourceId={list.source_id} sync={list.sync} />
               {source ? (
                 <details className="rounded-md border bg-card">
                   <summary className="cursor-pointer px-3 py-2 font-medium">What this list may be used for</summary>

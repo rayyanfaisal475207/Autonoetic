@@ -32,6 +32,7 @@ datasets/**
 !datasets/**/
 !datasets/README.md
 !datasets/CHANGELOG.md
+!datasets/LICENCES.md
 !datasets/split-manifest.yaml
 !datasets/near-duplicates.yaml
 !datasets/worlds/*/spec/**

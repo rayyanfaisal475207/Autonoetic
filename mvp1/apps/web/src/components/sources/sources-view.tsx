@@ -2,12 +2,22 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 
 import { SourceTile } from "@/components/memory-ui/source";
 import { StateBadge } from "@/components/memory-ui/state-badge";
 import { PanelError } from "@/components/panel-state";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -91,6 +101,64 @@ function PermissionRow({ source, purpose }: { source: Source; purpose: (typeof P
   );
 }
 
+/** "Delete this source's data" (REQ-4.21-01): collection stops and every item is blocked at
+ * once; the deletion is verified store by store and shown under Documents → Recent deletions. */
+function DeleteSourceData({ source, name }: { source: Source; name: string }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(api().POST("/api/v1/sources/{source_id}/deletion", { params: { path: { source_id: source.id } } })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.deletions });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.connections });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.documents });
+    },
+  });
+  if (source.retained_data_policy === "delete_requested") {
+    return (
+      <p role="status" className="text-small text-muted-foreground">
+        Deleting this source&apos;s data. Follow it under{" "}
+        <Link href="/documents" className="underline underline-offset-4">
+          Recent deletions
+        </Link>
+        .
+      </p>
+    );
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => setOpen(true)} disabled={remove.isPending}>
+          Delete this source&apos;s data…
+        </Button>
+        {remove.isError ? (
+          <span role="alert" className="text-small text-destructive">
+            {describeError(remove.error)}
+          </span>
+        ) : null}
+      </div>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete all data from {name}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Collection stops and nothing from this source is used again, from now on. Every item is then removed from
+            every store and the removal is verified. This can&apos;t be undone; you can collect the source again later
+            and start afresh.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction destructive onClick={() => remove.mutate()}>
+              Delete the data
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 function SourceCard({ source }: { source: Source }) {
   const connection = connectionLabel(source.connection_status);
   const type = SOURCE_TYPES[source.source_type] ?? source.source_type;
@@ -106,6 +174,7 @@ function SourceCard({ source }: { source: Source }) {
           </CardTitle>
           <Badge tone={connection.tone}>{connection.text}</Badge>
           {source.retained_data_policy === "excluded" ? <Badge tone="warning">Data excluded</Badge> : null}
+          {source.retained_data_policy === "delete_requested" ? <Badge tone="warning">Deleting data</Badge> : null}
         </div>
         <CardDescription>
           {started ? `Collecting since ${started}. ` : null}
@@ -128,6 +197,7 @@ function SourceCard({ source }: { source: Source }) {
             </>
           ) : null}
         </CardDescription>
+        <DeleteSourceData source={source} name={source.source_type === "upload" ? type : source.display_name} />
         </div>
       </CardHeader>
       <CardContent className="overflow-x-auto p-0">

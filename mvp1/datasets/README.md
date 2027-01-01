@@ -6,7 +6,7 @@ Synthetic evaluation worlds for Autonoetic (mvp1/README.md §5). **Synthetic onl
 
 | Item | Where | In git? |
 |---|---|---|
-| Rules, [split manifest](split-manifest.yaml), [CHANGELOG](CHANGELOG.md) | here | yes |
+| Rules, [split manifest](split-manifest.yaml), [CHANGELOG](CHANGELOG.md), [licence register](LICENCES.md) | here | yes |
 | Each world's hand-written **specification** (generator input) | `worlds/<id>/spec/*.yaml` | yes |
 | Everything the generator writes (documents, transcripts, calendar JSON, cases, gold, manifest) | `worlds/<id>/…` | **no**: ignored by git, tracked by DVC through `dvc.yaml` and `dvc.lock` (see below) |
 | Prompt-injection fixtures (MC7) | `injection/fixtures.yaml` | yes: hand-written |

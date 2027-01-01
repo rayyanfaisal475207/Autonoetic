@@ -18,6 +18,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SyncHealth } from "@/components/connections/sync-health";
 import { api, describeError, queryKeys, unwrap } from "@/lib/api";
 import { CONNECTIONS_PATH, rememberReturn } from "@/lib/drive";
 import {
@@ -294,6 +295,7 @@ function InstallationPanel({
                 <span className="text-muted-foreground">{repositoryCounts(repo)}</span>
               </p>
               {view.detail ? <p className={view.tone === "bad" ? "text-destructive" : "text-muted-foreground"}>{view.detail}</p> : null}
+              <SyncHealth sourceId={repo.source_id} sync={repo.sync} />
               {source ? (
                 <details className="rounded-md border bg-card">
                   <summary className="cursor-pointer px-3 py-2 font-medium">What {repo.full_name} may be used for</summary>

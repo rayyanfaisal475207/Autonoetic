@@ -26,6 +26,7 @@ export type BatchItem = components["schemas"]["BatchItemOut"];
 export type Deletion = components["schemas"]["DeletionOut"];
 export type Connection = components["schemas"]["ConnectionOut"];
 export type ConnectedCalendar = components["schemas"]["CalendarOut"];
+export type SyncStatus = components["schemas"]["SyncStatusOut"];
 export type CalendarEvent = components["schemas"]["EventOut"];
 export type ChatSession = components["schemas"]["ChatSessionOut"];
 export type ChatMessage = components["schemas"]["ChatMessageOut"];

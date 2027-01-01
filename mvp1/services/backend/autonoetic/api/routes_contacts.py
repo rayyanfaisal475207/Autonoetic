@@ -69,7 +69,7 @@ from autonoetic.db.models import (
     SyncCursor,
 )
 from autonoetic.db.stored_responses import forget_stored_responses
-from autonoetic.deletion.service import request_document_deletion
+from autonoetic.deletion.service import queue_source_deletion
 from autonoetic.policy.audit import Actor, write_audit
 from autonoetic.policy.consent import grant_consent
 from autonoetic.policy.context import AuthContext
@@ -303,7 +303,6 @@ def disconnect_contacts(
 ) -> ContactsAccountOut:
     request = body or ContactsDisconnectIn()
     choice, now = request.choice, clock.now()
-    doomed: list[UUID] = []
     with tenant_transaction(engine, ctx.user_id) as session:
         account = _google_account(session, request.account_id)
         source = contacts_source(session, account)
@@ -317,15 +316,7 @@ def disconnect_contacts(
             source.retained_data_policy = "excluded"
             source.retrieval_blocked_reason = "excluded"
         elif choice is DisconnectChoiceIn.STOP_AND_DELETE:
-            source.retained_data_policy = "delete_requested"
-            source.retrieval_blocked_reason = "deleting"
-            doomed = list(
-                session.scalars(
-                    select(SourceItem.id).where(
-                        SourceItem.source_id == source.id, SourceItem.status != "deleted"
-                    )
-                )
-            )
+            queue_source_deletion(session, ctx.user_id, source, now=now)
         source.row_version += 1
         if choice is not DisconnectChoiceIn.STOP_COLLECTION:
             forget_stored_responses(session, ctx.user_id)
@@ -339,10 +330,6 @@ def disconnect_contacts(
             target_id=str(account.id),
             details={"choice": choice.value, "source": str(source.id)},
         )
-    # Retrieval is already blocked (``deleting``); each contact's deletion is its own request,
-    # verified store by store by the deletion coordinator (E12).
-    for item_id in doomed:
-        request_document_deletion(engine, ctx, item_id, now=now)
     with tenant_transaction(engine, ctx.user_id) as session:
         return _account_out(session, _google_account(session, account.id))
 

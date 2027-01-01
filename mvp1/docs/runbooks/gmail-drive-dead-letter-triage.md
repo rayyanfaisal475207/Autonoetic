@@ -9,7 +9,8 @@
 
 A **dead letter** is work the system gave up on. There are two kinds, and they are triaged differently:
 
-1. **A failed sync, a row in `sync_failures` with `dead_lettered_at` set.** The runner writes one for every sync run that fails, and one for every single message it couldn't read (Gmail `malformed`). The source's cursor is left unchanged, so nothing is skipped: the next poll (≤ 15 min), the hourly reconciliation or **Sync now** tries again. A row's `resolution` (`retried` or `discarded`) is set by hand during triage; no code sets it.
+1. **A failed sync, a row in `sync_failures` with `dead_lettered_at` set.** The runner writes one for every sync run that fails, and one for every single message it couldn't read (Gmail `malformed`). The source's cursor is left unchanged, so nothing is skipped: the next poll (≤ 15 min), the hourly reconciliation or **Sync now** tries again. The connection card counts the unresolved rows as items that couldn't be processed (`sync.failed_items`), and the user (or you, during triage) sets a row's `resolution` with the card's **Retry** or **Discard** (the API below). Nothing sets it by itself.
+   A run that ends `collection_stopped` is not a dead letter. The user disconnected, excluded or deleted the source, or withdrew consent, during a retry wait, so the runner stopped before the next attempt (REQ-4.2-09).
 2. **A connector event that failed for the last time:** the worker's task for a `source.connection_changed` event (a sync, revoke or push-channel request) raised an exception five times. The `DeadLetters` alert fires (`autonoetic_dead_letters_total{event_type="source.connection_changed"}`). This is a bug or a configuration problem, not a Google problem.
 
 Never copy a message's or file's content, subject or file name into notes or tickets. IDs and error codes are enough.
@@ -47,7 +48,7 @@ WHERE s.id = :source_id ORDER BY j.started_at DESC LIMIT 10;
 
 1. **Check the scope.** One source, one user, or every Google source? Every source at once points to the network, Google, the OAuth client or the worker, not to data.
 2. **Any sign that one user's sync touched another user's data is a high-severity incident.** For example, a `sync_failures` row whose job belongs to a different user, or IDs that resolve under another tenant. Stop the worker (`docker compose stop worker`) and escalate.
-3. **Don't delete `sync_failures` rows.** They are the audit trail. Resolve them (below).
+3. **Don't delete `sync_failures` rows.** They are the audit trail. Resolve them through the API (below), never by SQL.
 4. **For a `DeadLetters` alert,** read the worker's log around the alert time for the exception, by event type. Then check the configuration before anything else: "set the Google OAuth client and token keys" means the worker started without `AUTONOETIC_GOOGLE_CLIENT_ID` or the token keys.
 
 ## Diagnosis
@@ -71,12 +72,12 @@ WHERE s.id = :source_id ORDER BY j.started_at DESC LIMIT 10;
    - `connection_status` is back to up to date;
    - for Gmail, the "messages in use" count is as expected, with no duplicates;
    - for Drive, the file's version count hasn't jumped.
-3. **Resolve the dead letters**, as the owner role, by ID:
+3. **Resolve the dead letters** through the API, signed in as the user (the card's **Retry** and **Discard** buttons call the same routes):
+   - `GET /api/v1/sources/{source_id}/failures` lists the unresolved rows (IDs, class, code, attempts);
+   - `POST /api/v1/sources/{source_id}/failures/retry` marks them `retried` and queues one full sync of the source, so every item is read again (the sink is idempotent; an item that fails again is a new row). It returns 409 for a source that isn't being collected: reconnect or select it first;
+   - `POST /api/v1/sources/{source_id}/failures/discard` marks them `discarded` when the work is not wanted (a file gone for good). Nothing is read again.
 
-```sql
-UPDATE sync_failures SET resolution = 'retried'    -- or 'discarded' when the work is not wanted
-WHERE id IN (:ids) AND resolution IS NULL;
-```
+   Both take an optional body `{"failure_ids": [...]}`; without it they act on every unresolved row of the source. Each call is audited (`sync_failures.retried`, `sync_failures.discarded`).
 
 4. Note the date, the error codes and the cause in the staging notes, with IDs only.
 
