@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api, describeError, queryKeys, unwrap } from "@/lib/api";
-import { PRODUCT_TERMS } from "@/lib/terms";
+import { TERMS_CHANGED, termsKey, useProductTerms } from "@/lib/terms";
 
 function detectedTimeZone(): string {
   try {
@@ -30,6 +30,7 @@ export function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
+  const { data: terms, error: termsError } = useProductTerms();
 
   const register = useMutation({
     mutationFn: async () => {
@@ -41,13 +42,19 @@ export function RegisterForm() {
             display_name: displayName,
             timezone: detectedTimeZone(),
             accept_product_consent: true,
-            // The exact text shown above; the API stores its hash as the consent record.
-            product_consent_version: PRODUCT_TERMS.version,
-            product_consent_text: PRODUCT_TERMS.text,
+            // The version shown above; the server records its own current text (REQ-4.1-01).
+            product_consent_version: terms?.version,
           },
         }),
       );
       await unwrap(api().POST("/api/v1/auth/login", { body: { email, password } }));
+    },
+    onError: (failure) => {
+      // The terms changed while the page was open: show the new ones before asking again.
+      if (failure instanceof ApiError && failure.status === 412) {
+        setAccepted(false);
+        void queryClient.invalidateQueries({ queryKey: termsKey });
+      }
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me });
@@ -57,7 +64,7 @@ export function RegisterForm() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (accepted) register.mutate();
+    if (accepted && terms) register.mutate();
   }
 
   const error = register.error;
@@ -66,6 +73,7 @@ export function RegisterForm() {
   const conflict = error instanceof ApiError && error.code === "conflict";
   let message: string | null = null;
   if (conflict) message = "An account with this email already exists.";
+  else if (error instanceof ApiError && error.status === 412) message = TERMS_CHANGED;
   else if (error && !passwordProblem) message = describeError(error);
 
   return (
@@ -127,12 +135,12 @@ export function RegisterForm() {
               id="password-help"
               className={passwordProblem ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
             >
-              {passwordProblem ?? "At least 12 characters. Common or breached passwords are refused."}
+              {passwordProblem ?? "At least 12 characters. Common passwords, and common passwords with a few characters added, are refused."}
             </p>
           </div>
           <div className="flex flex-col gap-2">
             <p id={termsId} className="text-sm font-medium">
-              Product terms v{PRODUCT_TERMS.version}
+              {terms ? `Product terms v${terms.version}` : "Product terms"}
             </p>
             <div
               tabIndex={0}
@@ -140,7 +148,7 @@ export function RegisterForm() {
               aria-labelledby={termsId}
               className="max-h-40 overflow-y-auto whitespace-pre-line rounded-md border p-3 text-sm text-muted-foreground"
             >
-              {PRODUCT_TERMS.text}
+              {terms?.text ?? (termsError ? describeError(termsError) : "Loading the terms…")}
             </div>
             <label className="flex items-start gap-2 text-sm">
               <input
@@ -154,7 +162,7 @@ export function RegisterForm() {
           </div>
           <Button
             type="submit"
-            disabled={register.isPending || !accepted || !displayName || !email || !password}
+            disabled={register.isPending || !terms || !accepted || !displayName || !email || !password}
           >
             {register.isPending ? "Creating account…" : "Create account"}
           </Button>

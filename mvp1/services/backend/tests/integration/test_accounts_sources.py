@@ -248,15 +248,21 @@ def test_product_consent_withdrawal_blocks_data_but_not_account_management(
     for path in ("/api/v1/me", "/api/v1/profile", "/api/v1/consents", "/api/v1/sessions"):
         assert client.get(path).status_code == 200, path  # account management still works
 
+    # Only the current product terms can be accepted (REQ-4.1-01): another version or text is
+    # refused, and the server records its own text.
+    terms = client.get("/api/v1/terms/product").json()
+    for stale in (
+        {"version": "1.1"},
+        {"version": terms["version"], "consent_text": "Autonoetic product terms v1.1"},
+    ):
+        refused = client.post("/api/v1/consents", json={"consent_type": "product", **stale})
+        assert refused.status_code == 412 and refused.json()["code"] == "precondition_failed"
+    assert client.get("/api/v1/sources").status_code == 403
     regrant = client.post(
-        "/api/v1/consents",
-        json={
-            "consent_type": "product",
-            "version": "1.1",
-            "consent_text": "Autonoetic product terms v1.1",
-        },
+        "/api/v1/consents", json={"consent_type": "product", "version": terms["version"]}
     )
     assert regrant.status_code == 201
+    assert regrant.json()["version"] == terms["version"]
     assert client.get("/api/v1/sources").status_code == 200
     assert _enforcer_ids(database, tenant, SourcePurpose.CHAT)
 

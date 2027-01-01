@@ -235,7 +235,6 @@ class Demonstration:
             json={"email": EMAIL, "password": PASSWORD, "display_name": "Sara Ahmed",
                   "timezone": TIMEZONE, "accept_product_consent": True,
                   "product_consent_version": "1.0",
-                  "product_consent_text": "Autonoetic product terms v1.0 (demonstration)",
                   "data_class": "synthetic"},
         )  # fmt: skip
         s.check("account created", registered.status_code == 201)

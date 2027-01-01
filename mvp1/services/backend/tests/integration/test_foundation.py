@@ -20,6 +20,7 @@ from autonoetic.auth.service import (
     register,
     resolve_session,
 )
+from autonoetic.auth.terms import product_terms
 from autonoetic.clock import SimulatedClock
 from autonoetic.config import Settings
 from autonoetic.db.engine import tenant_transaction
@@ -41,8 +42,6 @@ def _registration(email: str, data_class: DataClass = DataClass.SYNTHETIC) -> Re
         password=PASSWORD,
         display_name="Sara Ahmed",
         timezone="Europe/London",
-        product_consent_version="1.0",
-        product_consent_text="Autonoetic product terms v1.0",
         data_class=data_class,
     )
 
@@ -71,7 +70,8 @@ def test_register_creates_user_profile_identity_consent_and_audit(database: Data
     consent = owner_rows(
         database, "SELECT consent_type, text_hash FROM consents WHERE user_id = :u", u=user_id
     )
-    expected = "sha256:" + hashlib.sha256(b"Autonoetic product terms v1.0").hexdigest()
+    # The server's own current terms, not text a client sent (REQ-4.1-01).
+    expected = "sha256:" + hashlib.sha256(product_terms().text.encode()).hexdigest()
     assert consent == [("product", expected)]
     actions = [
         r[0]
@@ -134,7 +134,6 @@ def test_api_session_flow(database: Database) -> None:
         "display_name": "Api User",
         "accept_product_consent": True,
         "product_consent_version": "1.0",
-        "product_consent_text": "Autonoetic product terms v1.0",
     }
     assert client.post("/api/v1/auth/register", json=body).status_code == 201
     assert client.post("/api/v1/auth/register", json=body).status_code == 409
@@ -168,7 +167,6 @@ def test_weak_password_and_real_data_are_rejected_by_the_api(database: Database)
         "display_name": "Weak",
         "accept_product_consent": True,
         "product_consent_version": "1.0",
-        "product_consent_text": "terms",
     }
     assert (
         client.post("/api/v1/auth/register", json={**base, "password": "short"}).status_code == 422
@@ -178,6 +176,76 @@ def test_weak_password_and_real_data_are_rejected_by_the_api(database: Database)
     )
     assert response.status_code == 422
     assert response.json()["code"] == "real_data_blocked"
+
+
+def test_registration_refuses_common_passwords_on_the_server(database: Database) -> None:
+    """REQ-4.1-02: a common password, or one with a few characters added, is refused by the
+    API whatever the form checked; a long uncommon one is accepted."""
+    client = TestClient(create_app(settings=Settings(environment="test"), engine=database.app))
+    for i, password in enumerate(("password1234", "P@ssw0rd2024!", "qwertyqwerty", "123456789012")):
+        body = {
+            "email": f"common-{i}@example.edu",
+            "password": password,
+            "display_name": "Common",
+            "accept_product_consent": True,
+        }
+        response = client.post("/api/v1/auth/register", json=body)
+        assert response.status_code == 422, password
+        assert response.json()["code"] == "validation_failed"
+        assert "too common" in response.json()["detail"]
+    assert owner_rows(database, "SELECT 1 FROM users WHERE email LIKE 'common-%'") == []
+    ok = {
+        "email": "uncommon@example.edu",
+        "password": "Meeting-notes-v3!",
+        "display_name": "Uncommon",
+        "accept_product_consent": True,
+    }
+    assert client.post("/api/v1/auth/register", json=ok).status_code == 201
+
+
+def test_registration_takes_the_terms_from_the_server_and_checks_the_zone(
+    database: Database,
+) -> None:
+    """REQ-4.1-01: the terms recorded are the server's current ones; a client that showed
+    another version or text is refused (412) before any account exists. The time zone must
+    be an IANA zone, as on the profile."""
+    client = TestClient(create_app(settings=Settings(environment="test"), engine=database.app))
+    terms = client.get("/api/v1/terms/product").json()
+    assert terms == {"version": product_terms().version, "text": product_terms().text}
+    base = {
+        "password": PASSWORD,
+        "display_name": "Terms",
+        "accept_product_consent": True,
+        "timezone": "Asia/Karachi",
+    }
+    refused = [
+        {"product_consent_version": "0.9"},
+        {"product_consent_version": terms["version"], "product_consent_text": "other terms"},
+    ]
+    for i, stale in enumerate(refused):
+        response = client.post(
+            "/api/v1/auth/register", json={**base, "email": f"stale-{i}@example.edu", **stale}
+        )
+        assert response.status_code == 412 and response.json()["code"] == "precondition_failed"
+    for zone in ("Mars/Olympus", "GMT+5", "../etc"):
+        response = client.post(
+            "/api/v1/auth/register",
+            json={**base, "email": "zone@example.edu", "timezone": zone},
+        )
+        assert response.status_code == 422, zone
+    assert owner_rows(database, "SELECT 1 FROM users WHERE email LIKE 'stale-%'") == []
+    assert owner_rows(database, "SELECT 1 FROM users WHERE email = 'zone@example.edu'") == []
+    created = client.post(
+        "/api/v1/auth/register",
+        json={**base, "email": "current@example.edu", "product_consent_version": terms["version"]},
+    )
+    assert created.status_code == 201
+    consent = owner_rows(
+        database,
+        "SELECT version, text_hash FROM consents WHERE user_id = :u",
+        u=created.json()["user_id"],
+    )
+    assert [tuple(c) for c in consent] == [(terms["version"], product_terms().text_hash)]
 
 
 # --- audit ----------------------------------------------------------------------------------

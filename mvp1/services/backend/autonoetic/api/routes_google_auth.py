@@ -36,8 +36,10 @@ from autonoetic.api.deps import (
     set_session_cookie,
 )
 from autonoetic.api.errors import ProblemError, problem_response
+from autonoetic.api.fields import IanaTimezone
 from autonoetic.api.idempotency import IdempotentDep
 from autonoetic.api.rate_limits import client_ip, limit_by_ip
+from autonoetic.api.routes_auth import terms_problem
 from autonoetic.auth import google
 from autonoetic.auth.google import (
     COOKIE_PATH,
@@ -64,6 +66,7 @@ from autonoetic.auth.service import (
     LockoutPolicy,
     RealDataNotAllowedError,
 )
+from autonoetic.auth.terms import OutdatedTermsError, current_terms
 from autonoetic.config import Settings
 
 router = APIRouter(prefix="/api/v1", tags=["auth"])
@@ -167,10 +170,19 @@ class GoogleSignupIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     display_name: Annotated[str, Field(min_length=1, max_length=200)]
-    timezone: Annotated[str, Field(min_length=1, max_length=64)] = "UTC"
+    timezone: IanaTimezone = "UTC"
     accept_product_consent: Literal[True]
-    product_consent_version: Annotated[str, Field(min_length=1, max_length=32)]
-    product_consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
+    # As at email sign-up: the version the page showed; the server records its own terms.
+    product_consent_version: Annotated[str, Field(min_length=1, max_length=32)] | None = None
+    product_consent_text: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=20000,
+            deprecated=True,
+            description="Not needed: the server records its own current terms.",
+        ),
+    ] = None
     data_class: DataClass = DataClass.SYNTHETIC
 
 
@@ -404,14 +416,16 @@ def google_sign_up(
     try:
         identity = _pending(request, flow, PendingKind.SIGNUP, now)
         try:
+            current_terms(body.product_consent_version, body.product_consent_text)
+        except OutdatedTermsError as exc:
+            raise terms_problem(exc) from exc
+        try:
             issued = google.register(
                 engine,
                 identity,
                 GoogleRegistration(
                     display_name=body.display_name,
                     timezone=body.timezone,
-                    product_consent_version=body.product_consent_version,
-                    product_consent_text=body.product_consent_text,
                     data_class=body.data_class,
                 ),
                 now=now,

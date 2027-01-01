@@ -266,8 +266,6 @@ class Replay:
                 password=PASSWORD,
                 display_name="Conflict replay",
                 timezone=TIMEZONE,
-                product_consent_version="1.0",
-                product_consent_text="Autonoetic product terms v1.0 (synthetic evaluation user)",
                 data_class=DataClass.SYNTHETIC,
             ),
             now=now,

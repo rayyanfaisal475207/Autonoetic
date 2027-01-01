@@ -12,6 +12,7 @@ from autonoetic_contracts.ids import content_hash, uuid7
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from autonoetic.auth.terms import PRODUCT, current_terms
 from autonoetic.db.models import Consent
 from autonoetic.db.stored_responses import forget_stored_responses
 from autonoetic.policy.audit import Actor, write_audit
@@ -44,7 +45,11 @@ def grant_consent(
     consent_text: str,
     at: datetime,
 ) -> Consent:
-    """Record a grant of the exact consent text shown to the user."""
+    """Record a grant of the exact consent text shown to the user. The product terms are only
+    ever the current ones (REQ-4.1-01): any other version or text raises
+    ``OutdatedTermsError``."""
+    if consent_type == PRODUCT:
+        current_terms(version, consent_text)
     consent = Consent(
         id=uuid7(at),
         user_id=ctx.user_id,

@@ -2959,6 +2959,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/terms/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Product Terms
+         * @description The current product terms, as the server records them when they are accepted.
+         */
+        get: operations["get_product_terms_api_v1_terms_product_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/webhooks/github": {
         parameters: {
             query?: never;
@@ -4393,7 +4413,7 @@ export interface components {
          */
         ConsentGrant: {
             /** Consent Text */
-            consent_text: string;
+            consent_text?: string | null;
             /** Consent Type */
             consent_type: string;
             /** Version */
@@ -5697,10 +5717,14 @@ export interface components {
             data_class?: components["schemas"]["DataClass"];
             /** Display Name */
             display_name: string;
-            /** Product Consent Text */
-            product_consent_text: string;
+            /**
+             * Product Consent Text
+             * @deprecated
+             * @description Not needed: the server records its own current terms.
+             */
+            product_consent_text?: string | null;
             /** Product Consent Version */
-            product_consent_version: string;
+            product_consent_version?: string | null;
             /**
              * Timezone
              * @default UTC
@@ -6789,6 +6813,13 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** ProductTermsOut */
+        ProductTermsOut: {
+            /** Text */
+            text: string;
+            /** Version */
+            version: string;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Critical Opt In */
@@ -6921,10 +6952,14 @@ export interface components {
             email: string;
             /** Password */
             password: string;
-            /** Product Consent Text */
-            product_consent_text: string;
+            /**
+             * Product Consent Text
+             * @deprecated
+             * @description Not needed: the server records its own current terms.
+             */
+            product_consent_text?: string | null;
             /** Product Consent Version */
-            product_consent_version: string;
+            product_consent_version?: string | null;
             /**
              * Timezone
              * @default UTC
@@ -13669,6 +13704,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_terms_api_v1_terms_product_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductTermsOut"];
                 };
             };
         };

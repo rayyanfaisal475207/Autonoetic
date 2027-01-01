@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Consent, Profile, UserSession } from "@/lib/api";
-import { PRODUCT_TERMS } from "@/lib/terms";
 import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery } from "@/test/render";
+import { TERMS, TERMS_ROUTE } from "@/test/terms";
 
 import { ConsentsPanel } from "./consents-panel";
 import { ProfileForm } from "./profile-form";
@@ -101,6 +101,7 @@ describe("ConsentsPanel", () => {
   it("withdraws only after confirming, then offers the terms again", async () => {
     let consents: Consent[] = [product];
     const calls = mockApi({
+      ...TERMS_ROUTE,
       "GET /api/v1/consents": () => ({ status: 200, body: consents }),
       "GET /api/v1/sources": { status: 200, body: [] },
       "POST /api/v1/consents/c1/withdraw": () => {
@@ -122,15 +123,14 @@ describe("ConsentsPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Withdraw Product terms" }));
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Withdraw" }));
     expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
-    const region = screen.getByRole("region", { name: `Product terms v${PRODUCT_TERMS.version}` });
-    expect(region).toHaveTextContent(PRODUCT_TERMS.text.split("\n")[0] ?? "");
+    const region = await screen.findByRole("region", { name: `Product terms v${TERMS.version}` });
+    expect(region).toHaveTextContent(TERMS.text.split("\n")[0] ?? "");
 
-    await userEvent.click(screen.getByRole("button", { name: `Accept terms v${PRODUCT_TERMS.version}` }));
+    await userEvent.click(screen.getByRole("button", { name: `Accept terms v${TERMS.version}` }));
     await waitFor(() =>
       expect(calls.find((c) => c.method === "POST" && c.path === "/api/v1/consents")?.body).toEqual({
         consent_type: "product",
-        version: PRODUCT_TERMS.version,
-        consent_text: PRODUCT_TERMS.text,
+        version: TERMS.version,
       }),
     );
     expect(await screen.findAllByText("Active")).toHaveLength(1);

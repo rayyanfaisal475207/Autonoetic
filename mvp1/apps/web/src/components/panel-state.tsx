@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -50,7 +51,17 @@ export function PanelError({
     return (
       <Alert variant="warning" className="my-4 w-auto">
         <AlertTitle>Not available while the product terms are withdrawn</AlertTitle>
-        <AlertDescription>Your data isn&apos;t used until you accept the terms again.</AlertDescription>
+        <AlertDescription>
+          Your data isn&apos;t used until you accept the terms again.{" "}
+          <Link href="/settings#consents" className="font-medium text-foreground underline underline-offset-4">
+            Review the terms
+          </Link>
+          , or{" "}
+          <Link href="/settings#data" className="font-medium text-foreground underline underline-offset-4">
+            delete your data or your account
+          </Link>
+          .
+        </AlertDescription>
       </Alert>
     );
   }

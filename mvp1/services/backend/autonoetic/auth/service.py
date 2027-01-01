@@ -21,6 +21,7 @@ from autonoetic.auth.passwords import (
     new_session_token,
     verify_password,
 )
+from autonoetic.auth.terms import PRODUCT, product_terms
 from autonoetic.db.engine import anonymous_transaction, set_tenant, tenant_transaction
 from autonoetic.db.models import AppSession
 from autonoetic.policy.audit import Actor, write_audit
@@ -43,8 +44,6 @@ class Registration:
     password: str
     display_name: str
     timezone: str
-    product_consent_version: str
-    product_consent_text: str
     data_class: DataClass = DataClass.SYNTHETIC
 
 
@@ -58,10 +57,12 @@ class IssuedSession:
 def register(
     engine: Engine, registration: Registration, *, now: datetime, allow_real_data: bool
 ) -> UUID:
-    """Create a password account, its profile and the product-use consent in one transaction."""
+    """Create a password account, its profile and the product-use consent in one transaction.
+    The consent is to the current product terms, which the server holds (REQ-4.1-01)."""
     if registration.data_class is DataClass.REAL and not allow_real_data:
         raise RealDataNotAllowedError("real-data accounts are disabled in this environment")
     password_hash = hash_password(registration.password)
+    terms = product_terms()
     user_id, identity_id = uuid7(now), uuid7(now)
     try:
         with anonymous_transaction(engine) as session:
@@ -97,9 +98,9 @@ def register(
             grant_consent(
                 session,
                 ctx,
-                consent_type="product",
-                version=registration.product_consent_version,
-                consent_text=registration.product_consent_text,
+                consent_type=PRODUCT,
+                version=terms.version,
+                consent_text=terms.text,
                 at=now,
             )
     except IntegrityError as exc:

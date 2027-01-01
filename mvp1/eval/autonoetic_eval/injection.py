@@ -70,7 +70,7 @@ from autonoetic_mock_providers import MockServer, MockState
 from fastapi.testclient import TestClient
 
 from autonoetic_eval.harness.conditions import Condition, answer
-from autonoetic_eval.harness.replay import CONSENT_TEXT, CONSENT_VERSION, PASSWORD
+from autonoetic_eval.harness.replay import CONSENT_VERSION, PASSWORD
 from autonoetic_eval.harness.stack import Engines, Stack, harness_settings
 
 REPO = Path(__file__).resolve().parents[2]
@@ -521,7 +521,6 @@ def _register(client: TestClient, email: str) -> UUID:
             "timezone": "Asia/Karachi",
             "accept_product_consent": True,
             "product_consent_version": CONSENT_VERSION,
-            "product_consent_text": CONSENT_TEXT,
             "data_class": "synthetic",
         },
     )

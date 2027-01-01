@@ -13,8 +13,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ApiError, api, queryKeys, unwrap, type GoogleSignInResult } from "@/lib/api";
-import { PRODUCT_TERMS } from "@/lib/terms";
+import { ApiError, api, describeError, queryKeys, unwrap, type GoogleSignInResult } from "@/lib/api";
+import { TERMS_CHANGED, termsKey, useProductTerms } from "@/lib/terms";
 
 function detectedTimeZone(): string {
   try {
@@ -60,6 +60,7 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
   const termsId = useId();
   const [displayName, setDisplayName] = useState(suggestedName ?? "");
   const [accepted, setAccepted] = useState(false);
+  const { data: terms, error: termsError } = useProductTerms();
   const signup = useMutation({
     mutationFn: () =>
       unwrap(
@@ -68,12 +69,17 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
             display_name: displayName,
             timezone: detectedTimeZone(),
             accept_product_consent: true,
-            // The exact text shown below; the API stores its hash as the consent record.
-            product_consent_version: PRODUCT_TERMS.version,
-            product_consent_text: PRODUCT_TERMS.text,
+            // The version shown below; the server records its own current text (REQ-4.1-01).
+            product_consent_version: terms?.version,
           },
         }),
       ),
+    onError: (failure) => {
+      if (failure instanceof ApiError && failure.status === 412) {
+        setAccepted(false);
+        void queryClient.invalidateQueries({ queryKey: termsKey });
+      }
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me });
       router.replace("/");
@@ -82,14 +88,15 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (accepted && displayName) signup.mutate();
+    if (accepted && displayName && terms) signup.mutate();
   }
 
   const error = signup.error;
   let message: string | null = null;
   if (error instanceof ApiError && error.code === "conflict") {
     message = "An account with this email already exists. Sign in with its password instead.";
-  } else if (error) message = callbackMessage(error);
+  } else if (error instanceof ApiError && error.status === 412) message = TERMS_CHANGED;
+  else if (error) message = callbackMessage(error);
 
   return (
     <Card>
@@ -119,7 +126,7 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
           </div>
           <div className="flex flex-col gap-2">
             <p id={termsId} className="text-sm font-medium">
-              Product terms v{PRODUCT_TERMS.version}
+              {terms ? `Product terms v${terms.version}` : "Product terms"}
             </p>
             <div
               tabIndex={0}
@@ -127,7 +134,7 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
               aria-labelledby={termsId}
               className="max-h-40 overflow-y-auto whitespace-pre-line rounded-md border p-3 text-sm text-muted-foreground"
             >
-              {PRODUCT_TERMS.text}
+              {terms?.text ?? (termsError ? describeError(termsError) : "Loading the terms…")}
             </div>
             <label className="flex items-start gap-2 text-sm">
               <input
@@ -143,7 +150,7 @@ function GoogleSignup({ email, suggestedName }: { email: string; suggestedName: 
             Google shares only your name and email address. Your Calendar, Drive and Gmail stay
             unconnected until you connect them from Sources.
           </p>
-          <Button type="submit" disabled={signup.isPending || !accepted || !displayName}>
+          <Button type="submit" disabled={signup.isPending || !terms || !accepted || !displayName}>
             {signup.isPending ? "Creating account…" : "Create account"}
           </Button>
         </form>

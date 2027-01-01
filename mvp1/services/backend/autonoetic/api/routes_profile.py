@@ -9,7 +9,6 @@ import re
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from autonoetic_contracts.enums import DataClass
 from autonoetic_contracts.errors import ErrorCode
@@ -19,6 +18,7 @@ from sqlalchemy import select, update
 
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.fields import IanaTimezone
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import AppSession, User, UserProfile
 from autonoetic.goals.onboarding import WorkTime
@@ -67,7 +67,7 @@ class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     display_name: Annotated[str, Field(min_length=1, max_length=200)] | None = None
-    timezone: Annotated[str, Field(min_length=1, max_length=64)] | None = None
+    timezone: IanaTimezone | None = None
     locale: Annotated[str, Field(pattern=r"^[a-z]{2}(-[A-Za-z]{2,4})?$")] | None = None
     preferred_format: Literal["brief", "detailed", "bullets"] | None = None
     notification_mode: Literal["off", "minimal", "balanced", "high"] | None = None
@@ -75,17 +75,6 @@ class ProfileUpdate(BaseModel):
     critical_opt_in: bool | None = None
     language_prefs: Annotated[list[str], Field(min_length=1, max_length=4)] | None = None
     preferred_work_times: Annotated[list[WorkTime], Field(max_length=3)] | None = None
-
-    @field_validator("timezone")
-    @classmethod
-    def _iana_timezone(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        try:
-            ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError("unknown IANA timezone") from exc
-        return value
 
     @field_validator("language_prefs")
     @classmethod

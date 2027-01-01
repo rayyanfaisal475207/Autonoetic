@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep
 from autonoetic.api.errors import ProblemError
 from autonoetic.api.idempotency import IdempotentDep
+from autonoetic.api.routes_auth import terms_problem
+from autonoetic.auth.terms import PRODUCT, OutdatedTermsError, current_terms
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import Consent, Source
 from autonoetic.policy.consent import (
@@ -49,7 +51,9 @@ class ConsentGrant(BaseModel):
 
     consent_type: Annotated[str, Field(min_length=1, max_length=64)]
     version: Annotated[str, Field(min_length=1, max_length=32)]
-    consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
+    # Optional for the product terms only: the server records its own current text, and a
+    # version (or text) other than the current one is refused with 412 (REQ-4.1-01).
+    consent_text: Annotated[str, Field(min_length=1, max_length=20000)] | None = None
 
 
 @router.post("/consents", status_code=201, dependencies=[IdempotentDep])
@@ -63,12 +67,20 @@ def grant(body: ConsentGrant, ctx: AuthDep, engine: EngineDep, clock: ClockDep) 
         is_source = consent_type.startswith("source:")
         if is_source and session.get(Source, UUID(consent_type.removeprefix("source:"))) is None:
             raise ProblemError(404, ErrorCode.NOT_FOUND)
+        text = body.consent_text
+        if consent_type == PRODUCT:
+            try:
+                text = current_terms(body.version, text).text
+            except OutdatedTermsError as exc:
+                raise terms_problem(exc) from exc
+        elif text is None:
+            raise ProblemError(422, ErrorCode.VALIDATION_FAILED, "consent_text is required")
         consent = grant_consent(
             session,
             ctx,
             consent_type=consent_type,
             version=body.version,
-            consent_text=body.consent_text,
+            consent_text=text,
             at=clock.now(),
         )
         return ConsentOut.of(consent)

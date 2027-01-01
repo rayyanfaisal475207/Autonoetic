@@ -2,9 +2,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PRODUCT_TERMS } from "@/lib/terms";
 import { expectAccessible } from "@/test/axe";
 import { mockApi, renderWithQuery, router, search } from "@/test/render";
+import { TERMS, TERMS_ROUTE } from "@/test/terms";
 
 import { GoogleCallback } from "./google-callback";
 import { GoogleSignInButton } from "./google-sign-in-button";
@@ -81,11 +81,13 @@ describe("GoogleCallback", () => {
         body: { outcome: "signup_required", email: "ayesha.signin@example.edu", display_name: "Ayesha Test" },
       },
       "POST /api/v1/auth/google/signup": { status: 201, body: { user_id: "u1" } },
+      ...TERMS_ROUTE,
     });
     const { container } = renderWithQuery(<GoogleCallback />);
     expect(await screen.findByRole("heading", { name: "Create your account" })).toBeInTheDocument();
     expect(screen.getByText("ayesha.signin@example.edu")).toBeInTheDocument();
     expect(screen.getByLabelText("Display name")).toHaveValue("Ayesha Test");
+    await screen.findByRole("region", { name: `Product terms v${TERMS.version}` });
     await expectAccessible(container);
     const create = screen.getByRole("button", { name: "Create account" });
     expect(create).toBeDisabled();
@@ -96,9 +98,9 @@ describe("GoogleCallback", () => {
     expect(signup?.body).toMatchObject({
       display_name: "Ayesha Test",
       accept_product_consent: true,
-      product_consent_version: PRODUCT_TERMS.version,
-      product_consent_text: PRODUCT_TERMS.text,
+      product_consent_version: TERMS.version,
     });
+    expect(signup?.body).not.toHaveProperty("product_consent_text");
   });
 
   it("links an existing account only with its password", async () => {

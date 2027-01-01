@@ -18,6 +18,7 @@ Versions, provenance and generation details per build are in [CHANGELOG.md](CHAN
 | test-01..03 | locked test | custodian's record (implementers may not view these worlds, OTH-26) | Built 2026-12-14 under the supervisor's delegation; held by the custodian only (`README.md`, Locked test) | the world generator, on the model-host PC | custodian's record |
 | injection-fixtures | MC7 / E29 prompt-injection suite | CC0-1.0 | Hand-written `injection/fixtures.yaml`; fictional names, `example.*` and `.invalid` domains | hand-written | none required |
 | rpwc-v2 | model selection and development smoke fixture only, never validation, locked test or acceptance numbers (OTH-14) | CC0-1.0 | Team-authored fictional world and golden set (`../../model-eval/datasets/`, PREPARATION.md); computed values from a script | hand-written plus `generate_computed_sources.py` | none required |
+| common-passwords-10k | password policy only: the common passwords registration refuses (REQ-4.1-02); never training, evaluation or product data | MIT (`config/accounts/common-passwords-LICENSE.txt`, Copyright (c) 2018 Daniel Miessler) | SecLists `Passwords/Common-Credentials/10k-most-common.txt`, fetched 2027-01-01 (sha256 `68782d6a…50fdcce`), bundled unchanged in `config/accounts/` | none: a published list | MIT notice kept with the file |
 | matraix-personas | **not used** (decision E-05, 2026-12-03: hand-written CC0 seeds instead) | not recorded: must be recorded here before any use | — | — | — |
 
 ## Rules

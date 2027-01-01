@@ -58,6 +58,7 @@ from autonoetic.auth.service import (
     check_password,
     open_session,
 )
+from autonoetic.auth.terms import PRODUCT, product_terms
 from autonoetic.config import Settings
 from autonoetic.db.engine import anonymous_transaction, set_tenant, tenant_transaction
 from autonoetic.db.models import GoogleIdentity, User
@@ -413,8 +414,6 @@ def _link(
 class GoogleRegistration:
     display_name: str
     timezone: str
-    product_consent_version: str
-    product_consent_text: str
     data_class: DataClass = DataClass.SYNTHETIC
 
 
@@ -431,6 +430,7 @@ def register(
 ) -> IssuedSession:
     """Create an account for a new Google identity, after the product terms (REQ-4.1-01), and
     sign it in. The account has no password; the email is Google's verified one."""
+    terms = product_terms()
     if registration.data_class is DataClass.REAL and not allow_real_data:
         raise RealDataNotAllowedError("real-data accounts are disabled in this environment")
     user_id, identity_id = uuid7(now), uuid7(now)
@@ -479,9 +479,9 @@ def register(
             grant_consent(
                 session,
                 ctx,
-                consent_type="product",
-                version=registration.product_consent_version,
-                consent_text=registration.product_consent_text,
+                consent_type=PRODUCT,
+                version=terms.version,
+                consent_text=terms.text,
                 at=now,
             )
             issued = open_session(

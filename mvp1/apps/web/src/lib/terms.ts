@@ -1,14 +1,26 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { api, unwrap } from "@/lib/api";
+
+export interface ProductTerms {
+  version: string;
+  text: string;
+}
+
+export const termsKey = ["terms", "product"] as const;
+
 /**
- * The product terms shown at registration. The exact text is sent with the registration and
- * its hash is stored as the consent record, so change the version whenever the text changes.
+ * The current product terms, as the server holds them (REQ-4.1-01). The page shows this text
+ * and sends only its version: the server records its own text, and refuses a version that is
+ * no longer current (412), so the page reloads the terms and asks again.
  */
-export const PRODUCT_TERMS = {
-  version: "1.0",
-  text: [
-    "Autonoetic is a research prototype built as a final-year project.",
-    "It keeps an evidence-backed memory from the documents you upload and the calendars you choose to connect, and uses it to answer your questions with citations.",
-    "Only synthetic test data may be used on this environment. Do not upload real personal information.",
-    "Your data is used only for the purposes you allow on each source. You can withdraw these terms, change source permissions, disconnect sources or delete documents at any time; deletions are verified across every store.",
-    "Autonoetic never changes your calendars or other accounts.",
-  ].join("\n\n"),
-} as const;
+export function useProductTerms() {
+  return useQuery({
+    queryKey: termsKey,
+    queryFn: async (): Promise<ProductTerms> => unwrap(api().GET("/api/v1/terms/product")),
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** 412 from a registration or an acceptance: the terms changed while the page was open. */
+export const TERMS_CHANGED = "The product terms changed while this page was open. Read the new version, then accept it.";

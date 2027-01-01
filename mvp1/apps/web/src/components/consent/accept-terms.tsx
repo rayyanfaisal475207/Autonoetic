@@ -6,24 +6,20 @@ import Link from "next/link";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { api, describeError, unwrap } from "@/lib/api";
-import { PRODUCT_TERMS } from "@/lib/terms";
+import { ApiError, api, describeError, unwrap } from "@/lib/api";
+import { TERMS_CHANGED, termsKey, useProductTerms, type ProductTerms } from "@/lib/terms";
 
-/** Grant product-use consent again with the exact terms text, then reload every panel. */
+/** Accept the product terms shown (by version; the server records its own text), then reload
+ * every panel. Terms that changed meanwhile (412) are fetched again to be read first. */
 export function useAcceptTerms() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      unwrap(
-        api().POST("/api/v1/consents", {
-          body: {
-            consent_type: "product",
-            version: PRODUCT_TERMS.version,
-            consent_text: PRODUCT_TERMS.text,
-          },
-        }),
-      ),
+    mutationFn: (terms: ProductTerms) =>
+      unwrap(api().POST("/api/v1/consents", { body: { consent_type: "product", version: terms.version } })),
     onSuccess: () => queryClient.invalidateQueries(),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 412) void queryClient.invalidateQueries({ queryKey: termsKey });
+    },
   });
 }
 
@@ -42,6 +38,10 @@ export function ConsentBanner() {
         <Link href="/settings#consents" className="font-medium text-foreground underline underline-offset-4">
           Review and accept the terms
         </Link>
+        <span aria-hidden>·</span>
+        <Link href="/settings#data" className="font-medium text-foreground underline underline-offset-4">
+          Delete your data or account
+        </Link>
       </p>
     </div>
   );
@@ -50,6 +50,8 @@ export function ConsentBanner() {
 /** The full terms with an accept button (Settings → Consents). */
 export function AcceptTerms() {
   const accept = useAcceptTerms();
+  const { data: terms, error } = useProductTerms();
+  const changed = accept.error instanceof ApiError && accept.error.status === 412;
   return (
     <Alert variant="warning">
       <AlertTitle>Product terms withdrawn</AlertTitle>
@@ -61,16 +63,16 @@ export function AcceptTerms() {
         <div
           tabIndex={0}
           role="region"
-          aria-label={`Product terms v${PRODUCT_TERMS.version}`}
+          aria-label={terms ? `Product terms v${terms.version}` : "Product terms"}
           className="max-h-40 overflow-y-auto whitespace-pre-line rounded-md border p-3 text-foreground"
         >
-          {PRODUCT_TERMS.text}
+          {terms?.text ?? (error ? describeError(error) : "Loading the terms…")}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="sm" onClick={() => accept.mutate()} disabled={accept.isPending}>
-            {accept.isPending ? "Accepting…" : `Accept terms v${PRODUCT_TERMS.version}`}
+          <Button size="sm" onClick={() => terms && accept.mutate(terms)} disabled={!terms || accept.isPending}>
+            {accept.isPending ? "Accepting…" : terms ? `Accept terms v${terms.version}` : "Accept terms"}
           </Button>
-          {accept.isError ? <span role="status">{describeError(accept.error)}</span> : null}
+          {accept.isError ? <span role="status">{changed ? TERMS_CHANGED : describeError(accept.error)}</span> : null}
         </div>
       </AlertDescription>
     </Alert>

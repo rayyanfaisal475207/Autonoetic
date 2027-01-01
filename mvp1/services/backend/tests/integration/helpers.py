@@ -58,8 +58,6 @@ def make_tenant(
             password=PASSWORD,
             display_name="Ali Khan",
             timezone="Asia/Karachi",
-            product_consent_version="1.0",
-            product_consent_text="Autonoetic product terms v1.0",
             data_class=data_class,
         ),
         now=now,

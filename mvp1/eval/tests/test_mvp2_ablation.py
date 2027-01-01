@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from autonoetic_eval.harness.conditions import CaseOutput, Condition, answer, flags_for
-from autonoetic_eval.harness.replay import CONSENT_TEXT, CONSENT_VERSION, PASSWORD
+from autonoetic_eval.harness.replay import CONSENT_VERSION, PASSWORD
 from autonoetic_eval.harness.runs import provenance
 from autonoetic_eval.harness.stack import Engines, Stack
 
@@ -125,7 +125,6 @@ def _user(stack: Stack, client: TestClient, tag: str) -> tuple[UUID, str]:
             "timezone": "UTC",
             "accept_product_consent": True,
             "product_consent_version": CONSENT_VERSION,
-            "product_consent_text": CONSENT_TEXT,
             "data_class": "synthetic",
         },
     )

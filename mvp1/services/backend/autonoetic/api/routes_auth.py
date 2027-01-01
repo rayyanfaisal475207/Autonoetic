@@ -13,6 +13,7 @@ from sqlalchemy import select
 from autonoetic.api.csrf import new_csrf_token, set_csrf_cookie
 from autonoetic.api.deps import AuthDep, ClockDep, EngineDep, SettingsDep, set_session_cookie
 from autonoetic.api.errors import ProblemError
+from autonoetic.api.fields import IanaTimezone
 from autonoetic.api.rate_limits import client_ip, limit_by_ip
 from autonoetic.auth.passwords import WeakPasswordError
 from autonoetic.auth.service import (
@@ -24,6 +25,7 @@ from autonoetic.auth.service import (
     logout,
     register,
 )
+from autonoetic.auth.terms import OutdatedTermsError, current_terms, product_terms
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.db.models import DemoAccount, User, UserRole
 
@@ -38,11 +40,30 @@ class RegisterRequest(BaseModel):
     email: Email
     password: Annotated[str, Field(min_length=1, max_length=1024)]
     display_name: Annotated[str, Field(min_length=1, max_length=200)]
-    timezone: Annotated[str, Field(min_length=1, max_length=64)] = "UTC"
+    timezone: IanaTimezone = "UTC"
     accept_product_consent: Literal[True]
-    product_consent_version: Annotated[str, Field(min_length=1, max_length=32)]
-    product_consent_text: Annotated[str, Field(min_length=1, max_length=20000)]
+    # The version of the terms the form showed (GET /terms/product). The server records its
+    # own current terms; a version or text other than those is refused with 412 (REQ-4.1-01).
+    product_consent_version: Annotated[str, Field(min_length=1, max_length=32)] | None = None
+    product_consent_text: Annotated[
+        str | None,
+        Field(
+            min_length=1,
+            max_length=20000,
+            deprecated=True,
+            description="Not needed: the server records its own current terms.",
+        ),
+    ] = None
     data_class: DataClass = DataClass.SYNTHETIC
+
+
+class ProductTermsOut(BaseModel):
+    version: str
+    text: str
+
+
+def terms_problem(exc: OutdatedTermsError) -> ProblemError:
+    return ProblemError(412, ErrorCode.PRECONDITION_FAILED, str(exc))
 
 
 class RegisterResponse(BaseModel):
@@ -66,10 +87,21 @@ class MeResponse(BaseModel):
     demo_world: str | None = None  # set for a demo-data account: the world it was loaded from
 
 
+@router.get("/terms/product")
+def get_product_terms() -> ProductTermsOut:
+    """The current product terms, as the server records them when they are accepted."""
+    terms = product_terms()
+    return ProductTermsOut(version=terms.version, text=terms.text)
+
+
 @router.post("/auth/register", status_code=201, dependencies=[Depends(limit_by_ip)])
 def register_account(
     body: RegisterRequest, engine: EngineDep, clock: ClockDep, settings: SettingsDep
 ) -> RegisterResponse:
+    try:
+        current_terms(body.product_consent_version, body.product_consent_text)
+    except OutdatedTermsError as exc:
+        raise terms_problem(exc) from exc
     try:
         user_id = register(
             engine,
@@ -78,8 +110,6 @@ def register_account(
                 password=body.password,
                 display_name=body.display_name,
                 timezone=body.timezone,
-                product_consent_version=body.product_consent_version,
-                product_consent_text=body.product_consent_text,
                 data_class=body.data_class,
             ),
             now=clock.now(),

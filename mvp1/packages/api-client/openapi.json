@@ -3953,10 +3953,17 @@
         "description": "Grant a consent for the exact text shown to the user (its hash is stored).",
         "properties": {
           "consent_text": {
-            "maxLength": 20000,
-            "minLength": 1,
-            "title": "Consent Text",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Text"
           },
           "consent_type": {
             "maxLength": 64,
@@ -3973,8 +3980,7 @@
         },
         "required": [
           "consent_type",
-          "version",
-          "consent_text"
+          "version"
         ],
         "title": "ConsentGrant",
         "type": "object"
@@ -7837,16 +7843,32 @@
             "type": "string"
           },
           "product_consent_text": {
-            "maxLength": 20000,
-            "minLength": 1,
-            "title": "Product Consent Text",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Not needed: the server records its own current terms.",
+            "title": "Product Consent Text"
           },
           "product_consent_version": {
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Product Consent Version",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Consent Version"
           },
           "timezone": {
             "default": "UTC",
@@ -7858,9 +7880,7 @@
         },
         "required": [
           "display_name",
-          "accept_product_consent",
-          "product_consent_version",
-          "product_consent_text"
+          "accept_product_consent"
         ],
         "title": "GoogleSignupIn",
         "type": "object"
@@ -11014,6 +11034,24 @@
         "title": "ProactiveTileOut",
         "type": "object"
       },
+      "ProductTermsOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "text"
+        ],
+        "title": "ProductTermsOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "critical_opt_in": {
@@ -11471,16 +11509,32 @@
             "type": "string"
           },
           "product_consent_text": {
-            "maxLength": 20000,
-            "minLength": 1,
-            "title": "Product Consent Text",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "deprecated": true,
+            "description": "Not needed: the server records its own current terms.",
+            "title": "Product Consent Text"
           },
           "product_consent_version": {
-            "maxLength": 32,
-            "minLength": 1,
-            "title": "Product Consent Version",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Consent Version"
           },
           "timezone": {
             "default": "UTC",
@@ -11494,9 +11548,7 @@
           "email",
           "password",
           "display_name",
-          "accept_product_consent",
-          "product_consent_version",
-          "product_consent_text"
+          "accept_product_consent"
         ],
         "title": "RegisterRequest",
         "type": "object"
@@ -22512,6 +22564,25 @@
           }
         },
         "summary": "Link Task"
+      }
+    },
+    "/api/v1/terms/product": {
+      "get": {
+        "description": "The current product terms, as the server records them when they are accepted.",
+        "operationId": "get_product_terms_api_v1_terms_product_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductTermsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Product Terms"
       }
     },
     "/api/v1/webhooks/github": {

@@ -34,7 +34,6 @@ from autonoetic_eval.harness.stack import Stack
 
 PASSWORD = "replay-Passphrase-2026!"  # noqa: S105 - a synthetic test user's password
 CONSENT_VERSION = "1.0"
-CONSENT_TEXT = "Autonoetic product terms v1.0 (synthetic evaluation user)"
 MIME = {
     "pdf": "application/pdf",
     "txt": "text/plain",
@@ -97,7 +96,6 @@ class WorldReplay:
                 "timezone": self.spec["timezone"],
                 "accept_product_consent": True,
                 "product_consent_version": CONSENT_VERSION,
-                "product_consent_text": CONSENT_TEXT,
                 "data_class": "synthetic",
             },
         )

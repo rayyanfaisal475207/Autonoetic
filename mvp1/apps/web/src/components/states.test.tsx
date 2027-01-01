@@ -37,6 +37,12 @@ describe("PanelError", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("Traceback");
   });
 
+  it("points to the deletion controls while the terms are withdrawn (REQ-4.1-10)", () => {
+    render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} />);
+    expect(screen.getByRole("link", { name: "delete your data or your account" })).toHaveAttribute("href", "/settings#data");
+    expect(screen.getByRole("link", { name: "Review the terms" })).toHaveAttribute("href", "/settings#consents");
+  });
+
   it("treats withdrawn consent as a state, not a failure", () => {
     render(<PanelError error={new ApiError(403, { status: 403, code: "consent_required" })} onRetry={() => {}} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Not available while the product terms are withdrawn");

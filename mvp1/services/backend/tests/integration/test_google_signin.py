@@ -38,7 +38,6 @@ REDIRECT = "http://localhost:3000/auth/google/callback"
 TERMS = {
     "accept_product_consent": True,
     "product_consent_version": "1.0",
-    "product_consent_text": "Autonoetic product terms v1.0",
 }
 
 
