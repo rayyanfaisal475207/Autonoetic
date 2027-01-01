@@ -1,5 +1,5 @@
 {
-  "contracts_version": "1.11.0",
+  "contracts_version": "1.12.0",
   "schemas": [
     "activity-event-created-payload.schema.json",
     "activity-event.schema.json",

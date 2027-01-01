@@ -14,7 +14,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:timeline-step",
+  "$id": "urn:autonoetic:contracts:1.12.0:timeline-step",
   "additionalProperties": false,
   "properties": {
     "at": {

@@ -47,7 +47,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:feedback-accepted-payload",
+  "$id": "urn:autonoetic:contracts:1.12.0:feedback-accepted-payload",
   "additionalProperties": false,
   "description": "``feedback.accepted``: a feedback event was stored and accepted, and its typed handler\nis to run outside the event's transaction (REQ-4.17-07). Written with the event, and again\neach time the user retries a dead-lettered one: ``round`` counts them (the envelope's\naggregate version). IDs and enums only; the event's values stay in ``feedback_events``.",
   "properties": {

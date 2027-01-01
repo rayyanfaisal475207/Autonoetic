@@ -45,13 +45,15 @@
         "prefers_notification_style",
         "course_code",
         "project_title",
-        "topic_of"
+        "topic_of",
+        "url_of",
+        "duration_of"
       ],
       "title": "Predicate",
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:extraction-gold-span",
+  "$id": "urn:autonoetic:contracts:1.12.0:extraction-gold-span",
   "additionalProperties": false,
   "description": "One annotated span of the extraction gold set (DS2, scored by E02).",
   "properties": {
