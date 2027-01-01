@@ -87,12 +87,18 @@ def test_targets_and_review_reach_follow_the_outputs(world: Mvp2World) -> None:
     # Nothing merged, every same-person pair asked: all of them reached the user.
     asked = {"clusters": {}, "bands": {r["pair_id"]: "ask_user" for r in same}}
     reach = review_reach(rows, asked)
+    different = [r for r in rows if not r["same"]]
     assert reach == {
         "same_pairs": len(same),
         "merged": 0,
         "asked": len(same),
         "merged_or_asked_rate": 1.0,
+        "different_pairs": len(different),
+        "asked_different": 0,
     }
+    # Asks about two different people are counted (M3-26): declined, never merged.
+    everyone = {"clusters": {}, "bands": {r["pair_id"]: "ask_user" for r in rows}}
+    assert review_reach(rows, everyone)["asked_different"] == len(different) > 0
 
 
 def test_asks_are_reported_beside_e04() -> None:
@@ -122,6 +128,6 @@ def test_asks_are_reported_beside_e04() -> None:
 
 def test_the_report_names_the_policy_version_the_run_used() -> None:
     version = identity_policy_version(REPO)
-    assert version == "identity-policy-v1.1"
+    assert version == "identity-policy-v1.2"
     results = {"dataset_version": "d", "git_sha": "s", "identity_policy_version": version}
     assert f"identity policy `{version}`" in render({**results, "worlds": [], "targets": {}})

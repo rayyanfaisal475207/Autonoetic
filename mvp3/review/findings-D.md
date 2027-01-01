@@ -4,6 +4,8 @@ Reviewed on origin/main at 7c6b94e (#141 landed). Evidence is paths on main. Sta
 
 ## Performance
 
+**Re-checked at `3c1b4a53` (2027-01-01, after R1–R7, #156, #158 and the M3-26 open items):** done 68 · partial 6 · deviated 1 (approved) · missing 0 · later 1. Each changed row says what closed it, followed by its earlier gap.
+
 | ID | Status | Evidence on main | Gap or deviation | Approved? | Fix proposed | Size |
 |---|---|---|---|---|---|---|
 | PERF-01 | done | `docs/operations/latency-mvp1.md` (E26 `e26_api_ms_p95`), eval harness latency | Measured on dev hardware only | n/a | Remeasure on final hardware (PERF-13) | S |
@@ -11,10 +13,10 @@ Reviewed on origin/main at 7c6b94e (#141 landed). Evidence is paths on main. Sta
 | PERF-03 | deviated | eval reports; first-token target missed on the 4B tunnel set-up | Target re-accepted | yes: mvp3 decisions 2026-12-27 (PERF-03 re-accepted) | none | – |
 | PERF-04 | done | E21 run: brief latency p95 13.0 s on VAL (target 30 s) | Simple-answer p95 on final hardware open | n/a | PERF-13 | S |
 | PERF-05 | partial | Timing Engine + scheduler tests; E18 window share 0.875 | Delivery within 5 min / 1 min not measured end to end on staging | staging proofs deferred to user checklist (2026-12-31) | Add a delivery-lag metric to the scheduler and record it in the staging checklist | S |
-| PERF-06 | partial | `tests/integration/test_documents.py::test_upload_acknowledgement_latency` (p95 260 ms, `docs/evidence/mvp1-2.md`) | 100-page text processing in 2 min never measured; OCR part is MVP 4 (REQ-4.3-14) | no | A 100-page synthetic PDF processing-time test, recorded like the upload one | S |
+| PERF-06 | done | `tests/integration/test_documents.py::test_upload_acknowledgement_latency` (p95 260 ms, `docs/evidence/mvp1-2.md`) | **Re-checked at `3c1b4a53`: #151 (recorded 100-page text test); OCR is MVP 4 (REQ-4.3-14).** Was: 100-page text processing in 2 min never measured; OCR part is MVP 4 (REQ-4.3-14) | no | A 100-page synthetic PDF processing-time test, recorded like the upload one | S |
 | PERF-07 | done | connector sync timing in eval/connector tests | — | n/a | — | – |
 | PERF-08 | done | `ingestion/inspect.py` MAX_UPLOAD_BYTES, page limits (REQ-4.3-03) | 5 GB per-user quota not checked here (group A covers REQ-4.3) | — | confirm with group A | – |
-| PERF-10 | partial | deletion blocks use (answers/retrieval tests on deleted items); reconciliation orphan metric + alert | No timing assertion: "blocks within 1 s" and "cleanup within 24 h, target 15 min" not measured | no | Record deletion-to-unusable latency and cleanup lag (E12 run already counts residue) | S |
+| PERF-10 | done | deletion blocks use (answers/retrieval tests on deleted items); reconciliation orphan metric + alert | **Re-checked at `3c1b4a53`: #148 (`test_deletion_latency`: blocked p95 485 ms, cleanup p95 1.46 s).** Was: No timing assertion: "blocks within 1 s" and "cleanup within 24 h, target 15 min" not measured | no | Record deletion-to-unusable latency and cleanup lag (E12 run already counts residue) | S |
 | PERF-11 | done | MVP 2 reranker latency in eval reports | — | n/a | — | – |
 | PERF-13 | later | latency recorded per operation (E26) | Recalibration on final hardware (TBD1) is a freeze-time step | SRS itself (TBD1) | At Configuration Freeze | – |
 
@@ -43,9 +45,9 @@ Reviewed on origin/main at 7c6b94e (#141 landed). Evidence is paths on main. Sta
 | SEC-08 | done | rate-limit tests | — | n/a | — | – |
 | SEC-09 | done | idempotency tests | — | n/a | — | – |
 | SEC-10 | done | canary checks in `test_answers.py`, `test_injection.py`, real-model tests | — | n/a | — | – |
-| SEC-11 | partial | `audit_log` with `prev_hash`/`row_hash`, insert-only role | No user-visible audit subset: no route in openapi.json | no | `GET /audit-events` (user's own, filtered to user-visible actions) plus a small Account screen list | M |
+| SEC-11 | done | `audit_log` with `prev_hash`/`row_hash`, insert-only role | **Re-checked at `3c1b4a53`: #151 (`GET /audit-events`).** Was: No user-visible audit subset: no route in openapi.json | no | `GET /audit-events` (user's own, filtered to user-visible actions) plus a small Account screen list | M |
 | SEC-14 | done | trivy images, osv-scanner + licence check in mvp1-ci.yml | — | n/a | — | – |
-| SEC-16 | partial | synthetic-only rule, tunnel to own model PC | Model registry records no provider retention/training terms | no | Add `retention` and `training_use` fields to `config/models/registry.yaml` and a check | S |
+| SEC-16 | done | synthetic-only rule, tunnel to own model PC | **Re-checked at `3c1b4a53`: #149 (retention and training use recorded per model).** Was: Model registry records no provider retention/training terms | no | Add `retention` and `training_use` fields to `config/models/registry.yaml` and a check | S |
 | SEC-18 | done | no end-to-end-encryption claim anywhere in apps or docs | — | n/a | — | – |
 
 ## Quality
@@ -57,10 +59,10 @@ Reviewed on origin/main at 7c6b94e (#141 landed). Evidence is paths on main. Sta
 | QUAL-06 | done | config versions on outputs, deterministic ids, temp 0 | — | n/a | — | – |
 | QUAL-07 | done | contract-drift + OpenAPI checks in CI, ADRs 001–009, forward-only migrations | — | n/a | — | – |
 | QUAL-08 | done | stub model, recorded responses, mock providers, testcontainers | — | n/a | — | – |
-| QUAL-09 | partial | axe checks in Playwright e2e | Plain-language checklist review before release not recorded | no | Add the checklist to the M3-26 readiness record and review it | S |
+| QUAL-09 | done | axe checks in Playwright e2e | **Re-checked at `3c1b4a53`: #156 (review and fixes), #158 (terms 1.1); the record is `plain-language-review.md`.** Was: Plain-language checklist review before release not recorded | no | Add the checklist to the M3-26 readiness record and review it | S |
 | QUAL-10 | done | `infra/observability/alerts.yml` (+ tests), metrics catalogue, dashboards | — | n/a | — | – |
 | QUAL-11 | done | Compose capability profiles (foundation … proactivity) | — | n/a | — | – |
-| QUAL-12 | done | `contracts-py/compat.py` N/N-1 with tests | — | n/a | — | – |
+| QUAL-12 | done | `contracts-py/autonoetic_contracts/compat.py` N/N-1 with tests | — | n/a | — | – |
 
 ## Business rules
 
@@ -85,9 +87,9 @@ Reviewed on origin/main at 7c6b94e (#141 landed). Evidence is paths on main. Sta
 | OTH-09, 10 | done | English only; no Roman Urdu (decision 2026-12-26) | — | yes | — | – |
 | OTH-11 | done | `language` columns on documents and chunks | — | n/a | — | – |
 | OTH-12 | done | web `lib/*` formats in the user's time zone; date anchoring in grounding/extraction | — | n/a | — | – |
-| OTH-13 | partial | provenance and licence per world | No single dataset licence register (version, licence snapshot, attribution) | no | `datasets/LICENCES.md` register, checked by a test against world manifests | S |
+| OTH-13 | done | provenance and licence per world | **Re-checked at `3c1b4a53`: #146 (`datasets/LICENCES.md`, tested against the manifests).** Was: No single dataset licence register (version, licence snapshot, attribution) | no | `datasets/LICENCES.md` register, checked by a test against world manifests | S |
 | OTH-14 | done | RPWC only in model selection (`registry.yaml`, datasets README) | — | n/a | — | – |
-| OTH-15 | partial | model choices recorded | Per-model licence review not recorded in the registry | no | Add `licence` + review date to registry.yaml (with SEC-16) | S |
+| OTH-15 | done | model choices recorded | **Re-checked at `3c1b4a53`: #149 (licence and licence review recorded per model).** Was: Per-model licence review not recorded in the registry | no | Add `licence` + review date to registry.yaml (with SEC-16) | S |
 | OTH-16 | done | licence allow-list in CI (osv-scanner) | — | n/a | — | – |
 | OTH-17 | done | External Testing route, test users (connector checklists) | — | n/a | — | – |
 | OTH-20..22 | done | connector SDK used by all six connectors; shared contracts; one tree | — | n/a | — | – |

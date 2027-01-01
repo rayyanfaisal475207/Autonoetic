@@ -15,7 +15,8 @@
 #   .env.example). The profile's fallback stays.
 #
 # Fallback order (REQ-4.22-06): champion, then the fallback (R0 and R1 outputs only; never
-# time-sensitive extraction or action payloads), then the caller's template where it has one,
+# time-sensitive extraction or action payloads), then a template on a route that
+# config/models/template-replies-v1.json names (only "brief"; routes that state facts never take one),
 # then abstention. Each step is recorded on the call's provenance, as metadata only.
 #
 # The local profile's fallback is Qwen3.5-9B. The team decided on 2026-12-25 to stay on

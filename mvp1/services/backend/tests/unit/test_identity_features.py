@@ -155,3 +155,44 @@ def test_role_accounts_are_flagged_on_either_side() -> None:
 def test_token_overlap() -> None:
     assert token_overlap({"ali", "khan"}, {"ali"}) == 0.5
     assert token_overlap(set(), {"ali"}) == 0.0
+
+
+def test_same_full_name_is_a_full_name_of_the_entity_titles_aside() -> None:
+    from dataclasses import replace
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from autonoetic.identity.features import Context, Profile, is_full_name, pair_features
+    from autonoetic.identity.mentions import Origin, SourceType, make_mention
+
+    profile = Profile(
+        entity_id=uuid4(),
+        member_ids=frozenset(),
+        names=frozenset({"hussain zara", "f. noor"}),
+        emails=frozenset({"zara.hussain@student.example.edu"}),
+        verified_emails=frozenset(),
+        item_ids=frozenset(),
+    )
+    none = Context(frozenset(), frozenset())
+
+    def same(name: str, email: str | None = None, p: Profile = profile) -> bool:
+        mention = make_mention(
+            source_type=SourceType.EXTRACTION if email is None else SourceType.GMAIL,
+            origin=Origin.EXTRACTION if email is None else Origin.OBSERVATION,
+            name=name,
+            email=email,
+            observed_at=datetime(2026, 3, 1, tzinfo=UTC),
+        )
+        return pair_features(mention, none, p, none).same_full_name
+
+    assert same("Zara Hussain")
+    assert same("Hussain, Zara")  # the key is token-sorted
+    assert same("Dr. Zara Hussain")  # titles are dropped
+    assert same("Zara Hussain", "zara.home@mail.example.com")  # a header's new address
+    assert not same("Zara")  # one word: a short name, not a full name
+    assert not same("F. Noor")  # an initial
+    assert not same("Zara Hussaini")  # not one of the entity's names
+    assert not same("Zara Hussain", "zara.hussain@student.example.edu")  # the same address
+    assert not same("Zara Hussain", p=replace(profile, names=frozenset({"zara"})))
+    assert is_full_name("javed sana") and not is_full_name("f. noor")
+    assert not is_full_name("se") and not is_full_name("")
