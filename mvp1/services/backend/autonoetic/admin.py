@@ -8,8 +8,11 @@
   (``AUTONOETIC_GRAPH_ENABLED``) and Neo4j up; the schema is ensured first. Use it after
   turning the capability on, after a lost or wiped volume, or after a Neo4j upgrade.
 * ``--store chroma``: rebuild each user's vector collection for the current embedding model.
-  With ``--reembed`` (REQ-4.8-11, TC-4.3-06), after an embedding model change: embed every
-  chunk with the current model, then drop the collections and records of every other model.
+  With ``--reembed`` (REQ-4.8-11, TC-4.3-06, REQ-4.3-13), after an embedding model change: the
+  configured model is recorded as being built, every chunk is embedded with it while retrieval
+  keeps reading the active model, and only once every user's chunks are embedded with it does
+  retrieval switch to it; then the old model's collections and records are dropped. A run that
+  stops part-way, or is limited with ``--user``, switches nothing; the next run completes it.
 
 Without ``--user`` every user is processed, listed through the nightly reconciliation's user
 directory. Users are processed one at a time; each line printed is one user's result, so a run
@@ -68,27 +71,46 @@ def _backfill_neo4j(settings: Settings, users: list[UUID], echo: Callable[[str],
 
 
 def _backfill_chroma(
-    settings: Settings, users: list[UUID], reembed: bool, echo: Callable[[str], None]
+    settings: Settings,
+    users: list[UUID],
+    reembed: bool,
+    echo: Callable[[str], None],
+    every_user: Callable[[], list[UUID]],
 ) -> int:
     from autonoetic.projection.embeddings import embedder_from
-    from autonoetic.projection.reconcile import rebuild_user, reembed_user
+    from autonoetic.projection.reconcile import rebuild_user, reembed_deployment
     from autonoetic.projection.vector_store import ChromaVectorStore
 
     engine = make_engine(settings.sync_database_url)
     vectors = ChromaVectorStore(settings.chroma_url)
     embedder = embedder_from(settings)
     try:
-        for user_id in users:
-            now = system_clock.now()
-            if reembed:
-                result = reembed_user(engine, vectors, embedder, user_id=user_id, now=now)
+        if reembed:
+            report = reembed_deployment(
+                engine,
+                vectors,
+                embedder,
+                users=users,
+                every_user=every_user(),
+                now=system_clock.now(),
+            )
+            for user_id, count in report.projected.items():
+                echo(f"{user_id} chroma model={report.model_version} projected={count}")
+            if not report.switched:
                 echo(
-                    f"{user_id} chroma model={embedder.model_version} projected={result.projected}"
-                    f" dropped={len(result.dropped_collections)} refs_removed={result.removed_refs}"
+                    f"not switched: {len(report.incomplete)} users still need"
+                    f" {report.model_version}; retrieval keeps the active model"
                 )
-            else:
-                count = rebuild_user(engine, vectors, embedder, user_id=user_id, now=now)
-                echo(f"{user_id} chroma model={embedder.model_version} projected={count}")
+                return 1
+            echo(
+                f"switched: retrieval reads {report.model_version}"
+                f" (retired {report.retired or 'none'};"
+                f" dropped {report.dropped_collections} collections)"
+            )
+            return 0
+        for user_id in users:
+            count = rebuild_user(engine, vectors, embedder, user_id=user_id, now=system_clock.now())
+            echo(f"{user_id} chroma model={embedder.model_version} projected={count}")
     finally:
         engine.dispose()
     return 0
@@ -110,7 +132,7 @@ def run(argv: Sequence[str], echo: Callable[[str], None] = print) -> int:
     users = _users(settings, args.user)
     if args.store == "neo4j":
         return _backfill_neo4j(settings, users, echo)
-    return _backfill_chroma(settings, users, args.reembed, echo)
+    return _backfill_chroma(settings, users, args.reembed, echo, lambda: _users(settings, []))
 
 
 def main() -> int:

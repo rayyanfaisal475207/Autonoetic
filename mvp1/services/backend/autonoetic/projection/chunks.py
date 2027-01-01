@@ -1,8 +1,13 @@
 """Project chunks into the vector index (consumer of ``chunks.created``).
 
 PostgreSQL is the source of truth; ``embedding_refs`` records what the index should hold.
-``project_version`` embeds a document version's chunks and upserts them. It is idempotent:
-chunk IDs are the vector IDs, so a redelivered event rewrites the same vectors.
+``project_version`` embeds a document version's chunks with every live embedding model (the
+active one and any being built, REQ-4.3-13) and upserts them. It is idempotent: chunk IDs are
+the vector IDs, so a redelivered event rewrites the same vectors.
+
+A version becomes ``searchable`` only here, once every one of its chunks is embedded with the
+active model (REQ-4.3-12): never at parse time, so a document is not offered to retrieval
+while part of it has no vector.
 """
 
 from collections.abc import Iterable, Sequence
@@ -11,7 +16,7 @@ from datetime import datetime
 from uuid import UUID
 
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -22,6 +27,7 @@ from autonoetic.db.models import (
     EmbeddingRef,
     SourceItem,
 )
+from autonoetic.projection.embedding_versions import active_version, live_embedders
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.vector_store import Metadata, VectorStore, chunk_collection
 
@@ -142,7 +148,37 @@ def project_items(
         _record_refs(
             session, user_id, items, collection, embedder.model_version, status="projected", now=now
         )
+        versions = {UUID(str(i.metadata["document_version_id"])) for i in items}
+        if versions and embedder.model_version == searchable_model(engine, embedder):
+            mark_searchable(session, versions, embedder.model_version, now)
     return len(items)
+
+
+def searchable_model(engine: Engine, embedder: Embedder) -> str:
+    """The model whose vectors make a version searchable: the active one, or ``embedder``'s
+    while the deployment has recorded none."""
+    with engine.connect() as conn:
+        active = active_version(conn)
+    return embedder.model_version if active is None else active.model_version
+
+
+_MARK = text(
+    "UPDATE document_versions v SET searchable = true, updated_at = :now"
+    " WHERE v.id = ANY(:ids) AND NOT v.searchable"
+    " AND EXISTS (SELECT 1 FROM chunks c WHERE c.document_version_id = v.id)"
+    " AND NOT EXISTS (SELECT 1 FROM chunks c WHERE c.document_version_id = v.id"
+    "  AND NOT EXISTS (SELECT 1 FROM embedding_refs r WHERE r.owner_type = 'chunk'"
+    "   AND r.owner_id = c.id AND r.embedding_model_version = :m AND r.status = 'projected'))"
+)
+
+
+def mark_searchable(
+    session: Session, version_ids: Iterable[UUID], model_version: str, now: datetime
+) -> int:
+    """Set ``searchable`` on each version whose chunks all have a projected vector for
+    ``model_version`` (REQ-4.3-12). Returns how many versions changed."""
+    result = session.execute(_MARK, {"ids": list(version_ids), "m": model_version, "now": now})
+    return int(getattr(result, "rowcount", 0) or 0)
 
 
 def project_version(
@@ -154,6 +190,9 @@ def project_version(
     document_version_id: UUID,
     now: datetime,
 ) -> int:
-    with tenant_transaction(engine, user_id) as session:
-        items = load_items(session, [document_version_id], embedder.model_version)
-    return project_items(engine, store, embedder, user_id, items, now)
+    projected = 0
+    for target in live_embedders(engine, embedder, now):
+        with tenant_transaction(engine, user_id) as session:
+            items = load_items(session, [document_version_id], target.model_version)
+        projected = max(projected, project_items(engine, store, target, user_id, items, now))
+    return projected

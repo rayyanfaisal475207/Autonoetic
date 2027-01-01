@@ -2,9 +2,11 @@
 
 * Idempotent: a version that is no longer ``queued`` or ``parsing`` is skipped, and chunk IDs
   and ``unique(document_version_id, ordinal)`` prevent duplicates on redelivery.
-* ``parsed`` + ``searchable`` when chunks exist. ``partial`` when some PDF pages had no text
-  layer. ``parsed`` with ``searchable = false`` and ``error_code = no_text`` for a document
-  without text. ``failed`` (``parse_error``) when the parser cannot read the content.
+* ``parsed`` when chunks exist, ``partial`` when some PDF pages had no text layer, ``parsed``
+  with ``error_code = no_text`` for a document without text, and ``failed`` (``parse_error``)
+  when the parser cannot read the content. Parsing never makes a version ``searchable``: the
+  projector does, once every chunk is embedded with the active model (REQ-4.3-12,
+  ``projection/chunks.py``).
 * Writes ``chunks.created`` (for the Chroma projector) and ``document_version.parsed`` in the
   same transaction as the chunks.
 * An email (an ``.eml`` upload or a stored Gmail message) also gets its identity observations
@@ -120,7 +122,7 @@ def record_parse_result(
         )
     version.parse_status = status
     version.error_code = error_code
-    version.searchable = bool(chunks)
+    version.searchable = False  # set by the projector once every chunk is embedded
     if page_count is not None:
         version.page_count = page_count
     if chunks:

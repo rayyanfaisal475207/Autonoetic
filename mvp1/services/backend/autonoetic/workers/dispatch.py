@@ -38,6 +38,7 @@ from autonoetic.metrics import PROJECTION_LAG, WORKER_EVENTS
 from autonoetic.observability import trace_scope
 from autonoetic.parsing.service import parse_document_version
 from autonoetic.projection.chunks import project_version
+from autonoetic.projection.embedding_versions import live_model_versions
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.graph.drain import drain_user
 from autonoetic.projection.graph.repository import GraphRepository
@@ -166,7 +167,9 @@ def _delete(deps: WorkerDeps, event: EventEnvelope) -> None:
         deps.vectors,
         user_id=event.user_id,
         request_id=event.aggregate_id,
-        model_versions=[deps.embedder.model_version],
+        # Every live embedding model's collections (REQ-4.3-13): during a model change the
+        # user's vectors are in both the active and the new model's collections.
+        model_versions=live_model_versions(deps.engine, deps.embedder),
         now=deps.clock.now(),
         graph=deps.graph,
     )

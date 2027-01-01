@@ -783,11 +783,9 @@ def extract_document_version(
     route = gateway.routes[ROUTE]
     with tenant_transaction(engine, user_id) as session:
         version = session.get(DocumentVersion, document_version_id)
-        if (
-            version is None
-            or version.parse_status not in ("parsed", "partial")
-            or not version.searchable
-        ):
+        # Extraction reads the parsed chunks; it does not wait for their embeddings, so it
+        # does not depend on ``searchable`` (set by the projector, REQ-4.3-12).
+        if version is None or version.parse_status not in ("parsed", "partial"):
             return ExtractOutcome("skipped")
         item = session.get(SourceItem, version.source_item_id)
         if item is None or item.status != "active":
@@ -812,6 +810,8 @@ def extract_document_version(
             .where(ChunkRow.document_version_id == version.id)
             .order_by(ChunkRow.ordinal)
         ).all()
+        if not chunks:
+            return ExtractOutcome("skipped")  # no text to read
         document = ExtractionInput(
             title=item.title,
             chunks=[

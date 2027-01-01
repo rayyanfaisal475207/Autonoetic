@@ -19,7 +19,10 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
         seen.append(("neo4j", users))
         return 0
 
-    def chroma(settings: Settings, users: list[Any], reembed: bool, echo: Any) -> int:
+    def chroma(
+        settings: Settings, users: list[Any], reembed: bool, echo: Any, every_user: Any
+    ) -> int:
+        assert callable(every_user)  # the switch checks every user, not only those named
         seen.append(("chroma", (users, reembed)))
         return 0
 

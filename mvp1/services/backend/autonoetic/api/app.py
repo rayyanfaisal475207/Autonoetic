@@ -147,6 +147,7 @@ def create_app(
         if answers is not None:
             return answers
         from autonoetic.llm_gateway import build_gateway
+        from autonoetic.projection.embedding_versions import ActiveEmbedder
         from autonoetic.projection.embeddings import embedder_from
         from autonoetic.projection.vector_store import ChromaVectorStore
 
@@ -154,7 +155,8 @@ def create_app(
             engine=lazy_engine(),
             gateway=build_gateway(resolved, clock=application.state.clock, engine=lazy_engine()),
             vectors=ChromaVectorStore(resolved.chroma_url),
-            embedder=embedder_from(resolved),
+            # Retrieval reads the deployment's active embedding model (REQ-4.3-13).
+            embedder=ActiveEmbedder(lazy_engine(), embedder_from(resolved)),
             options=AnswerOptions.from_settings(resolved),
             graph=lazy_graph(),  # off or down: the graph retriever walks PostgreSQL (MVP2 6)
         )
