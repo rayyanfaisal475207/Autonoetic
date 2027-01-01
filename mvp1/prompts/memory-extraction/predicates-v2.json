@@ -1,0 +1,19 @@
+{
+  "has_deadline": "a deadline or milestone date (submission, application, freeze)",
+  "due_date": "when an assignment, payment or deliverable is due",
+  "event_time": "when an event, exam, meeting or recurring slot happens",
+  "event_location": "where an event, exam or meeting happens",
+  "assessment_weight": "how much an assessment counts (for example 30%)",
+  "supervised_by": "who supervises, leads, examines or approves (object: a person)",
+  "member_of": "a person belongs to a group, team or organization",
+  "works_on": "a person works on a project or a part of it (value: the part, for example \"the web client\"); a plan someone will carry out is a commitment instead",
+  "email_of": "the email address of a person, office or organization",
+  "handle_of": "a person's username or handle",
+  "project_status": "the current status of a project",
+  "milestone_status": "the status of a milestone",
+  "prefers_format": "the user's stated preferred format",
+  "prefers_notification_style": "the user's stated notification preference",
+  "course_code": "a course's code (for example CS-401)",
+  "project_title": "the title of a project, thesis or paper",
+  "topic_of": "another stated fact about the subject: an amount, size, scope, room, quota, limit or reference number"
+}

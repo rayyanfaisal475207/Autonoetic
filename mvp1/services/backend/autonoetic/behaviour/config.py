@@ -16,10 +16,11 @@ from typing import Any
 from autonoetic_contracts.behaviour import ActivitySource, ObservationType
 from autonoetic_contracts.enums import SourcePurpose
 
+from autonoetic.paths import config_dir, config_path
 from autonoetic.runs.config import config_version
 
-CONFIG_DIR = Path(__file__).resolve().parents[4] / "config" / "behaviour"
-DEFAULT_PATH = CONFIG_DIR / "behaviour-v1.yaml"
+CONFIG_DIR = config_dir() / "behaviour"
+DEFAULT_PATH = config_path("behaviour", "behaviour-v1.yaml")
 ENV_PATH = "AUTONOETIC_BEHAVIOUR_CONFIG"
 
 PARTS_OF_DAY = ("night", "morning", "afternoon", "evening")

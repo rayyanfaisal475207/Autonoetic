@@ -5833,8 +5833,24 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HealthComponent */
+        HealthComponent: {
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            } | null;
+            /** Status */
+            status: string;
+        };
         /** HealthResponse */
         HealthResponse: {
+            /**
+             * Components
+             * @default {}
+             */
+            components?: {
+                [key: string]: components["schemas"]["HealthComponent"];
+            };
             /** Environment */
             environment: string;
             /** Status */

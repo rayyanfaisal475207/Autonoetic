@@ -27,9 +27,11 @@
 | `autonoetic_http_request_duration_seconds` | histogram | method, route | Time to the response headers. A stream (chat, badge) counts until its headers, not its body | Dashboard "API p95 by route" (PERF-01) |
 | `autonoetic_answer_stage_seconds` | histogram | stage (`retrieval`, `first_token`, `answer`), trigger | Per answer run: retrieval; the first answer content sent (a claim or the abstention); the whole answer stream | FirstTokenSlow; dashboard "Answer stages p95" (PERF-02 to PERF-04) |
 | `autonoetic_grounding_failures_total` | counter | outcome (`partial`, `unsupported`) | Answers shown with only some claims grounded, or withheld because none was | Dashboard "Grounding failures" |
-| `autonoetic_model_calls_total` | counter | route, adapter, outcome | Gateway calls: `ok`, `repaired`, `invalid`, `blocked`, `over_budget`, `error` | Dashboard |
+| `autonoetic_model_calls_total` | counter | route, adapter, outcome | Gateway calls: `ok`, `repaired`, `invalid`, `blocked`, `over_budget`, `error` (a call blocked for a secret has reason `secret_in_prompt`) | Dashboard |
 | `autonoetic_model_call_duration_seconds` | histogram | route, adapter | Gateway call latency, retries included (refused calls are not timed) | Dashboard "Model call p95 by route" |
 | `autonoetic_model_tokens_total` | counter | route, direction | Input and output tokens | Dashboard "Model tokens per minute"; E28 cost |
+| `autonoetic_model_breaker_state` | gauge | route, target | A route target's circuit: 0 closed, 1 half-open, 2 open (MVP3 R1, REQ-4.22-04). Highest across processes | `/health` `model` component; [model gateway](model-gateway.md) |
+| `autonoetic_model_chain_steps_total` | counter | route, step, outcome | Fallback-chain steps: `champion`, `fallback`, `template`, `abstain`, with the outcome (`ok`, `error`, `circuit_open`, `template`, `unavailable`...) (REQ-4.22-06) | [model gateway](model-gateway.md) |
 | `autonoetic_worker_events_total` | counter | event_type, consumer, outcome (`done`, `skipped`, `failed`) | Each consumer's handling of an outbox event. `skipped` = already processed (redelivery) | Dashboard "Worker events" |
 | `autonoetic_projection_lag_seconds` | histogram | consumer | From the event's commit to its consumer finishing it | Dashboard "Projection lag p95" |
 | `autonoetic_dead_letters_total` | counter | event_type | A task failed after its last retry: the work was not done. Every event type and worker task starts at 0, so the first dead letter after a restart is an increase | DeadLetters |

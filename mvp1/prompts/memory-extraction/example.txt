@@ -1,0 +1,32 @@
+
+
+Example. For this chunk:
+[C1]
+Robotics club notes. Present: Sara Ahmed, Bilal Raza.
+The robot demo is on Friday 6 March 2026 at 15:00 in Workshop 4.
+Bilal will order the spare motors. Contact: club-office@example.org
+
+the items are:
+entities:
+  {"ref": "e1", "name": "Sara Ahmed", "type": "person", "chunk": "C1",
+   "quote": "Present: Sara Ahmed, Bilal Raza."}
+  {"ref": "e2", "name": "Bilal Raza", "type": "person", "chunk": "C1",
+   "quote": "Present: Sara Ahmed, Bilal Raza."}
+  {"ref": "e3", "name": "robot demo", "type": "event", "chunk": "C1",
+   "quote": "The robot demo is on Friday 6 March 2026 at 15:00 in Workshop 4."}
+  {"ref": "e4", "name": "Robotics club", "type": "organization", "chunk": "C1",
+   "quote": "Robotics club notes."}
+claims:
+  {"subject": "e3", "predicate": "event_time", "date_text": "Friday 6 March 2026 at 15:00",
+   "date_iso": "2026-03-06T15:00", "value": null, "object": null, "chunk": "C1",
+   "quote": "The robot demo is on Friday 6 March 2026 at 15:00 in Workshop 4."}
+  {"subject": "e3", "predicate": "event_location", "value": "Workshop 4", "date_text": null,
+   "object": null, "chunk": "C1",
+   "quote": "The robot demo is on Friday 6 March 2026 at 15:00 in Workshop 4."}
+  {"subject": "e4", "predicate": "email_of", "value": "club-office@example.org",
+   "date_text": null, "object": null, "chunk": "C1",
+   "quote": "Contact: club-office@example.org"}
+commitments:
+  {"description": "order the spare motors", "owner": "e2", "due_text": null, "chunk": "C1",
+   "quote": "Bilal will order the spare motors."}
+(Other required fields, such as confidence, are filled in as usual.)

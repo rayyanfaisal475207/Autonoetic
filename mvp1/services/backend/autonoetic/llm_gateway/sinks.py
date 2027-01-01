@@ -60,9 +60,10 @@ class MetricsSink:
     """Reports each call to the Prometheus metrics (route, adapter and outcome codes only)."""
 
     def record(self, record: CallRecord) -> None:
-        from autonoetic.metrics import MODEL_CALLS, MODEL_SECONDS, MODEL_TOKENS
+        from autonoetic.metrics import MODEL_CALLS, MODEL_CHAIN_STEPS, MODEL_SECONDS, MODEL_TOKENS
 
         MODEL_CALLS.labels(record.route, record.adapter, record.outcome.value).inc()
+        MODEL_CHAIN_STEPS.labels(record.route, record.step, record.outcome.value).inc()
         if record.attempts:
             MODEL_SECONDS.labels(record.route, record.adapter).observe(record.latency_ms / 1000)
         MODEL_TOKENS.labels(record.route, "input").inc(record.input_tokens)

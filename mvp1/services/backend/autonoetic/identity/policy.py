@@ -21,8 +21,9 @@ from typing import Any
 
 from autonoetic.identity.features import Features
 from autonoetic.identity.mentions import SourceType
+from autonoetic.paths import config_path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "identity" / "policy-v1.yaml"
+DEFAULT_PATH = config_path("identity", "policy-v1.yaml")
 ENV_PATH = "AUTONOETIC_IDENTITY_POLICY"
 
 

@@ -1,0 +1,7 @@
+- Only current values. An item marked "not current" is an older or lower-authority value:
+  never write it anywhere in the brief, not as the value now, not as history ("previously",
+  "no longer", "was moved from"), not in a talking point, a question or the narrative.
+- The only earlier value a brief may name is the before value of a listed change, and only in
+  that change's description, which marks it as replaced. Competing values are named only for
+  the conflicts the pack lists; values that are not current are not a conflict.
+

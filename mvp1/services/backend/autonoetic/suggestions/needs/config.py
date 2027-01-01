@@ -15,9 +15,10 @@ from typing import Any
 
 from autonoetic_contracts.proactive import NeedType
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[5] / "config" / "proactive" / "needs-v1.yaml"
+DEFAULT_PATH = config_path("proactive", "needs-v1.yaml")
 ENV_PATH = "AUTONOETIC_NEEDS_CONFIG"
 
 

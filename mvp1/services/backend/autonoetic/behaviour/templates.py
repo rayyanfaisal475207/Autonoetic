@@ -19,9 +19,10 @@ from typing import Any
 
 from autonoetic_contracts.behaviour import ObservationType
 
-from autonoetic.behaviour.config import CONFIG_DIR, strip_comments
+from autonoetic.behaviour.config import strip_comments
+from autonoetic.paths import config_path
 
-DEFAULT_PATH = CONFIG_DIR / "observation-templates-v1.yaml"
+DEFAULT_PATH = config_path("behaviour", "observation-templates-v1.yaml")
 ENV_PATH = "AUTONOETIC_OBSERVATION_TEMPLATES"
 TEMPLATE_ID = re.compile(r"^[a-z][a-z0-9_]{0,63}/v[0-9]{1,3}$")  # the contract's TemplateId
 WINDOW_PLACEHOLDERS = frozenset({"weeks", "days"})

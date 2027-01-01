@@ -13,8 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from autonoetic.agents.limits import RunMode
+from autonoetic.paths import config_path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "planning" / "agent-v1.yaml"
+DEFAULT_PATH = config_path("planning", "agent-v1.yaml")
 ENV_PATH = "AUTONOETIC_PLANNING_AGENT_CONFIG"
 
 
