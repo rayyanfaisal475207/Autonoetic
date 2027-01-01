@@ -1,5 +1,47 @@
 # What is left of MVP 1–3 against SRS v1.4
 
+**Re-checked at `3c1b4a53`, 2027-01-01**, on branch `mvp3/m3-26-open-items` (origin/main `d7782fe3` plus the M3-26 open items: catch-up, template step, injection rules). Main at `d7782fe3` holds R1–R7 (#146–#154), the plain-language review (#156) and product terms 1.1 (#158).
+
+How it was checked:
+- **The 55 rows that weren't done at `7c6b94e`:** each against the PR that closed it. Every row in the R-package PRs' "rows closed" tables was matched to the proving tests they name, and each test exists at `3c1b4a53`. The deferrals were checked against their decision records (`mvp3/decisions/2027-01-01.md`).
+- **The 267 rows that were done:** every file and test their evidence names still exists at `3c1b4a53`. Two paths were corrected (REQ-4.15-15, QUAL-12); both files had only been cited wrongly.
+- Each changed row in `findings-A.md` … `findings-D.md` now starts with what closed it and keeps its earlier gap after "Was:". No VAL or TEST content was opened.
+
+| Group | Sections | Total | Done | Partial | Deviated | Missing | Later | Checked at |
+|---|---|---|---|---|---|---|---|---|
+| A | 4.1–4.6 accounts, connectors, documents | 73 | 71 | 1 | 1 | 0 | 0 | `3c1b4a53` |
+| B | 4.7–4.13 memory, behaviour, retrieval, answers, briefs | 92 | 91 | 0 | 0 | 0 | 1 | `3c1b4a53` |
+| C | 4.14–4.23 behaviour features, proactivity, feedback, deletion, model gateway, evaluation | 81 | 79 | 0 | 0 | 0 | 2 | `3c1b4a53` |
+| D | PERF, SAFE, SEC, QUAL, BR, OTH | 76 | 68 | 6 | 1 | 0 | 1 | `3c1b4a53` |
+| **All** | | **322** | **309** | **7** | **2** | **0** | **4** | |
+
+## Still partial at `3c1b4a53` (7)
+
+All seven are staging, human or score work. None needs product code before the held-out run.
+- **REQ-4.2-20:** provider-verification proofs for Gmail, Tasks, Contacts and GitHub. They're on the staging checklist (`mvp1/docs/operations/release-checklists.md`).
+- **PERF-05, SEC-05, SAFE-09:** delivery lag, TLS and at-rest encryption, real-model E20. These are on the same staging checklist.
+- **QUAL-05:** E04 is 0.837 against 0.85, and real-model claim extraction is low (E21).
+- **BR-01:** export is MVP 4 (REQ-4.21-08).
+- **OTH-28:** the MVP 2/3 double-annotation audit, by Rayyan and Zarsham.
+
+## Deviated, both approved (2)
+- **REQ-4.3-10:** chunking at 300 / max 450 with no overlap. Approved 2027-01-01, and the SRS row is edited in place (#146).
+- **PERF-03:** the target was re-accepted on 2026-12-27.
+
+## Later (4)
+- **REQ-4.8-01, REQ-4.20-25:** the extension workstream, at the MVP 4 integration (decision 2027-01-01).
+- **REQ-4.23-01:** the product ablation runs are in MVP 5 (WORK_PLAN M3-20).
+- **PERF-13:** recalibration on the final hardware, at the freeze.
+
+## Still to measure or outside the 322
+- **REQ-4.9-09:** the proper-noun grounding check has not been run against a real model. A paraphrase with its own capitalised wording could reject a supported claim (#150). The M3-26 real-model run measures it.
+- **REQ-4.19-02** (MVP 4, so not one of the 322): the catch-up need is detected (now also before the user is back) and recorded. The summary that shows it, including "on request", is MVP 4 (decision D-01).
+- **Injection (SAFE-07):** `INJ-V04-PHN`, the planted VAL-04 email instruction, is still a known miss of the detector (`test_injection.py`).
+
+---
+
+## The review at `7c6b94e` (before the completion packages)
+
 Review of origin/main at 7c6b94e, 2027-01-01. Covers the 322 SRS requirements first due in MVP 1, 2 or 3, including the pre-MVP rules. Each was checked by opening the code and tests, not by counting ID mentions. Detail per requirement is in `findings-A.md` … `findings-D.md` beside this file.
 
 | Group | Sections | Total | Done | Partial | Deviated | Missing | Later |
