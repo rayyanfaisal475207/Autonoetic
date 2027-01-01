@@ -30,7 +30,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from autonoetic.db.engine import tenant_transaction
 from autonoetic.deletion.service import request_document_deletion
@@ -496,7 +496,13 @@ def test_not_convincing_leaves_weights_unchanged_and_counts_in_trust(
 
 def test_the_reranker_adds_well_under_300_ms(pipe: Pipeline, tenant: Tenant) -> None:
     """PERF-11 / TC-PERF-07 with the stub embedder: 300 signatures of the stub's 256
-    dimensions and 6000 weight rows; p95 of the reranker over 30 packages of 10 items."""
+    dimensions and 6000 weight rows; p95 of the reranker alone (wall clock, as TC-PERF-07 has
+    it) over 100 packages of 10 items, after 10 untimed ones warm the connection and caches.
+
+    The wall clock depends on what else the machine runs. CI runs the integration suite
+    serially on its own runner. M3-26 measured 344 ms locally with other heavy suites running
+    in parallel on the same machine, and 81 ms alone. The reranker's reads are also counted:
+    at most three statements a package, whatever the load (``rerank``'s docstring)."""
     embedder = pipe.embedder
     questions = [f"When is the deadline for project {i} milestone {i % 7}?" for i in range(300)]
     vectors = embedder.embed(questions)
@@ -515,13 +521,25 @@ def test_the_reranker_adds_well_under_300_ms(pipe: Pipeline, tenant: Tenant) -> 
         save(session, tenant.user_id, FeedbackState(), state, pipe.clock.now())
 
     timings = []
-    for k in range(30):
+    statements: list[str] = []
+
+    def counted(*args: Any) -> None:
+        statements.append(args[2])
+
+    warm_up = 10
+    for k in range(warm_up + 100):
         query = embedder.embed([questions[(k * 7) % 300].replace("When is", "What is")])[0]
         with tenant_transaction(pipe.db.app, tenant.user_id) as session:
+            connection = session.connection()
+            event.listen(connection, "before_cursor_execute", counted)
+            statements.clear()
             started = time.perf_counter()
             out, info = rerank(session, tenant.user_id, candidates, query, embedder.model_version)
             timings.append((time.perf_counter() - started) * 1000)
+            event.remove(connection, "before_cursor_execute", counted)
         assert len(out) == 10 and info.signatures >= 1
+        assert len(statements) <= 3, statements
+    timings = timings[warm_up:]
     p95 = statistics.quantiles(timings, n=20)[-1]
     print(f"PERF-11 reranker: p95 {p95:.1f} ms, median {statistics.median(timings):.1f} ms")
     assert p95 <= 300

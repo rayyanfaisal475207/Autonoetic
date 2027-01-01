@@ -64,6 +64,7 @@ citation rating keeps its question's signature assignment: only counts move.
 """
 
 import math
+import operator
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -181,14 +182,23 @@ def unit(vector: Sequence[float]) -> list[float]:
     return [float(v) / norm for v in vector] if norm else [0.0 for _ in vector]
 
 
-def cosine(a: Sequence[float], b: Sequence[float]) -> float:
+def _norm(a: Sequence[float]) -> float:
+    return math.sqrt(math.fsum(map(operator.mul, a, a)))
+
+
+def _cosine(a: Sequence[float], na: float, b: Sequence[float]) -> float:
+    """``cosine(a, b)`` with ``a``'s norm already known: the same exactly rounded sums, so the
+    same value to the last bit."""
     if len(a) != len(b):
         return 0.0
-    na = math.sqrt(math.fsum(v * v for v in a))
-    nb = math.sqrt(math.fsum(v * v for v in b))
+    nb = _norm(b)
     if not na or not nb:
         return 0.0
-    return math.fsum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
+    return math.fsum(map(operator.mul, a, b)) / (na * nb)
+
+
+def cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    return _cosine(a, _norm(a), b)
 
 
 def beta(pos: int, neg: int) -> float:
@@ -209,8 +219,9 @@ def nearest(
 ) -> list[tuple[float, UUID]]:
     """Signatures of the same model by similarity to the embedding, most similar first (ties
     by ID, so the order never depends on how the rows were read)."""
+    norm = _norm(embedding)  # once, not once per signature (PERF-11)
     scored = [
-        (cosine(embedding, s.centroid), sid)
+        (_cosine(embedding, norm, s.centroid), sid)
         for sid, s in signatures.items()
         if s.model_version == model_version
     ]

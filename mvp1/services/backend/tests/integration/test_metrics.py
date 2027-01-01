@@ -152,6 +152,7 @@ def test_a_trace_id_follows_an_upload_through_the_outbox_to_the_worker(
         "brief_refresher",
         "chroma_projector",
         "extractor",
+        "need_detector",  # v1, the default since M3-26: a change is a detection pass
         "parser",
         "planning_trigger",  # an upload is no calendar event: it plans nothing
     ]

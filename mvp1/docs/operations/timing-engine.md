@@ -24,10 +24,10 @@ Each decision is stored in `timing_decisions` as a `TimingDecision` v1 record (m
 
 ## Switching it on
 
-`AUTONOETIC_TIMING_ENGINE` is `v0` by default. That is MVP 1's behaviour: the detector's fixed
-lead windows, and the top eligible need delivered now. Set it to `v1` for the engine. The
-default stays `v0` until the full proactive pipeline is in place (REQ-4.15-13). Whoever
-completes the pipeline switches it.
+`AUTONOETIC_TIMING_ENGINE` is `v1` by default since the M3-26 release candidate, when the full
+proactive pipeline was in place (REQ-4.15-13; see [pipeline-defaults.md](pipeline-defaults.md)).
+`v0` is MVP 1's behaviour, the detector's fixed lead windows and the top eligible need
+delivered now; it stays selectable to reproduce runs recorded with it.
 
 ## Rule order
 

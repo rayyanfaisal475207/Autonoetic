@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from autonoetic.calendar.service import CalendarRuntime, revoke_account, sync_source
 from autonoetic.clock import Clock
+from autonoetic.config.settings import Settings
 from autonoetic.connectors.sdk.runner import SyncOutcome
 from autonoetic.contacts.service import ContactsRuntime, sync_contacts_source
 from autonoetic.db.engine import tenant_transaction
@@ -82,10 +83,12 @@ class WorkerDeps:
     extraction_email_section: str = "off"  # AUTONOETIC_EXTRACTION_EMAIL_SECTION
     extraction_relations: str = "off"  # AUTONOETIC_EXTRACTION_RELATIONS
     extraction_commitments: str = "1"  # AUTONOETIC_EXTRACTION_COMMITMENTS
-    need_detector: DetectorVersion = "v0"  # AUTONOETIC_NEED_DETECTOR
+    # The proactive stages default as Settings does (v1 since M3-26), so a WorkerDeps built
+    # without them runs what the product runs; the workers pass the configured values.
+    need_detector: DetectorVersion = Settings.model_fields["need_detector"].default
     # The background delivery after a detection pass (MVP3 M3-13) needs both v1.
-    timing_engine: TimingVersion = "v0"  # AUTONOETIC_TIMING_ENGINE
-    suggestion_generator: GeneratorVersion = "v0"  # AUTONOETIC_SUGGESTION_GENERATOR
+    timing_engine: TimingVersion = Settings.model_fields["timing_engine"].default
+    suggestion_generator: GeneratorVersion = Settings.model_fields["suggestion_generator"].default
 
     @property
     def detection(self) -> Detection:

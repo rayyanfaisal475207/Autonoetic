@@ -2,6 +2,13 @@
 
 Additive changes are minor and are listed here (implementation plan, *Versioning*); a breaking change needs a new major version, served beside the old one for at least four weeks. Newest first. Each entry names its epic; `packages/api-client` (`openapi.json` and the generated client) is regenerated in the same pull request, and every new route with an ID is covered by the generated cross-user isolation test.
 
+## 2027-01-01 — MVP 3 M3-26 release candidate: the proactive pipeline defaults to v1 (REQ-4.15-13)
+
+No route or schema changed. The need detector, the Timing Engine and the suggestion generator now default to `v1` (`AUTONOETIC_NEED_DETECTOR`, `AUTONOETIC_TIMING_ENGINE`, `AUTONOETIC_SUGGESTION_GENERATOR`), so a deployment that sets none of them behaves differently:
+- Needs are recorded. `GET /suggestions` returns the generator's ranked, typed cards with their Why-not. The hourly delivery job and snooze re-entry put suggestions in the feed.
+- Setting a variable to `v0` restores MVP 1's behaviour.
+- See `docs/operations/pipeline-defaults.md`.
+
 ## 2027-01-01 — Product terms 1.1 (REQ-4.1-01; QUAL-09)
 
 No route or response schema changes; `openapi.json` and the client are unchanged.

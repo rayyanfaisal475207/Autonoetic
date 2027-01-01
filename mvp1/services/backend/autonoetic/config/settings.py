@@ -4,7 +4,14 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Literal, get_args
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SecretStr,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
@@ -279,25 +286,28 @@ class Settings(BaseSettings):
     # Need Detector (MVP3 M3-10): "v0" is MVP 1's three rules, run when the app asks for its
     # card; "v1" (suggestions/needs/) evaluates the nine allow-listed types with confidence and
     # independence, also on schedule ticks and change events, and picks the meetings that get a
-    # background brief. v0 stays the default until the full pipeline is available
-    # (REQ-4.15-13). v1's thresholds: config/proactive/needs-v1.yaml (AUTONOETIC_NEEDS_CONFIG).
-    need_detector: Literal["v0", "v1"] = "v0"
+    # background brief. v1 is the default since the M3-26 release candidate (REQ-4.15-13; team
+    # decision 2027-01-01); v0 stays selectable (AUTONOETIC_NEED_DETECTOR=v0) so runs recorded
+    # with it reproduce. v1's thresholds: config/proactive/needs-v1.yaml (AUTONOETIC_NEEDS_CONFIG).
+    need_detector: Literal["v0", "v1"] = "v1"
     # Timing stage (MVP3 M3-12): "v0" is MVP 1's fixed lead windows, delivering the top
     # eligible need now; "v1" is the Timing Engine (timing/), which decides deliver_now,
     # schedule_at, bundle_into, in_app_only or suppress from quiet hours, mode, busy events,
     # the latest useful time, lead times and the budget, and brings snoozed items back to it at
-    # the snooze end. v0 stays the default until the full pipeline is available (REQ-4.15-13).
+    # the snooze end. v1 is the default since the M3-26 release candidate (REQ-4.15-13); v0
+    # stays selectable (AUTONOETIC_TIMING_ENGINE=v0).
     # v1's values: config/proactive/timing-v1.yaml (AUTONOETIC_TIMING_CONFIG).
-    timing_engine: Literal["v0", "v1"] = "v0"
+    timing_engine: Literal["v0", "v1"] = "v1"
     # Suggestion generator (MVP3 M3-11): "v0" is MVP 1's one card per need; "v1"
     # (suggestions/generator.py, ranker.py) drafts 1 to 3 typed candidates per need from its
     # evidence package, ranks them by the intervention score with every component stored, keeps
     # the runner-up with its losing factors (Why-not), applies the v1 gates in order (AUTH ...
     # BUDGET, and REVALIDATE_AT_DELIVERY when a scheduled or re-entered item comes due) and the
-    # delivery bands, and asks a question when the evidence is not sufficient. v0 stays the
-    # default until the full pipeline is available (REQ-4.15-13). v1's templates and values:
+    # delivery bands, and asks a question when the evidence is not sufficient. v1 is the
+    # default since the M3-26 release candidate (REQ-4.15-13); v0 stays selectable
+    # (AUTONOETIC_SUGGESTION_GENERATOR=v0). v1's templates and values:
     # config/proactive/suggestions-v1.yaml (AUTONOETIC_SUGGESTION_TEMPLATES).
-    suggestion_generator: Literal["v0", "v1"] = "v0"
+    suggestion_generator: Literal["v0", "v1"] = "v1"
     # "ollama" (POST /api/embed), "openai" (an OpenAI-compatible /embeddings, e.g. Gemini),
     # or "http" (Hugging Face text-embeddings-inference). "openai" sends text off the machine,
     # so it is refused while real data is allowed.
@@ -496,6 +506,15 @@ class Settings(BaseSettings):
     forwarded_for_hops: int = Field(default=0, ge=0, le=5)
     # Secure cookies everywhere except plain-HTTP local development.
     cookie_secure: bool | None = None
+
+    @field_validator("need_detector", "timing_engine", "suggestion_generator", mode="before")
+    @classmethod
+    def _empty_is_the_default(cls, value: object, info: ValidationInfo) -> object:
+        """Compose passes ``${VAR:-}``, empty when unset: the default here then applies, so the
+        pipeline defaults live in this file only (M3-26)."""
+        if value == "" and info.field_name is not None:
+            return cls.model_fields[info.field_name].default
+        return value
 
     @field_validator("rate_limits")
     @classmethod

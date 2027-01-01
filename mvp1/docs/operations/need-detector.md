@@ -6,12 +6,12 @@
 | Code | `services/backend/autonoetic/suggestions/needs/`, selected in `suggestions/detector.py` (`Detection`) |
 | Schema | migration `0039_need_detector_v1` (columns of `need_predictions`; workflow `need_detection` in `agent_runs`) |
 | Configuration | `config/proactive/needs-v1.yaml` (path `AUTONOETIC_NEEDS_CONFIG`); every value is provisional until the Configuration Freeze |
-| Setting | `AUTONOETIC_NEED_DETECTOR`: `v0` (default) or `v1` |
+| Setting | `AUTONOETIC_NEED_DETECTOR`: `v1` (default since M3-26) or `v0` |
 | Tests | `tests/unit/test_need_detector.py` (rules at their thresholds, TC-4.15-05), `tests/integration/test_need_detector.py` (Neo4j on and off) |
 
 ## Choosing the version
 
-With `v0`, nothing in this document happens: no record, no event consumer, and the hourly job ends with the outcome `detector_v0`. `v0` stays the default because REQ-4.15-13 keeps it until the whole pipeline is available. Set the same value for the API, the worker, the graph worker and the maintenance worker (`infra/compose/compose.yaml` does).
+With `v0`, nothing in this document happens: no record, no event consumer, and the hourly job ends with the outcome `detector_v0`. `v1` is the default since the M3-26 release candidate, when the whole pipeline became available (REQ-4.15-13; see [pipeline-defaults.md](pipeline-defaults.md)); `v0` stays selectable to reproduce runs recorded with it. Set the same value for the API, the worker, the graph worker and the maintenance worker (`infra/compose/compose.yaml` does).
 
 ## The rules
 

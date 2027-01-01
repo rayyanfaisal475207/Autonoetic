@@ -2,6 +2,7 @@
 signatures, one-hop generalization, the reranker's reorder, the rebuild comparison, the
 explanation trust aggregates and undo."""
 
+import math
 import random
 import time
 from datetime import UTC, date, datetime, timedelta
@@ -31,6 +32,7 @@ from autonoetic.feedback.model import (
     assign_signature,
     beta,
     compare,
+    cosine,
     effective,
     hops,
     hour_bin,
@@ -568,3 +570,33 @@ def test_a_log_of_every_suggestion_outcome_rebuilds_to_the_live_state() -> None:
     assert sum(sum(c) for c in rebuilt.acceptance.values()) == len(rebuilt.outcomes)
     assert sum(sum(c) for c in rebuilt.timing.values()) == len(rebuilt.deferrals)
     assert sum(sum(c) for c in rebuilt.plan.values()) == len(rebuilt.plan_outcomes)
+
+
+def _reference_cosine(a: list[float], b: list[float]) -> float:
+    """The cosine as MVP2 10 first computed it, for the bit-for-bit check below."""
+    if len(a) != len(b):
+        return 0.0
+    na = math.sqrt(math.fsum(v * v for v in a))
+    nb = math.sqrt(math.fsum(v * v for v in b))
+    if not na or not nb:
+        return 0.0
+    return math.fsum(x * y for x, y in zip(a, b, strict=True)) / (na * nb)
+
+
+def test_nearest_ranks_exactly_as_before_with_the_norm_computed_once() -> None:
+    """M3-26 (PERF-11): ``nearest`` computes the question's norm once and the sums without a
+    generator, about four times faster. The similarities, and so every hop and replay, are the
+    same to the last bit."""
+    rng = random.Random(326)  # noqa: S311 - test vectors, not secrets
+    question = [rng.gauss(0, 1) for _ in range(256)]
+    centroids = [[rng.gauss(0, 1) for _ in range(256)] for _ in range(200)]
+    centroids += [[0.0] * 256, [1.0] * 255]  # a zero vector and a wrong dimension
+    signatures = {UUID(int=i): Signature("m", centroid, 1) for i, centroid in enumerate(centroids)}
+    expected = sorted(
+        ((_reference_cosine(question, s.centroid), sid) for sid, s in signatures.items()),
+        key=lambda pair: (-pair[0], str(pair[1])),
+    )
+    assert nearest(signatures, question, "m") == expected
+    assert [cosine(question, c) for c in centroids] == [
+        _reference_cosine(question, c) for c in centroids
+    ]

@@ -85,15 +85,16 @@ x-graph-env: &graph-env
   AUTONOETIC_NEO4J_URL: bolt://neo4j:7687
   AUTONOETIC_NEO4J_USER: neo4j
   AUTONOETIC_NEO4J_PASSWORD: ${NEO4J_PASSWORD:-}
-  # Need detector (MVP3 M3-10): v0 (rules read as suggestions are asked for) or v1 (recorded
-  # needs, from ticks, changes and "Suggest now"). It is here because it reads the graph and
-  # the same services need it. See docs/operations/need-detector.md.
-  AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-v0}
+  # Need detector (MVP3 M3-10): v1 (recorded needs, from ticks, changes and "Suggest now"; the
+  # default, M3-26) or v0 (rules read as suggestions are asked for). Empty when unset, so the
+  # default in autonoetic/config/settings.py applies. It is here because it reads the graph
+  # and the same services need it. See docs/operations/need-detector.md.
+  AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-}
   # The rest of the proactive pipeline (MVP3 M3-12, M3-11), read by the same services: with
-  # both on v1, the hourly delivery job and snooze re-entry deliver to the feed. See
-  # docs/runbooks/scheduler.md.
-  AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-v0}
-  AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-v0}
+  # both on v1 (the default since M3-26), the hourly delivery job and snooze re-entry deliver
+  # to the feed. See docs/runbooks/scheduler.md.
+  AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-}
+  AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-}
 
 # The operator's SMTP relay for the optional email digest (MVP3 M3-14, SRS 3.3). With the host
 # or the sender unset, no email is ever sent and the digest switch shows as unavailable. The API
@@ -353,9 +354,9 @@ services:
       AUTONOETIC_SCHEDULED_JOBS_ENABLED: ${AUTONOETIC_SCHEDULED_JOBS_ENABLED:-true}
       # With Redis down the scheduler runs notification_delivery itself, with these versions
       # (workers/runtime.py notification_registry): the same as the workers'.
-      AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-v0}
-      AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-v0}
-      AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-v0}
+      AUTONOETIC_NEED_DETECTOR: ${AUTONOETIC_NEED_DETECTOR:-}
+      AUTONOETIC_TIMING_ENGINE: ${AUTONOETIC_TIMING_ENGINE:-}
+      AUTONOETIC_SUGGESTION_GENERATOR: ${AUTONOETIC_SUGGESTION_GENERATOR:-}
     # Healthy while this container's scheduler beat within heartbeat_stale_s (180 s).
     healthcheck:
       test: ["CMD", "/app/.venv/bin/python", "-m", "autonoetic.scheduling.status"]

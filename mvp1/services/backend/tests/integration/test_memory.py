@@ -215,6 +215,9 @@ def test_extraction_keeps_only_claims_supported_by_their_evidence(
         "brief_refresher",
         "chroma_projector",
         "extractor",
+        # v1, the default since M3-26: each change is a detection pass, the new version and
+        # each memory change extraction publishes
+        *["need_detector"] * 4,
         "parser",
         "planning_trigger",  # an upload is no calendar event: it plans nothing
     ]

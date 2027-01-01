@@ -78,10 +78,16 @@ def proposal_draft() -> dict[str, Any]:
     }
 
 
+# The proactive stages these suites build on, as MVP 1 ran them. The product defaults to v1
+# since M3-26 (docs/operations/pipeline-defaults.md); each test names the stages it puts on v1,
+# so a test of one stage runs it after the earlier stages it was written against.
+V0_PIPELINE = {"need_detector": "v0", "timing_engine": "v0", "suggestion_generator": "v0"}
+
+
 def sign_in(pipe: Pipeline, tenant: Tenant, **settings: Any) -> TestClient:
     """A new signed-in session (each has its own one-card budget)."""
     app = create_app(
-        settings=Settings(environment="test", **settings),
+        settings=Settings(environment="test", **{**V0_PIPELINE, **settings}),
         engine=pipe.db.app,
         clock=pipe.clock,
         object_store=pipe.objects,
