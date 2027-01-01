@@ -121,6 +121,7 @@ def test_upload_is_parsed_chunked_indexed_and_projected(pipe: Pipeline, tenant: 
         "brief_refresher",
         "chroma_projector",
         "extractor",
+        "need_detector",  # v1, the default since M3-26: a change is a detection pass
         "parser",
         "planning_trigger",  # an upload is no calendar event: it plans nothing
     ]
