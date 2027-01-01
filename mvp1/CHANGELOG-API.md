@@ -20,6 +20,14 @@ The server now holds the product terms and checks passwords against a common-pas
 - `timezone` at registration and Google sign-up must be an IANA time zone, as `PATCH /profile` already required (422 otherwise).
 - `DocumentOut.searchable` (documents list and detail) is now true only once every chunk of the version is embedded with the deployment's active embedding model. It used to become true at parse time. A parsed document stays `searchable: false` while its projection is pending or failing.
 
+## 2027-01-01 — MVP 1–3 completion R6: extraction and behaviour features (REQ-4.7-01, REQ-4.7-02, REQ-4.14-02)
+
+No route or response schema changes; `openapi.json` and the client are unchanged.
+
+- **New fact predicates**: a fact's `predicate` (a string in every response) can also be `url_of` or `duration_of`. They come from the deterministic URL and duration extractors. The web app labels them "web address" and "duration".
+- **Stated preferences**: a `prefers_format` or `prefers_notification_style` fact that the text states as something to avoid ("no email after 9 pm") has the qualifier `avoid`. One without a qualifier is a preference, as before.
+- **Behaviour features**: `GET /observations/{observation_id}` lists the features its observation reads, as before. The features the catalogue adds (deadline start lead, planned versus actual, revisits, suggestion outcomes, notification receptiveness, format preference, open commitments, checkpoint progress) are computed and stored, but no observation rule reads them yet, so no observation lists them.
+
 ## 2027-01-01 — MVP 1–3 completion R5: retrieval, answers and memory (REQ-4.9-02, -03, -06, -07, -09; REQ-4.11-01, -03; REQ-4.7-03, -16; REQ-4.8-05)
 
 Answers can use the user's commitments and goals, a question can be limited to some sources, and an answer knows what the question asked for. Memory lists every kind of thing it remembers.

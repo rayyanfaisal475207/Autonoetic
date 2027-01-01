@@ -42,9 +42,10 @@ from autonoetic_contracts.proactive import (
     SubjectRef,
 )
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "proactive" / "suggestions-v1.yaml"
+DEFAULT_PATH = config_path("proactive", "suggestions-v1.yaml")
 ENV_PATH = "AUTONOETIC_SUGGESTION_TEMPLATES"
 GeneratorVersion = Literal["v0", "v1"]  # AUTONOETIC_SUGGESTION_GENERATOR; v0: MVP 1's cards
 

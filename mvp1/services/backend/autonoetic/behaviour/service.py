@@ -50,7 +50,12 @@ from autonoetic.db.models import (
     BehaviourObservationRow,
     BehaviourPreference,
     BehaviourSuppression,
+    CheckpointRow,
+    Commitment,
+    DeliveryReceipt,
     FeatureSupport,
+    Notification,
+    Suggestion,
     UserProfile,
 )
 from autonoetic.policy.audit import Actor, write_audit
@@ -116,6 +121,104 @@ def window_activity(
         .order_by(ActivityEventRow.occurred_at, ActivityEventRow.id)
     )
     return [as_activity(r) for r in rows]
+
+
+def _outcome(s: Suggestion) -> str:
+    """What became of a shown suggestion, in ``features.OUTCOMES`` terms."""
+    if s.engagement in ("acted", "completed"):
+        return "acted"
+    if s.engagement == "ignored":
+        return "ignored"
+    if s.status in ("accepted", "dismissed", "snoozed"):
+        return s.status
+    return "no_response"
+
+
+def product_records(
+    session: Session, *, user_id: UUID, now: datetime, config: BehaviourConfig
+) -> feature_rules.Records:
+    """What the product recorded itself, for the features that read it (REQ-4.14-02): shown
+    suggestions and their outcomes, delivered feed items and when they were answered, the open
+    commitments and the checkpoints. Nothing while product-use consent is withdrawn."""
+    if not ingest.consent_active(session):
+        return feature_rules.Records()
+    since = now - config.lookback
+    suggestions = session.scalars(
+        select(Suggestion)
+        .where(
+            Suggestion.user_id == user_id,
+            Suggestion.delivered_at >= since,
+            Suggestion.delivered_at <= now,
+            Suggestion.status != "withdrawn",  # taken back by the product, not the user's answer
+        )
+        .order_by(Suggestion.delivered_at, Suggestion.id)
+    ).all()
+    delivered = session.scalars(
+        select(Notification)
+        .where(
+            Notification.user_id == user_id,
+            Notification.delivered_at.is_not(None),
+            Notification.delivered_at >= since,
+            Notification.delivered_at <= now,
+        )
+        .order_by(Notification.delivered_at, Notification.id)
+    ).all()
+    acted: dict[UUID, datetime] = {}
+    if delivered:
+        for nid, at in session.execute(
+            select(DeliveryReceipt.notification_id, DeliveryReceipt.at).where(
+                DeliveryReceipt.notification_id.in_([n.id for n in delivered]),
+                DeliveryReceipt.status == "acted",
+            )
+        ):
+            acted[nid] = min(at, acted.get(nid, at))
+
+    def answered(n: Notification) -> datetime | None:
+        times = [t for t in (n.read_at, acted.get(n.id)) if t is not None]
+        return min(times) if times else None
+
+    commitments = session.scalars(
+        select(Commitment)
+        .where(
+            Commitment.user_id == user_id,
+            Commitment.status.in_(("open", "uncertain")),
+            Commitment.confirmation != "rejected",
+        )
+        .order_by(Commitment.created_at, Commitment.id)
+    ).all()
+    checkpoints = session.scalars(
+        select(CheckpointRow)
+        .where(CheckpointRow.user_id == user_id)
+        .order_by(CheckpointRow.planned_for, CheckpointRow.id)
+    ).all()
+    return feature_rules.Records(
+        user_tz=_timezone(session, user_id),
+        suggestions=tuple(
+            feature_rules.ShownSuggestion(s.delivered_at, _outcome(s)) for s in suggestions
+        ),
+        deliveries=tuple(
+            feature_rules.Delivery(n.delivered_at, answered(n))
+            for n in delivered
+            if n.delivered_at is not None
+        ),
+        commitments=tuple(feature_rules.OpenCommitment(c.created_at, _due(c)) for c in commitments),
+        checkpoints=tuple(
+            feature_rules.Checkpoint(c.goal_id, c.planned_for, c.status) for c in checkpoints
+        ),
+    )
+
+
+def _due(c: Commitment) -> datetime | None:
+    if c.due_at is not None:
+        return c.due_at
+    if c.due_date is not None:  # a date-only due counts until the end of that day (UTC)
+        return datetime.combine(c.due_date, datetime.max.time(), tzinfo=c.created_at.tzinfo)
+    return None
+
+
+def _timezone(session: Session, user_id: UUID) -> str:
+    zone = session.scalar(text("SELECT timezone FROM users WHERE id = :u"), {"u": user_id})
+    return str(zone) if zone else "UTC"
 
 
 def _store_features(
@@ -196,7 +299,8 @@ def recompute(
     templates = templates or default_templates()
     _lock(session, user_id)
     events = window_activity(session, user_id=user_id, now=now, config=config)
-    found = feature_rules.compute(events, now, config)
+    records = product_records(session, user_id=user_id, now=now, config=config)
+    found = feature_rules.compute(events, now, config, records)
     ids = _store_features(session, user_id, found, now, config)
     patterns = {p.key: p for p in rules.evaluate(events, now, config)}
     existing = {

@@ -20,14 +20,17 @@ from uuid import UUID
 from autonoetic_contracts.enums import CommitmentStatus, DataClass
 from autonoetic_contracts.events import EventEnvelope, EventType
 from autonoetic_contracts.extraction import (
+    AVOID_QUALIFIER,
     ClaimProposal,
     CommitmentProposal,
     EntityMentionProposal,
     EntityType,
     EvidenceSpan,
     ExtractionTask,
+    Extractor,
     GoalProposal,
     Predicate,
+    preference_of,
 )
 from autonoetic_contracts.ids import uuid7
 from sqlalchemy import Engine, select, text
@@ -65,6 +68,7 @@ from autonoetic.extraction.engine import (
     ExtractionOutcome,
     extract,
 )
+from autonoetic.extraction.preferences import PREFERENCE_PREDICATE_SET, avoids
 from autonoetic.extraction.prompt import (
     EMAIL_SECTION_ID,
     PROMPT_ID,
@@ -97,7 +101,9 @@ from autonoetic.world_state.authority import (
     resolve_authority,
 )
 
-RULES_VERSION = "mvp1-4.1"  # the extraction rules below; part of the configuration version
+# The extraction rules below; part of the configuration version. 4.2: URL, course-code and
+# duration complements (REQ-4.7-01) and preference polarity (REQ-4.7-02).
+RULES_VERSION = "mvp1-4.2"
 CONFIRM_BELOW = 0.6  # claims under this confidence wait for the user
 AUTHORITY_BY_KIND: dict[DocumentKind, tuple[str, float]] = {
     DocumentKind.OFFICIAL: ("authoritative_issuer", 0.95),
@@ -502,6 +508,11 @@ def _persist_batch(
         if value.get("type") == "entity" and claim.object_ref:
             value["entity_id"] = str(entities[claim.object_ref])
             value.pop("ref", None)
+        if claim.predicate in PREFERENCE_PREDICATE_SET:
+            # A stated preference (REQ-4.7-02): prefers or avoids, from how the quote says it.
+            qualifier = (
+                AVOID_QUALIFIER if avoids(claim.evidence.text, claim.value_display) else None
+            )
         claim_contract = ClaimProposal(
             subject_ref=claim.subject_ref,
             predicate=claim.predicate,
@@ -510,10 +521,14 @@ def _persist_batch(
             if claim.temporal is None and claim.object_ref is None
             else None,
             temporal=claim.temporal,
-            qualifier=claim.qualifier_key,
+            qualifier=qualifier
+            if claim.predicate in PREFERENCE_PREDICATE_SET
+            else claim.qualifier_key,
             confidence=claim.confidence,
             evidence=[_contract_span(claim.evidence)],
+            extractor=Extractor(claim.origin),
         )
+        preference = preference_of(claim_contract)  # validates a preference's typed shape
         claim_input = ClaimInput(
             user_id=ctx.user_id,
             subject_entity_id=subject_id,
@@ -537,6 +552,7 @@ def _persist_batch(
         )
         payload = {
             "proposal": claim_contract.model_dump(mode="json"),
+            **({"preference": preference.model_dump(mode="json")} if preference else {}),
             "claim_input": _claim_input_json(claim_input),
             "value_span": _span_json(claim.value_span),
         }

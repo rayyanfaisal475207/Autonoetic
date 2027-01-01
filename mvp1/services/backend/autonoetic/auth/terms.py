@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-PRODUCT_TERMS_PATH = (
-    Path(__file__).resolve().parents[4] / "config" / "accounts" / "product-terms.json"
-)
+from autonoetic.paths import config_path
+
+PRODUCT_TERMS_PATH = config_path("accounts", "product-terms.json")
 PRODUCT_TERMS_ENV = "AUTONOETIC_PRODUCT_TERMS"
 PRODUCT = "product"
 

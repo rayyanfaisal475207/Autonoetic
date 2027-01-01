@@ -16,6 +16,6 @@ Breached passwords are not checked: that needs an online service, and none is us
 |---|---|---|
 | `config/accounts/common-passwords-10k.txt` | SecLists `Passwords/Common-Credentials/10k-most-common.txt`, fetched 2027-01-01, unchanged (sha256 `68782d6a…50fdcce`) | MIT, Copyright (c) 2018 Daniel Miessler; the text is in `config/accounts/common-passwords-LICENSE.txt` |
 
-The list is bundled data, not a package dependency, so the CI dependency licence scan (which reads `uv.lock` and `package-lock.json`) does not see it. It is recorded in the data licence register, `datasets/LICENCES.md`, and `tests/unit/test_account_policy.py` fails if the register row or the licence file is missing. The backend image copies `config/accounts` and points `AUTONOETIC_COMMON_PASSWORDS` at the list.
+The list is bundled data, not a package dependency, so the CI dependency licence scan (which reads `uv.lock` and `package-lock.json`) does not see it. It is recorded in the data licence register, `datasets/LICENCES.md`, and `tests/unit/test_account_policy.py` fails if the register row or the licence file is missing. The backend reads it from `config/accounts/` under the configuration root (`autonoetic/paths.py`; `/app/config` in the image), and `python -m autonoetic.paths` checks it is there. `AUTONOETIC_COMMON_PASSWORDS` overrides the file.
 
 To replace the list, keep one password per line, record the new source and licence in the register and in this table, and run `tests/unit/test_account_policy.py`.

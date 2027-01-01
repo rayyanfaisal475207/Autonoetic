@@ -19,7 +19,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:task",
+  "$id": "urn:autonoetic:contracts:1.12.0:task",
   "additionalProperties": false,
   "description": "``tasks``: the canonical task, provider-linked when synced from Google Tasks.\n\nCompletion, reopening, cancellation and due changes create new versions (main plan,\n*Temporal tasks*); ``row_version`` counts them.",
   "properties": {

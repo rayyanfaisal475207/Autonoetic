@@ -72,10 +72,18 @@ if TYPE_CHECKING:
     from autonoetic.push.oidc import OidcVerifier
 
 
-class HealthResponse(BaseModel):
+class HealthComponent(BaseModel):
     status: str
+    detail: dict[str, Any] | None = None
+
+
+class HealthResponse(BaseModel):
+    status: str  # "ok", or "degraded" while a component is (REQ-4.22-05)
     version: str
     environment: str
+    # ``model``: the model gateway's circuits (MVP3 R1). The web shell shows a banner while
+    # it is degraded.
+    components: dict[str, HealthComponent] = {}
 
 
 def create_app(
@@ -235,7 +243,15 @@ def create_app(
 
     @health_router.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
-        return HealthResponse(status="ok", version=__version__, environment=resolved.environment)
+        from autonoetic.llm_gateway.breaker import model_health
+
+        model = model_health()
+        return HealthResponse(
+            status=model.status,
+            version=__version__,
+            environment=resolved.environment,
+            components={"model": HealthComponent(status=model.status, detail=model.detail())},
+        )
 
     application.include_router(health_router)
     # Liveness and readiness at the root (TC-QUAL-06; MVP3 M3-01). Tests replace the ping.

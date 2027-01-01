@@ -90,6 +90,12 @@ class Steps:
                         "tokens_in": r.input_tokens,
                         "tokens_out": r.output_tokens,
                         **(r.timings or {}),
+                        # The fallback chain beyond a champion that answered (REQ-4.22-06).
+                        **(
+                            {"step": r.step, "outcome": r.outcome.value}
+                            if r.step != "champion" or r.outcome.value != "ok"
+                            else {}
+                        ),
                     }
                     for r in usage.records[first:]
                 ]

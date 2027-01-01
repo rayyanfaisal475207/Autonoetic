@@ -1,0 +1,5 @@
+Read the document again. List only what it states that is missing from your
+answer above: claims (check every value, email address, room, person and percentage), entities
+and commitments. Keep the refs of entities you already listed; give a new entity a ref that is
+not used above. Return the same JSON shape with only the missing items, or empty lists when
+nothing is missing. The same rules apply.

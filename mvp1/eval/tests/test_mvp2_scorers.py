@@ -1,6 +1,7 @@
 """F13 scorers on DEV-01: each scores an oracle 1.0 and a stub (no output) 0, the named
 baselines land in between, and partial outputs move the numbers the way each metric says."""
 
+import random
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -87,6 +88,28 @@ def test_graph_status_validity_and_false_relations(world: Mvp2World) -> None:
     scored = graph.score(rows, out)
     assert scored["recall"] == 1.0 and scored["precision"] < 1.0
     assert scored["status_accuracy"] < 1.0 and scored["validity_accuracy"] < 1.0
+
+
+def test_graph_score_does_not_depend_on_the_order_relations_are_listed(world: Mvp2World) -> None:
+    """QUAL-06: the graph lists relations by database IDs, which each run draws afresh. One
+    relation kept as a former and a current version scores the same in any order (the flake
+    on dev-02's ``supervised_by`` relation with two versions)."""
+    rows = graph.gold(world)
+    out = graph.oracle(rows)["relations"]
+    held = next(r for r in out if r["status"] == "current" and r["valid_from"])
+    earlier = {**held, "status": "former", "valid_from": "2020-01-01T00:00:00+00:00"}
+    earlier["valid_to"] = held["valid_from"]
+    # A rival that ties on everything the pairing looks at but its status.
+    rival = {**out[0], "status": "possible" if out[0]["status"] != "possible" else "former"}
+    listed = [*out, earlier, rival]
+    scores = []
+    for seed in range(12):
+        shuffled = list(listed)
+        random.Random(seed).shuffle(shuffled)  # noqa: S311 (test order, not security)
+        scores.append(graph.score(rows, {"relations": shuffled}))
+    assert all(s == scores[0] for s in scores)
+    # The latest version stands for the relation: the current one, not the former.
+    assert graph.score(rows, {"relations": [*out, earlier]})["status_accuracy"] == 1.0
 
 
 def test_conflicts_newest_wins_baseline(world: Mvp2World) -> None:

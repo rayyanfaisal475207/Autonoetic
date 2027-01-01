@@ -31,7 +31,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:checkpoint-reported-payload",
+  "$id": "urn:autonoetic:contracts:1.12.0:checkpoint-reported-payload",
   "additionalProperties": false,
   "description": "``checkpoint.reported`` (reserved since 1.0.0, typed in 1.7.0, REQ-4.13-12).",
   "properties": {

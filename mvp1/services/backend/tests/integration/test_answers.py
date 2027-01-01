@@ -26,7 +26,7 @@ from autonoetic.api.app import create_app
 from autonoetic.config import Settings
 from autonoetic.deletion.service import request_document_deletion
 from autonoetic.ingestion.service import add_version
-from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message, ModelRoute
+from autonoetic.llm_gateway import DEFAULT_ROUTES, LlmGateway, Message, ModelRoute, ProviderError
 from autonoetic.llm_gateway.adapters.stub import StubAdapter
 from tests.integration.helpers import PASSWORD, Tenant, owner_rows
 from tests.integration.test_memory import (  # noqa: F401 - fixtures
@@ -326,6 +326,32 @@ def test_unanswerable_questions_abstain_without_calling_the_model(
     assert answer["status"] == "abstained"
     assert answer["reason_code"] in ("no_evidence", "no_relevant_evidence")
     assert len(answers.calls) == before  # nothing reaches the model without evidence
+
+
+def test_tc_4_22_06_an_answer_abstains_when_every_model_step_fails(
+    pipe: Pipeline,
+    tenant: Tenant,
+    script: Script,
+    answers: Answers,
+    chat: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script.on("CS-401 Machine Learning", outline_draft())
+    upload(pipe, tenant, OUTLINE, "outline.txt")
+    tries: list[str] = []
+
+    def down(self: Answers, model: str, messages: Sequence[Message], schema: Any) -> str:
+        tries.append(model)
+        raise ProviderError("stub: ConnectError", retryable=True)
+
+    monkeypatch.setattr(Answers, "__call__", down)
+    events, answer = ask(chat, "When is the CS-401 midterm?")
+    assert (answer["status"], answer["reason_code"]) == ("abstained", "model_unavailable")
+    assert ("answer.abstained", {"reason_code": "model_unavailable", "missing_slots": []}) in [
+        (name, {k: v for k, v in data.items() if k in ("reason_code", "missing_slots")})
+        for name, data in events
+    ]
+    assert len(tries) == 2  # the request and its one retry; this route has no fallback
 
 
 def test_current_and_historical_questions_after_a_new_version(

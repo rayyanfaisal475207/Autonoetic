@@ -54,6 +54,7 @@ def as_activity(row: ActivityEventRow) -> Activity:
         project_entity_id=row.project_entity_id,
         source_item_id=row.source_item_id,
         attributes=dict(row.attributes or {}),
+        task_id=row.task_id,
     )
 
 

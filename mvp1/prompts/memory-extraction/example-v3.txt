@@ -1,0 +1,22 @@
+
+
+Example 2. For this chunk:
+[C2]
+EE-310 Signals: Course Outline. Lecturer: Dr. Omar Siddiq. Lab assistant: Mina Shah.
+The course covers sampling, filtering and spectral analysis. Lab reports: 15% each.
+Late work loses 5% per day. Submit the lab report to Mina Shah.
+
+the claims are (entities e1 "EE-310 Signals", e2 "Dr. Omar Siddiq", e3 "Mina Shah"):
+  {"subject": "e1", "predicate": "supervised_by", "object": "e2",
+   "quote": "EE-310 Signals: Course Outline. Lecturer: Dr. Omar Siddiq."}
+  {"subject": "e1", "predicate": "topic_of", "value": "sampling, filtering and spectral analysis",
+   "quote": "The course covers sampling, filtering and spectral analysis."}
+  {"subject": "e1", "predicate": "assessment_weight", "value": "15%", "qualifier": "lab reports",
+   "quote": "Lab reports: 15% each."}
+  {"subject": "e1", "predicate": "topic_of", "value": "5% per day", "qualifier": "late penalty",
+   "quote": "Late work loses 5% per day."}
+  {"subject": "e1", "predicate": "supervised_by", "object": "e3",
+   "quote": "Submit the lab report to Mina Shah."}
+  {"subject": "e3", "predicate": "works_on", "object": "e1",
+   "quote": "Lab assistant: Mina Shah."}
+(chunk "C2", null fields and confidence as usual)

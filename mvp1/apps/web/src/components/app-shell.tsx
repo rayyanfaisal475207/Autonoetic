@@ -11,6 +11,7 @@ import { ConsentBanner } from "@/components/consent/accept-terms";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { Breadcrumb, crumbsFor } from "@/components/shell/breadcrumb";
 import { DemoRibbon } from "@/components/shell/demo-ribbon";
+import { ModelBanner } from "@/components/shell/model-banner";
 import { Sidebar, type NavCount } from "@/components/shell/sidebar";
 import { Kbd } from "@/components/ui/kbd";
 import { api, fetchConsents, hasActiveProductConsent, type Me, queryKeys, unwrap } from "@/lib/api";
@@ -172,6 +173,7 @@ export function AppShell({ me, children }: { me: Me; children: ReactNode }) {
         </header>
         {me.demo_world ? <DemoRibbon world={me.demo_world} /> : null}
         {withdrawn ? <ConsentBanner /> : null}
+        <ModelBanner />
         <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6 md:py-8">
           {children}
         </main>

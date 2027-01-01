@@ -21,7 +21,7 @@
       "type": "string"
     }
   },
-  "$id": "urn:autonoetic:contracts:1.11.0:notification-scheduled-payload",
+  "$id": "urn:autonoetic:contracts:1.12.0:notification-scheduled-payload",
   "additionalProperties": false,
   "description": "``notification.scheduled``: a durable scheduled delivery was stored (REQ-4.16-04).",
   "properties": {

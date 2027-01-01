@@ -21,7 +21,7 @@ import httpx
 from pydantic import SecretStr
 
 from autonoetic.llm_gateway.adapters.base import approx_tokens, strict_schema
-from autonoetic.llm_gateway.errors import ProviderError
+from autonoetic.llm_gateway.errors import ProviderError, transient
 from autonoetic.llm_gateway.types import (
     Completion,
     EmbeddingBatch,
@@ -74,7 +74,9 @@ class OllamaAdapter:
             response.raise_for_status()
             data: dict[str, Any] = response.json()
         except (httpx.HTTPError, ValueError) as exc:
-            raise ProviderError(f"{self.name}: {type(exc).__name__}") from exc
+            raise ProviderError(
+                f"{self.name}: {type(exc).__name__}", retryable=transient(exc)
+            ) from exc
         if "error" in data:
             raise ProviderError(f"{self.name}: {str(data['error'])[:200]}")
         return data

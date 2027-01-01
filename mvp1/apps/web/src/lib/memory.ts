@@ -18,6 +18,8 @@ const PREDICATE: Record<string, string> = {
   course_code: "course code",
   project_title: "title",
   topic_of: "detail",
+  url_of: "web address",
+  duration_of: "duration",
 };
 
 /** "CS-401 midterm · time" */

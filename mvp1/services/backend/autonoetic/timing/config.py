@@ -16,9 +16,10 @@ from typing import Any, Literal, cast
 from autonoetic_contracts.notifications import NotificationMode
 from autonoetic_contracts.proactive import NeedType
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "proactive" / "timing-v1.yaml"
+DEFAULT_PATH = config_path("proactive", "timing-v1.yaml")
 ENV_PATH = "AUTONOETIC_TIMING_CONFIG"
 
 TimingVersion = Literal["v0", "v1"]  # AUTONOETIC_TIMING_ENGINE: v0 is MVP 1's fixed lead windows

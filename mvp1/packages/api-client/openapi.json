@@ -8188,8 +8188,41 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HealthComponent": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthComponent",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
+          "components": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HealthComponent"
+            },
+            "default": {},
+            "title": "Components",
+            "type": "object"
+          },
           "environment": {
             "title": "Environment",
             "type": "string"

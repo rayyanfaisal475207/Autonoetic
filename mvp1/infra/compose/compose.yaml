@@ -54,6 +54,7 @@ x-google-env: &google-env
 # Model gateway and embeddings, shared by the API (answers) and the worker (extraction,
 # projection). Unset, everything uses the deterministic stubs. See mvp1/.env.example.
 x-model-env: &model-env
+  AUTONOETIC_LLM_PROFILE: ${AUTONOETIC_LLM_PROFILE:-stub}
   AUTONOETIC_LLM_ROUTES: ${AUTONOETIC_LLM_ROUTES:-{}}
   AUTONOETIC_LLM_TIMEOUT_S: ${AUTONOETIC_LLM_TIMEOUT_S:-120}
   AUTONOETIC_LLM_OLLAMA_BASE_URL: ${AUTONOETIC_LLM_OLLAMA_BASE_URL:-}

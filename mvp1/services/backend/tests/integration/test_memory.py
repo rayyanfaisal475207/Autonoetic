@@ -963,3 +963,68 @@ def test_a_project_the_documents_first_batch_names_anchors_a_date_in_a_later_bat
         u=tenant.user_id,
     )
     assert [tuple(s) for s in subjects] == [("CS-401", "midterm")]
+
+
+def test_deterministic_values_and_a_stated_preference_are_stored_with_their_provenance(
+    pipe: Pipeline, tenant: Tenant, script: Script
+) -> None:
+    """R6 (REQ-4.7-01, -02): a URL and a duration the model missed are stored as facts and
+    their proposals say ``deterministic``; a preference stated as something to avoid is stored
+    with the ``avoid`` qualifier and its typed form."""
+    body = (
+        "Thesis Workshop notes\n\n"
+        "Thesis Workshop page: https://lms.example.edu/thesis\n"
+        "The Thesis Workshop lasts 90 minutes.\n"
+        "Note from Ayesha Khan: no email reminders after 9 pm, please."
+    )
+    stated = "Note from Ayesha Khan: no email reminders after 9 pm, please."
+    script.on(
+        "Thesis Workshop notes",
+        {
+            "document_kind": "personal",
+            "entities": [
+                entity("e1", "Thesis Workshop", "event", "Thesis Workshop page"),
+                entity("e2", "Ayesha Khan", "person", stated),
+            ],
+            "claims": [
+                claim(
+                    "e2",
+                    "prefers_notification_style",
+                    stated,
+                    value="email reminders after 9 pm",
+                )
+            ],
+            "commitments": [],
+            "goals": [],
+        },
+    )
+    upload(pipe, tenant, body, "workshop.txt")
+
+    stored = facts(pipe, tenant)
+    assert stored[("url_of", None)][0][0] == "https://lms.example.edu/thesis"
+    assert stored[("duration_of", None)][0][0] == "90 minutes"
+    assert stored[("prefers_notification_style", "avoid")][0][0] == "email reminders after 9 pm"
+
+    proposals = {
+        (r[0]["proposal"]["predicate"], r[0]["proposal"]["extractor"]): r[0]
+        for r in owner_rows(
+            pipe.db,
+            "SELECT payload FROM extraction_proposals WHERE user_id = :u AND kind = 'claim'",
+            u=tenant.user_id,
+        )
+    }
+    assert ("url_of", "deterministic") in proposals
+    assert ("duration_of", "deterministic") in proposals
+    preference = proposals[("prefers_notification_style", "model")]["preference"]
+    assert (preference["preference_kind"], preference["polarity"]) == (
+        "notification_style",
+        "avoids",
+    )
+
+    # The database refuses a predicate it does not know (migration 0062 keeps the check).
+    with pytest.raises(DBAPIError):
+        with pipe.db.owner.begin() as conn:
+            conn.execute(
+                text("UPDATE facts SET predicate = 'not_a_predicate' WHERE user_id = :u"),
+                {"u": tenant.user_id},
+            )

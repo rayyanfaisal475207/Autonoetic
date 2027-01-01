@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 
 from autonoetic_contracts.extraction import EntityType, Predicate
 from pydantic import BaseModel, ConfigDict, Field
+from pydantic.json_schema import SkipJsonSchema
 
 Ref = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")]
 ChunkLabel = Annotated[str, Field(pattern=r"^C[0-9]{1,5}$")]
@@ -55,6 +56,9 @@ class DraftClaim(_Item):
     chunk: ChunkLabel
     quote: Quote
     confidence: Confidence
+    # Set by a deterministic complement (REQ-4.7-01), never by the model: it is not in the
+    # schema the model is given, so the model's answers and the prompt are unchanged.
+    origin: SkipJsonSchema[Literal["model", "deterministic"]] = "model"
 
 
 class DraftCommitment(_Item):

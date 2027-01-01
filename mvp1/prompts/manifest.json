@@ -1,0 +1,93 @@
+{
+  "manifest_version": 1,
+  "files": {
+    "agent-guard/guard-v1.txt": "18f907c8c9b9734d721b0b8e6d5b36242a4eaeb2088849a72fb8f521bb452b8e",
+    "brief/rule-v1.txt": "a06ca284e4625561550da54edfcae32cc4e8ab427b6c0a6d5b3577209763af1c",
+    "brief/rule-v2.txt": "f7fbb165257ee04138b21146528a80be4abc9cdc67720869bf8b1b32e4d74466",
+    "brief/system-v1.txt": "7e8dae728bdcde3b9eba6849b9f94291b13a2c3d4af6f2f9f1b54708cbccc6f9",
+    "brief/system-v2.txt": "6a319c2fa54931564f6fe359597e167425ea59ccc70ee9f98f3455cd93eeecb9",
+    "evidence-sufficiency/system-v3.txt": "16468d3f528ae0006dc1491e97e6942938fb558d3e656ff8fe18cf0a29ff9a47",
+    "grounded-answer/system-v2.txt": "03240070551c110a00c25a88fe62f06578c219a6ae396230528588fc13ef1968",
+    "grounded-answer/system-v3.txt": "f47416e4b9c05e29dbdee10da695b5ef6fc2b48add4993c9a29ca95be548ad52",
+    "grounded-answer/system-v4.txt": "8f05fef565493f90c0ab6a07b792ed32da6bcb90bbf56eacd0ecbb7b749b5e4d",
+    "grounding-entailment/rules.txt": "7c1e067c959fd9f7f63544da91ca5975b93f3baf15f9f928129fb60a625ad73b",
+    "grounding-entailment/system-v2.txt": "fe557d630543d9932c474bfe865acc9018a6ee0e3a701ee6b04151bc186a8b0a",
+    "grounding-entailment/system-v3.txt": "f5d0429e2dc428e72e9c43e344c857cad7a4709f1a301d5376c5a62e0c66bd02",
+    "grounding-entailment/system-v4.txt": "03cd57d070f2f464f3d864a0de5b96038a5166e54eb05743509f79461c9fe9ac",
+    "grounding-entailment/system-v5.txt": "44a673da4f12c5420979ffcc9db868dcf1bf8bbb8fbecc4b0496be8c869f171f",
+    "grounding-entailment/system-v6.txt": "e188579b8adfa504ba1821c89f995a154d80fde8c9f0c11a2cae01f5928b8057",
+    "judge_brief/system.txt": "5c4587f9e3f68e94f637ed7d91fb94108ef7dd8c28daa447b38a960528f9f10a",
+    "meeting-brief/system-v1.txt": "3709ea6231cc8d149f52b6e4c15d8a39731eabbb25480ff4c8869c883eddc9d4",
+    "memory-commitments/system-v2.txt": "32dbd96991336829679b26d28075cbd05c4e581786c7c71a7e101ea0dcc209bc",
+    "memory-extraction/changes-v5.txt": "ffbe559625f9c516d100341f3b81b06c52fb0f6d41627bb97152bf148b966bc5",
+    "memory-extraction/email-section-v1.txt": "6b10296647c5e93f50572e4e5911e5176e4bcb9b875427c5b1dab69357236464",
+    "memory-extraction/example-v3.txt": "656a423000b3215907a9f3e5eb8310121746a4eee4642a89c5dab672fb03f97e",
+    "memory-extraction/example.txt": "492ba8005fd75c7702cad3c803f7ff8c3c9b97fb8646d1e77949556d36ab5a59",
+    "memory-extraction/glean-request.txt": "cb8e14c2c0cc44bac65f366d8b77b5feeea5be41d2383ab57fe075d9cfeec800",
+    "memory-extraction/predicates-v2.json": "fb2a00ac6b4e0557ad463bd0905a21c3b00301199d222b982b5f9c3a5c71cb08",
+    "memory-extraction/predicates-v3.json": "15bc3048b76e11ac8ccac52ea1a84b4fd53cb5bda76fd0f19f676764b1319a48",
+    "memory-extraction/rules-v3.txt": "4e9e7d42e1ae6a9112c98be89ff733353235d27af1632b4ec8aef97a1556acdf",
+    "memory-extraction/rules-v4.txt": "2fd6d9b58d27206af3d4b44e6772f65f20fb3c45e2fe2e6e624984b8f80ae9ab",
+    "memory-extraction/system.txt": "ba240cce7dab4d2e0499a266bbd35feb147a5b1011ef47981e816e6822acb408",
+    "memory-extraction-values/system-v1.txt": "490c738ae8622e8d82491da1d0ea1c820f0e8b6bab4c46ddf7c17a673ba1824c",
+    "memory-relations/system-v1.txt": "937eeb3d58becfe724158b08837dadbb2c5f66caeb05f60c52b10ce7c16dd355",
+    "memory-relations/system-v2.txt": "0243731e1a2b42e0e77f873a5bef23b72fa2215614f1fb536d3b61fa93a52fa1",
+    "planning-milestones/instructions-v1.txt": "b3f1609f2b7408e2768e519e3604bc4b516d2a8a83f004f859434a2227a6c6f3"
+  },
+  "prompts": {
+    "agent-guard": {
+      "1": "18f907c8c9b9734d721b0b8e6d5b36242a4eaeb2088849a72fb8f521bb452b8e"
+    },
+    "brief": {
+      "1": "7e8dae728bdcde3b9eba6849b9f94291b13a2c3d4af6f2f9f1b54708cbccc6f9",
+      "2": "6a319c2fa54931564f6fe359597e167425ea59ccc70ee9f98f3455cd93eeecb9"
+    },
+    "evidence-sufficiency": {
+      "3": "16468d3f528ae0006dc1491e97e6942938fb558d3e656ff8fe18cf0a29ff9a47"
+    },
+    "grounded-answer": {
+      "2": "03240070551c110a00c25a88fe62f06578c219a6ae396230528588fc13ef1968",
+      "3": "f47416e4b9c05e29dbdee10da695b5ef6fc2b48add4993c9a29ca95be548ad52",
+      "4": "8f05fef565493f90c0ab6a07b792ed32da6bcb90bbf56eacd0ecbb7b749b5e4d"
+    },
+    "grounding-entailment": {
+      "2": "fe557d630543d9932c474bfe865acc9018a6ee0e3a701ee6b04151bc186a8b0a",
+      "3": "f5d0429e2dc428e72e9c43e344c857cad7a4709f1a301d5376c5a62e0c66bd02",
+      "4": "03cd57d070f2f464f3d864a0de5b96038a5166e54eb05743509f79461c9fe9ac",
+      "5": "44a673da4f12c5420979ffcc9db868dcf1bf8bbb8fbecc4b0496be8c869f171f",
+      "6": "e188579b8adfa504ba1821c89f995a154d80fde8c9f0c11a2cae01f5928b8057"
+    },
+    "judge_brief": {
+      "1": "5c4587f9e3f68e94f637ed7d91fb94108ef7dd8c28daa447b38a960528f9f10a",
+      "2": "88b75a2c269afde7473092ac1a102222c2c90f8c272f6580cb83993038f33823"
+    },
+    "meeting-brief": {
+      "1": "3709ea6231cc8d149f52b6e4c15d8a39731eabbb25480ff4c8869c883eddc9d4"
+    },
+    "memory-commitments": {
+      "2": "60958336b2f58563776ecb1b93d64a34e74d25b75ebf730c434099414c9730af"
+    },
+    "memory-extraction": {
+      "2": "aeec8639fe71625635067bf8812c77c3c8dbc25604af2c8eab36ba0767b183ef",
+      "3": "7cf63964ee7cc3b3c07f343a3248f0120cbc74301bc533979a548b513fdb6b09",
+      "4": "d65c1ab457d0aaef057a4321d3e6332a56437d5206264d7364dbc309b0fecd61",
+      "5": "1ea0dc4395b6e3064fae7d166b0d92d0bedf8c43fdc64725a4c0dff9e1d36e3f"
+    },
+    "memory-extraction+email-section": {
+      "2+1": "64bcb0d541254f81252c6aea07d35b10a8998305793d825e91aa917f167c9a6d",
+      "3+1": "18480750e2a835773caddbd8ca5fc68708c99519ecab6d1df3f359c8e7713f68",
+      "4+1": "f2400a3223ea04f8159192c108c31ce33c0edf8f6d0cb6885d9ec4ba295bbed4",
+      "5+1": "30b037fa6691c5fe29b4c29a0e81f4db414d7a00505d6c2c9980c77788744281"
+    },
+    "memory-extraction-values": {
+      "1": "78b626e21d210649fe4305c762a0c6bade98a7eacf9fcc8d212b532d38cdf6d3"
+    },
+    "memory-relations": {
+      "1": "f3fae369af2e6313c8805cc59b0ec2ae1067c1563ead045061944876c20fa57d",
+      "2": "ecb3493b188b009f304320607f347bc3a4c9ee714b4495aa7ff6e5d2003afeef"
+    },
+    "planning-milestones": {
+      "1": "b3f1609f2b7408e2768e519e3604bc4b516d2a8a83f004f859434a2227a6c6f3"
+    }
+  }
+}

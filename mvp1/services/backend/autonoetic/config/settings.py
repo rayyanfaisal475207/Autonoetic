@@ -71,6 +71,41 @@ ExtractionStep = Literal[
 TRIAL_STEPS: frozenset[str] = frozenset()
 
 
+GUARD_MIN_MIXED = 8  # characters, with two or more character classes
+GUARD_MIN_ANY = 12  # characters, any classes except letters only
+
+
+def _classes(value: str) -> int:
+    return sum(
+        (
+            any(c.isalpha() for c in value),
+            any(c.isdigit() for c in value),
+            any(not c.isalnum() for c in value),
+        )
+    )
+
+
+def guarded_secret(value: str) -> bool:
+    """Whether the model gateway refuses a prompt that contains this secret (REQ-4.22-07).
+
+    A rule about the value's shape, the same for every setting, so only values that cannot
+    occur in ordinary text are guarded:
+
+    * 12 characters or more; or 8 or more mixing two or more character classes (letters,
+      digits, other symbols);
+    * never letters only, at any length: a word such as a weak development password
+      ("postgres") would refuse every document that names the product it is for.
+
+    Whitespace is not allowed in a guarded value either: a secret with spaces is a phrase.
+    A value that is not guarded still never reaches a prompt from code (prompts are built
+    from the user's evidence and the versioned prompt files); the guard catches a secret
+    that was copied into a document or a reply by mistake.
+    """
+    if not value or value.isalpha() or any(c.isspace() for c in value):
+        return False
+    return len(value) >= GUARD_MIN_ANY or (len(value) >= GUARD_MIN_MIXED and _classes(value) >= 2)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AUTONOETIC_", extra="ignore")
 
@@ -395,8 +430,12 @@ class Settings(BaseSettings):
     brief_prompt_version: Literal["meeting-brief-v1", "1", "2"] = "2"
     brief_judge_prompt_version: Literal["1", "2"] = "1"
 
-    # Model gateway (F5). Unset, every route uses the deterministic stub: nothing leaves the
-    # machine and nothing costs money.
+    # Model gateway (F5; MVP3 R1). Routes come from the model registry
+    # (config/models/registry.yaml, AUTONOETIC_MODEL_REGISTRY) for this profile: "stub" (the
+    # default: every route on the deterministic stub, nothing leaves the machine, nothing costs
+    # money) or "local" (the recorded champions and fallbacks on the evaluation PC's Ollama).
+    # AUTONOETIC_LLM_ROUTES overrides a route's champion; the route keeps its fallback.
+    llm_profile: str = Field(default="stub", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     llm_routes: dict[str, LlmRouteSetting] = Field(default_factory=dict)
     # An Ollama server on our own machines, native API (adapter "ollama"): the server root,
     # e.g. http://localhost:11434 or the evaluation PC's tunnel address.
@@ -550,6 +589,25 @@ class Settings(BaseSettings):
         if self.cookie_secure is not None:
             return self.cookie_secure
         return self.environment not in ("local", "test")
+
+    def secret_values(self) -> list[str]:
+        """The secret settings' values the model gateway keeps out of prompts (REQ-4.22-07,
+        TC-4.22-03): every ``SecretStr`` setting and the password of each ``*_url`` setting,
+        where ``guarded_secret`` says the value cannot occur in ordinary text."""
+        from urllib.parse import unquote, urlsplit
+
+        values = []
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if isinstance(value, SecretStr):
+                values.append(value.get_secret_value().strip())
+            elif isinstance(value, str) and name.endswith("_url") and "@" in value:
+                password = urlsplit(value).password  # a database or broker URL's password
+                if password:
+                    values.append(unquote(password))
+            elif name == "google_picker_api_key" and isinstance(value, str):
+                values.append(value.strip())
+        return sorted({v for v in values if guarded_secret(v)})
 
     def login_role_passwords(self) -> "dict[LoginRole, str]":
         from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN, SYNC_LOGIN

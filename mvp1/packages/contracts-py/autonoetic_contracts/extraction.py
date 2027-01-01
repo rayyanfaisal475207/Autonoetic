@@ -11,6 +11,16 @@ MVP 2 adds relation proposals (REQ-4.8-07, for prompt ``relations/v1``) and the 
 fields prompt ``commitments/v2`` fills (REQ-4.12-08). Both stay proposals: the world-state
 service decides the relationship version, its status and whether a commitment owner is
 established (REQ-4.7-04).
+
+1.12.0 (MVP 1–3 completion R6):
+
+* every proposal names its ``extractor``, ``model`` or ``deterministic`` (a pattern
+  extractor's complement: dates, addresses, URLs, course codes, durations; REQ-4.7-01);
+* ``url_of`` and ``duration_of`` predicates;
+* a typed ``PreferenceProposal`` (REQ-4.7-02): subject, kind, value, polarity and evidence. It
+  rides on the existing claim path: :func:`preference_of` reads one from a ``prefers_*``
+  claim, and :meth:`PreferenceProposal.as_claim` writes one back, so stored ``prefers_*``
+  facts keep their meaning.
 """
 
 from datetime import date, datetime
@@ -75,6 +85,9 @@ class Predicate(StrEnum):
     COURSE_CODE = "course_code"
     PROJECT_TITLE = "project_title"
     TOPIC_OF = "topic_of"
+    # 1.12.0: the web address of an entity, and how long an event or piece of work lasts.
+    URL_OF = "url_of"
+    DURATION_OF = "duration_of"
 
 
 PREDICATE_STABILITY: dict[Predicate, ClaimStability] = {
@@ -95,6 +108,8 @@ PREDICATE_STABILITY: dict[Predicate, ClaimStability] = {
     Predicate.COURSE_CODE: ClaimStability.STABLE,
     Predicate.PROJECT_TITLE: ClaimStability.STABLE,
     Predicate.TOPIC_OF: ClaimStability.STABLE,
+    Predicate.URL_OF: ClaimStability.STABLE,
+    Predicate.DURATION_OF: ClaimStability.TIME_SENSITIVE,
 }
 
 
@@ -157,11 +172,19 @@ class EvidenceSpan(BaseModel):
         return self
 
 
+class Extractor(StrEnum):
+    """What proposed it: the model, or a deterministic pattern extractor (REQ-4.7-01)."""
+
+    MODEL = "model"
+    DETERMINISTIC = "deterministic"
+
+
 class _Proposal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     confidence: Confidence
     evidence: Annotated[list[EvidenceSpan], Field(min_length=1)]
+    extractor: Extractor = Extractor.MODEL  # 1.12.0; a stored proposal without it: the model
 
 
 class EntityMentionProposal(_Proposal):
@@ -258,8 +281,79 @@ class GoalProposal(_Proposal):
     target: TemporalValue | None = None
 
 
+class PreferenceKind(StrEnum):
+    """What a stated preference is about. Each kind is a ``prefers_*`` claim predicate."""
+
+    FORMAT = "format"
+    NOTIFICATION_STYLE = "notification_style"
+
+
+class PreferencePolarity(StrEnum):
+    PREFERS = "prefers"
+    AVOIDS = "avoids"
+
+
+PREFERENCE_PREDICATES: dict[PreferenceKind, Predicate] = {
+    PreferenceKind.FORMAT: Predicate.PREFERS_FORMAT,
+    PreferenceKind.NOTIFICATION_STYLE: Predicate.PREFERS_NOTIFICATION_STYLE,
+}
+AVOID_QUALIFIER = "avoid"
+"""The claim qualifier of an ``avoids`` preference. A ``prefers`` one has none, as every
+``prefers_*`` claim before 1.12.0 had, so stored preferences keep their meaning."""
+
+
+class PreferenceProposal(_Proposal):
+    """A preference the text states (REQ-4.7-02): ``value`` is what is preferred or avoided,
+    as written ("bullet points", "no email after 9 pm" → avoids "email after 9 pm"). It is
+    stated, never inferred from behaviour; behaviour observations are SRS 4.14's."""
+
+    kind: Literal["preference"] = "preference"
+    subject_ref: Ref
+    preference_kind: PreferenceKind
+    value_text: Annotated[str, Field(min_length=1, max_length=500)]
+    polarity: PreferencePolarity = PreferencePolarity.PREFERS
+
+    def as_claim(self) -> "ClaimProposal":
+        """The ``prefers_*`` claim this preference is stored as."""
+        return ClaimProposal(
+            subject_ref=self.subject_ref,
+            predicate=PREFERENCE_PREDICATES[self.preference_kind],
+            value_text=self.value_text,
+            qualifier=AVOID_QUALIFIER if self.polarity is PreferencePolarity.AVOIDS else None,
+            confidence=self.confidence,
+            evidence=self.evidence,
+            extractor=self.extractor,
+        )
+
+
+def preference_of(claim: "ClaimProposal") -> PreferenceProposal | None:
+    """The typed preference a ``prefers_*`` claim states, or None for any other claim. Raises
+    ``ValueError`` for a preference claim with no text value."""
+    kind = next((k for k, p in PREFERENCE_PREDICATES.items() if p is claim.predicate), None)
+    if kind is None:
+        return None
+    if claim.value_text is None:
+        raise ValueError(f"a {claim.predicate.value} claim needs its value as text")
+    return PreferenceProposal(
+        subject_ref=claim.subject_ref,
+        preference_kind=kind,
+        value_text=claim.value_text,
+        polarity=PreferencePolarity.AVOIDS
+        if claim.qualifier == AVOID_QUALIFIER
+        else PreferencePolarity.PREFERS,
+        confidence=claim.confidence,
+        evidence=claim.evidence,
+        extractor=claim.extractor,
+    )
+
+
 ExtractionProposal = Annotated[
-    EntityMentionProposal | ClaimProposal | RelationProposal | CommitmentProposal | GoalProposal,
+    EntityMentionProposal
+    | ClaimProposal
+    | RelationProposal
+    | CommitmentProposal
+    | GoalProposal
+    | PreferenceProposal,
     Field(discriminator="kind"),
 ]
 
@@ -289,6 +383,8 @@ class ExtractionResult(BaseModel):
                 refs = [proposal.owner_ref, proposal.counterparty_ref]
             elif isinstance(proposal, GoalProposal):
                 refs = [proposal.owner_ref]
+            elif isinstance(proposal, PreferenceProposal):
+                refs = [proposal.subject_ref]
             for ref in refs:
                 if ref is not None and ref not in known:
                     raise ValueError(f"reference {ref!r} does not match any entity mention")

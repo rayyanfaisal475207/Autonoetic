@@ -21,6 +21,8 @@ from pathlib import Path
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
+from autonoetic.paths import config_path
+
 MIN_PASSWORD_LENGTH = 12
 MAX_PASSWORD_LENGTH = 1024
 
@@ -29,9 +31,7 @@ _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
 
-COMMON_PASSWORDS_PATH = (
-    Path(__file__).resolve().parents[4] / "config" / "accounts" / "common-passwords-10k.txt"
-)
+COMMON_PASSWORDS_PATH = config_path("accounts", "common-passwords-10k.txt")
 COMMON_PASSWORDS_ENV = "AUTONOETIC_COMMON_PASSWORDS"
 COMMON = "this password is too common, or a common password with a few characters added"
 # Undo the usual look-alike substitutions before the lookup.

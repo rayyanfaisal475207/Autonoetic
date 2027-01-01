@@ -60,6 +60,13 @@ jobs:
       # repository wording is neutral and time-bounded; a forbidden label fails the build.
       - name: Behaviour template lint
         run: uv run python -m autonoetic.behaviour.template_lint
+      # MVP3 R1 (REQ-4.22-14): prompt files match their manifest, and no prompt version on
+      # main sends different wording now (a wording change is a new version).
+      - name: Prompt versions
+        run: |
+          base="$RUNNER_TEMP/prompts-main.json"
+          if git fetch --depth=1 origin main && git show FETCH_HEAD:mvp1/prompts/manifest.json > "$base" 2>/dev/null; then :; else : > "$base"; fi
+          (cd services/backend && uv run python -m autonoetic.llm_gateway.prompt_catalog check --base "$base")
       - name: Type check
         run: |
           (cd services/backend && uv run mypy autonoetic)
@@ -188,6 +195,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Build the API image from the workspace root
         run: docker build -t autonoetic-api:ci -f mvp1/services/backend/Dockerfile mvp1
+      # MVP3 R1: every configuration file a loader reads, and every prompt file, is in the
+      # image where the installed package looks for it.
+      - name: Check the API image's configuration and prompt files
+        run: docker run --rm autonoetic-api:ci /app/.venv/bin/python -m autonoetic.paths
       - name: Build the web image from the workspace root
         run: docker build -t autonoetic-web:ci -f mvp1/apps/web/Dockerfile mvp1
       - name: Scan the API image

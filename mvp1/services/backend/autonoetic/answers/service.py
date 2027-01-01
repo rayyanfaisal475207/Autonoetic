@@ -54,6 +54,7 @@ from autonoetic.evidence.package import blocked_counts, disclosures, package_v2
 from autonoetic.feedback.rerank import RerankInfo, rerank
 from autonoetic.feedback.store import normalize_question
 from autonoetic.llm_gateway import CallContext, GatewayError, LlmGateway
+from autonoetic.llm_gateway.errors import ModelUnavailableError
 from autonoetic.projection.embeddings import Embedder
 from autonoetic.projection.graph.repository import GraphRepository
 from autonoetic.projection.vector_store import VectorStore
@@ -733,6 +734,9 @@ def answer_run(
                 time_point=time_point,
                 version=options.prompt_version,
             )
+    except ModelUnavailableError:
+        # Every step of the model chain failed (REQ-4.22-06): the answer abstains.
+        return done("abstained", [], "not_checked", "model_unavailable")
     except GatewayError as exc:
         return done("error", [], "not_checked", type(exc).__name__)
     if (draft.abstain or not draft.claims) and (
@@ -752,6 +756,8 @@ def answer_run(
                     feedback=_abstain_feedback(package.judge_answering),
                     version=options.prompt_version,
                 )
+        except ModelUnavailableError:
+            return done("abstained", [], "not_checked", "model_unavailable")
         except GatewayError as exc:
             return done("error", [], "not_checked", type(exc).__name__)
     if draft.abstain or not draft.claims:
