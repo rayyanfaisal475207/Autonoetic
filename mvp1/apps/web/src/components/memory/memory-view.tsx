@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { InfoTypeBadge } from "@/components/memory/info-type";
+import { Remembered } from "@/components/memory/remembered";
 import { factState, versionState } from "@/components/memory-ui/fact-state";
 import { SourceIcon } from "@/components/memory-ui/source";
 import { type MemoryState, StateBadge } from "@/components/memory-ui/state-badge";
@@ -364,6 +365,7 @@ export function MemoryView() {
       </section>
       <Confirmations />
       <Commitments />
+      <Remembered />
     </div>
   );
 }

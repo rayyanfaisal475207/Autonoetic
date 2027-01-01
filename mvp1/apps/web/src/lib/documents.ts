@@ -26,6 +26,25 @@ export function statusView(version: Pick<DocumentVersion, "parse_status" | "erro
   }
 }
 
+/**
+ * What the version's extraction found (REQ-4.7-03), when it did not simply succeed: a partial
+ * run kept what the batches that worked found; a failed one found nothing to remember.
+ */
+export function extractionView(
+  version: Pick<DocumentVersion, "extraction_status" | "extraction_error">,
+): StatusView | null {
+  switch (version.extraction_status) {
+    case "running":
+      return { text: "Finding facts", tone: "neutral", busy: true };
+    case "partial":
+      return { text: "Some facts may be missing: part of the extraction failed", tone: "warning", busy: false };
+    case "failed":
+      return { text: "Couldn't find facts in this file", tone: "bad", busy: false };
+    default:
+      return null;
+  }
+}
+
 export function formatBytes(bytes: number | null | undefined): string | null {
   if (bytes == null) return null;
   if (bytes < 1024) return `${bytes} B`;

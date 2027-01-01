@@ -16,11 +16,20 @@ import { RATING_TEXT, undoneText } from "@/lib/feedback";
 import { formatWhen } from "@/lib/memory";
 
 export interface EvidenceTarget {
-  kind: "chunk" | "fact_version" | "calendar_event";
+  kind: "chunk" | "fact_version" | "calendar_event" | "commitment" | "goal";
   ref: string;
   label: string; // "Citation 1"
   messageId?: string; // to ask whether the citation was relevant
 }
+
+/** What the statement is, by evidence kind. */
+const STATEMENT_KIND: Record<EvidenceTarget["kind"], string> = {
+  chunk: "Passage: ",
+  fact_version: "Fact: ",
+  calendar_event: "Event: ",
+  commitment: "Commitment: ",
+  goal: "Goal: ",
+};
 
 function Span({ span }: { span: NonNullable<InspectedEvidence["spans"]>[number] }) {
   const mark = useRef<HTMLElement>(null);
@@ -163,7 +172,7 @@ function Inspected({ target }: { target: EvidenceTarget }) {
           ) : null}
           {evidence.data.statement ? (
             <p className="rounded-lg bg-primary-soft px-4 py-3 text-sm text-primary-soft-foreground">
-              <span className="font-medium">{evidence.data.kind === "calendar_event" ? "Event: " : "Fact: "}</span>
+              <span className="font-medium">{STATEMENT_KIND[evidence.data.kind]}</span>
               {evidence.data.statement}
             </p>
           ) : null}
@@ -185,6 +194,18 @@ function Inspected({ target }: { target: EvidenceTarget }) {
                 <dd>{evidence.data.event_status}</dd>
               </dl>
             </div>
+          ) : null}
+          {evidence.data.kind === "commitment" || evidence.data.kind === "goal" ? (
+            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 rounded-lg border bg-card p-4 text-sm shadow-xs">
+              <dt className="text-muted-foreground">Status</dt>
+              <dd>{evidence.data.status}</dd>
+              {evidence.data.due ? (
+                <>
+                  <dt className="text-muted-foreground">{evidence.data.kind === "goal" ? "Target date" : "Due"}</dt>
+                  <dd>{formatWhen(evidence.data.due) ?? evidence.data.due}</dd>
+                </>
+              ) : null}
+            </dl>
           ) : null}
           {(evidence.data.spans ?? []).map((span, index) => (
             <Span key={`${span.document_id}-${index}`} span={span} />

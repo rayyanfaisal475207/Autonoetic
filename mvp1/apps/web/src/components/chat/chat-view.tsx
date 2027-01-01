@@ -46,7 +46,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { api, type ChatMessage, describeError, type FeedbackOut, queryKeys, sendFeedback, unwrap } from "@/lib/api";
-import { abstention, askStream, regenerateStream, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
+import { abstention, askStreamFrom, regenerateStream, slotWords, STAGE_TEXT, type Stage, type StreamEvent } from "@/lib/chat";
 import { disclosureText } from "@/lib/explanation";
 import { undoneText, USEFUL_TEXT } from "@/lib/feedback";
 import { infoTypeLabel, markerView } from "@/lib/memory";
@@ -84,7 +84,8 @@ interface Live {
   stage: Stage | null;
   claims: string[];
   citations: { claim: number; ref: string }[];
-  abstained: string | null;
+  /** The abstention's reason code and what the question asked that nothing states. */
+  abstained: { reason: string; missing: string[] } | null;
   error: string | null;
 }
 
@@ -183,11 +184,12 @@ function Feedback({ messageId }: { messageId: string }) {
   );
 }
 
-function Abstained({ reason }: { reason: string | null | undefined }) {
+function Abstained({ reason, missing }: { reason: string | null | undefined; missing?: readonly string[] | null }) {
   const view = abstention(reason);
   return (
     <AbstainCard
       title={view.text}
+      missing={slotWords(missing)}
       actions={
         view.action ? (
           <>
@@ -283,7 +285,7 @@ function AnswerBody({ message, targets, onOpen }: { message: ChatMessage; target
   if (message.status === "redacted") {
     return <p className="text-sm text-muted-foreground italic">{message.content}</p>;
   }
-  if (message.status === "abstained") return <Abstained reason={message.reason_code} />;
+  if (message.status === "abstained") return <Abstained reason={message.reason_code} missing={message.missing_slots} />;
   if (message.status === "error") {
     return <p role="alert" className="text-sm text-destructive">The answer couldn&apos;t be completed. Try asking again.</p>;
   }
@@ -433,7 +435,7 @@ function Thread({
           {live.regenerating ? null : <UserMessage>{live.question}</UserMessage>}
           <AssistantMessage aria-live="polite" aria-busy={!live.abstained && !live.error}>
             {live.error ? <p role="alert" className="text-sm text-destructive">{live.error}</p> : null}
-            {live.abstained ? <Abstained reason={live.abstained} /> : null}
+            {live.abstained ? <Abstained reason={live.abstained.reason} missing={live.abstained.missing} /> : null}
             {!live.error && !live.abstained && live.stage ? <StageSteps stage={live.stage} /> : null}
             {live.claims.length ? (
               <p className="text-answer text-foreground">
@@ -560,6 +562,42 @@ function ConversationBar({ session, onDeleted }: { session: Session; onDeleted: 
   );
 }
 
+/**
+ * Which sources answer (REQ-4.9-02): every source chat may use unless the user picks some. A
+ * source chat may not use is not offered; the server checks again either way.
+ */
+function SourceFilter({ chosen, onChange }: { chosen: string[]; onChange: (ids: string[]) => void }) {
+  const sources = useQuery({ queryKey: queryKeys.sources, queryFn: () => unwrap(api().GET("/api/v1/sources")) });
+  const usable = (sources.data ?? []).filter((s) => s.eligible.chat);
+  if (usable.length < 2) return null;
+  const names = usable.filter((s) => chosen.includes(s.id)).map((s) => s.display_name);
+  return (
+    <details className="px-2 text-small">
+      <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+        Answer from: {names.length ? names.join(", ") : "all your sources"}
+      </summary>
+      <fieldset className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+        <legend className="sr-only">Sources to answer from</legend>
+        {usable.map((s) => (
+          <label key={s.id} className="inline-flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={chosen.includes(s.id)}
+              onChange={(e) => onChange(e.target.checked ? [...chosen, s.id] : chosen.filter((id) => id !== s.id))}
+            />
+            {s.display_name}
+          </label>
+        ))}
+        {chosen.length ? (
+          <button type="button" className="text-primary underline-offset-4 hover:underline" onClick={() => onChange([])}>
+            All sources
+          </button>
+        ) : null}
+      </fieldset>
+    </details>
+  );
+}
+
 /** Questions to start from: a click puts one in the composer, and nothing is sent until Send. */
 const SUGGESTED = ["When is my next deadline?", "What's on my calendar this week?", "What did I agree to do?"];
 
@@ -577,6 +615,8 @@ export function ChatView() {
   const [siblings, setSiblings] = useState<EvidenceTarget[]>([]);
   const [explained, setExplained] = useState<string | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  // Only these sources answer (REQ-4.9-02); none chosen: every source chat may use.
+  const [sourceIds, setSourceIds] = useState<string[]>([]);
   const current = sessions.data?.find((s) => s.id === selected) ?? sessions.data?.at(-1) ?? null;
   const sessionId = current?.id ?? null;
 
@@ -591,7 +631,7 @@ export function ChatView() {
         case "answer.citation":
           return { ...state, citations: [...state.citations, { claim: event.claim_index, ref: event.evidence_id }] };
         case "answer.abstained":
-          return { ...state, abstained: event.reason_code };
+          return { ...state, abstained: { reason: event.reason_code, missing: event.missing_slots ?? [] } };
         case "run.error":
           return { ...state, error: "The answer couldn't be completed. Try again." };
         default:
@@ -623,7 +663,7 @@ export function ChatView() {
         setSelected(id);
         await queryClient.invalidateQueries({ queryKey: queryKeys.chatSessions });
       }
-      await askStream(id, question, onEvent);
+      await askStreamFrom(id, question, sourceIds, onEvent);
       return id;
     });
   }
@@ -737,6 +777,7 @@ export function ChatView() {
             {busy ? "Answering…" : "Send"}
           </Button>
         </div>
+        <SourceFilter chosen={sourceIds} onChange={setSourceIds} />
         <p id="question-hint" className="hidden px-2 text-caption text-muted-foreground sm:block">
           <Kbd>Enter</Kbd> to send · <Kbd>Shift</Kbd> + <Kbd>Enter</Kbd> for a new line
         </p>

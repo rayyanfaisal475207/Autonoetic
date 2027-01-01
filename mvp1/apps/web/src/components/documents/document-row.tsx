@@ -22,7 +22,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api, describeError, type DocumentSummary, queryKeys, unwrap } from "@/lib/api";
-import { documentAnchor, formatBytes, statusView } from "@/lib/documents";
+import { documentAnchor, extractionView, formatBytes, statusView } from "@/lib/documents";
 import { ACCEPTED, precheck } from "@/lib/upload";
 
 function day(value: string): string {
@@ -40,6 +40,7 @@ function History({ itemId }: { itemId: string }) {
     <ol className="flex flex-col gap-1.5 rounded-lg bg-surface-sunken p-3 text-sm" aria-label="Version history">
       {(doc.data.versions ?? []).map((v, index) => {
         const status = statusView(v);
+        const extraction = extractionView(v);
         return (
           <li key={v.id} className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-small font-medium">v{v.version_no}</span>
@@ -47,6 +48,7 @@ function History({ itemId }: { itemId: string }) {
               {v.original_filename ?? "file"} · {formatBytes(v.size_bytes)} · {day(v.created_at)}
             </span>
             <Badge tone={status.tone}>{status.text}</Badge>
+            {extraction ? <Badge tone={extraction.tone}>{extraction.text}</Badge> : null}
             {index === 0 ? <Badge tone="good">Current</Badge> : <span className="text-caption text-muted-foreground">kept for history questions</span>}
           </li>
         );
@@ -65,6 +67,7 @@ export function DocumentRow({
   const queryClient = useQueryClient();
   const current = document.current_version;
   const status = statusView(current);
+  const extraction = status.busy ? null : extractionView(current);
   const progress = useDocumentProgress(document.id, status.busy);
   const [showHistory, setShowHistory] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -113,6 +116,9 @@ export function DocumentRow({
           </span>
         </div>
         <Badge tone={status.tone} className="max-w-full whitespace-normal">{status.text}</Badge>
+        {extraction && extraction.tone !== "neutral" ? (
+          <Badge tone={extraction.tone} className="max-w-full whitespace-normal">{extraction.text}</Badge>
+        ) : null}
         <div className="flex flex-wrap gap-1 sm:ml-2">
           <Button
             variant="ghost"
