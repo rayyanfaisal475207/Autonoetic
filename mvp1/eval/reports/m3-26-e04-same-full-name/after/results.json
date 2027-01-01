@@ -1,6 +1,6 @@
 {
   "dataset_version": "datasets-mvp2-v0.1.0-dev.1",
-  "git_sha": "7a5c467f014d39eaa033d6260700064b315f0627",
+  "git_sha": "eeca3b17d75f622d6bc50f27a3d6971f4176b00c",
   "identity_policy_version": "identity-policy-v1.2",
   "metric": "E04",
   "targets": {
@@ -10,6 +10,15 @@
   "worlds": [
     {
       "asks": {
+        "budget": {
+          "busiest_day": 3,
+          "created": 12,
+          "days_with_questions": 10,
+          "insights_per_day": 10,
+          "mode": "balanced",
+          "over_budget": 0,
+          "peak_per_24h": 3
+        },
         "open_pairs": 532,
         "questions": 10,
         "questions_per_same_pair": 0.303,
@@ -107,6 +116,20 @@
             "active": 99
           },
           "redirects": 0,
+          "review_item_times": [
+            "2026-01-08T15:15:00",
+            "2026-01-09T16:00:00",
+            "2026-01-10T06:00:00",
+            "2026-01-12T07:00:00",
+            "2026-02-03T07:15:00",
+            "2026-02-14T10:00:00",
+            "2026-02-23T13:00:00",
+            "2026-03-02T04:00:00",
+            "2026-03-02T04:30:00",
+            "2026-03-02T04:30:00",
+            "2026-03-04T14:00:00",
+            "2026-03-09T07:00:00"
+          ],
           "review_items_by_status": {
             "unread": 10,
             "withdrawn": 2
@@ -597,6 +620,15 @@
     },
     {
       "asks": {
+        "budget": {
+          "busiest_day": 3,
+          "created": 13,
+          "days_with_questions": 10,
+          "insights_per_day": 10,
+          "mode": "balanced",
+          "over_budget": 0,
+          "peak_per_24h": 3
+        },
         "open_pairs": 622,
         "questions": 11,
         "questions_per_same_pair": 0.306,
@@ -694,6 +726,21 @@
             "active": 105
           },
           "redirects": 0,
+          "review_item_times": [
+            "2026-02-03T09:40:00",
+            "2026-02-05T08:50:00",
+            "2026-02-05T08:50:00",
+            "2026-02-05T08:50:00",
+            "2026-02-10T14:20:00",
+            "2026-02-12T17:00:00",
+            "2026-02-20T10:15:00",
+            "2026-03-06T13:00:00",
+            "2026-03-12T16:30:00",
+            "2026-03-16T09:00:00",
+            "2026-03-16T09:00:00",
+            "2026-03-20T18:00:00",
+            "2026-04-14T13:00:00"
+          ],
           "review_items_by_status": {
             "unread": 11,
             "withdrawn": 2
@@ -1099,6 +1146,15 @@
     },
     {
       "asks": {
+        "budget": {
+          "busiest_day": 3,
+          "created": 12,
+          "days_with_questions": 9,
+          "insights_per_day": 10,
+          "mode": "balanced",
+          "over_budget": 0,
+          "peak_per_24h": 3
+        },
         "open_pairs": 536,
         "questions": 12,
         "questions_per_same_pair": 0.316,
@@ -1196,6 +1252,20 @@
             "active": 94
           },
           "redirects": 0,
+          "review_item_times": [
+            "2026-02-02T16:00:00",
+            "2026-02-08T07:00:00",
+            "2026-02-10T17:00:00",
+            "2026-02-15T08:00:00",
+            "2026-02-15T08:00:00",
+            "2026-02-15T08:00:00",
+            "2026-03-09T05:30:00",
+            "2026-03-09T05:30:00",
+            "2026-03-15T17:00:00",
+            "2026-03-30T17:00:00",
+            "2026-04-03T07:00:00",
+            "2026-04-05T06:00:00"
+          ],
           "review_items_by_status": {
             "unread": 12
           }

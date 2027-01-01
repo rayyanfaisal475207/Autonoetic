@@ -3,7 +3,7 @@
 2027-01-01. Model-free E04 (`python -m autonoetic_eval.mvp2.e04`) on DEV-01..03 only, before and after M3-26, against one local PostgreSQL and one Chroma. The scoring is the one decided on 2026-12-23: the simulated user accepts an ask about one person (a true positive) and declines an ask about two (never a false merge). VAL and TEST were neither run nor read.
 
 - **Before:** main `d7782fe` (identity policy v1.1). It matches the [M3-22b report](../m3-22b-e04-asks/README.md) exactly on F1 and on merged plus asked pairs.
-- **After:** this branch (identity policy v1.2). `after/results.json` names the branch's working commit `7a5c467`, which has the same code as the final commit.
+- **After:** this branch (identity policy v1.2), commit `eeca3b1`. `after/` is a repeat of the after run with the budget-load count added (`asks.budget`). Its E04 numbers equal the first after run exactly. The before budget counts come from the same repeat, run on main's backend; they are not in `before/results.json`.
 
 ## What changed
 
@@ -58,6 +58,7 @@ Pooled figures use the summed world counts. Every world now meets the target of 
 | DEV-03 | 7 → 12 | 487 → 536 | 3 → 4 of 22 |
 | **DEV pooled** | **26 → 33** | **1,530 → 1,690** | **11 → 19 of 73** |
 
+- **Against the daily insight budget (REQ-4.8-05).** Identity questions count toward the Balanced mode's 10 new feed items per rolling 24 hours. On DEV, before → after, 28 → 37 questions reached the feed over the replays (DEV-01 9 → 12, DEV-02 12 → 13, DEV-03 7 → 12). They were spread over 20 → 29 days, at most 4 → 3 in any 24 hours, and none came after a day's first 10. After the change, identity questions use at most 3 of a day's 10. These counts include questions later withdrawn when their pairs joined another question (2 → 4).
 - **What the new asks about two people are.** All of them are `name_collision` pairs: two real people with the same full name, such as DEV-01's two "Ali Khan"s, a student and a TA.
 - **Why the guard lets them through.** The guard holds a name back only once the two are known to be different. In these replays the two Ali Khans' own pair is still an open question (the M3-22b new-address ask), so nothing says they differ yet.
 - **Why not a stricter guard.** One that blocked any name two address-holding people share would also block a person with a second, personal address (DEV-01's Zara Hussain), and DEV-01 would fall below 0.85 again.
