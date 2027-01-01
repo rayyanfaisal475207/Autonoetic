@@ -24,6 +24,8 @@ The three p13 misses are gone. Precision stays 1.0. Pass precision: 0.661 → 0.
 | DEV-02 | 0.975 | 0.897 | 0.846 | 1.0 | 1.0 | 0.857 |
 | DEV-03 | 0.969 | 0.927 | 0.923 | 1.0 | 1.0 | 0.857 |
 
+Each cell is the measure's `score`. E18's is its delivery F1; its share inside the gold window is 1.0 / 0.875 / 0.875. E19's is the useful rate. E20's is the share of cases within the burden limits; its unnecessary and duplicate rates are 0.0 in each world (8 interruptions per world, no budget overrun). E23: drift precision and recall 1.0 in each world; conflict precision 1.0, conflict recall 1.0 / 0.5 / 0.5.
+
 Identical before and after: the template step and the injection rules do not touch the stub-model replay's timing, notification or planning paths.
 
 ## Injection detector (unit, DEV fixtures only)
