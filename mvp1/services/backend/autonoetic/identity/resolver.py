@@ -36,7 +36,7 @@ from datetime import datetime, timedelta
 from uuid import UUID, uuid5
 
 from autonoetic_contracts.ids import uuid7
-from sqlalchemy import delete, func, select, text, tuple_
+from sqlalchemy import delete, func, or_, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -55,6 +55,7 @@ from autonoetic.identity.features import (
     canonical_id,
     context_of,
     identifiers_of,
+    is_full_name,
     load_profile,
     member_ids,
     pair_features,
@@ -493,6 +494,42 @@ def record_pair(
     return row if asks else None
 
 
+def known_namesakes(session: Session, key: str, profiles: list[Profile]) -> bool:
+    """Whether two people with this full name are already known to be different: two of the
+    candidates have it and an address each, and their pair was kept separate, by the user's
+    "different" or by the system (two addresses on one item, a verified address that differs).
+    Then the name alone points at neither, and no same-full-name question is asked (M3-26).
+    An open question between them, or "Not sure", is not knowing."""
+    if not is_full_name(key):
+        return False
+    holders = [p for p in profiles if key in p.names and p.emails]
+    if len(holders) < 2:
+        return False
+    for i, first in enumerate(holders):
+        for second in holders[i + 1 :]:
+            kept_apart = session.scalar(
+                select(func.count())
+                .select_from(IdentityCandidate)
+                .where(
+                    or_(
+                        IdentityCandidate.entity_id.in_(first.member_ids)
+                        & IdentityCandidate.candidate_entity_id.in_(second.member_ids),
+                        IdentityCandidate.entity_id.in_(second.member_ids)
+                        & IdentityCandidate.candidate_entity_id.in_(first.member_ids),
+                    ),
+                    IdentityCandidate.status == "separate",
+                    or_(
+                        (IdentityCandidate.decided_by == "user")
+                        & (IdentityCandidate.answer == "different"),
+                        IdentityCandidate.decided_by == "system",
+                    ),
+                )
+            )
+            if kept_apart:
+                return True
+    return False
+
+
 def resolve_mention(
     session: Session,
     user_id: UUID,
@@ -552,19 +589,25 @@ def resolve_mention(
     )
     # People named beside this one in the same document but not resolved yet count too.
     mine_ctx = Context(found.keys, found.others | (co_mentions - own - excluded))
-    scored = []
+    profiles = []
     for candidate in block(session, mention):
         profile = load_profile(session, candidate, mention.observed_at, window)
         mailbox = mention.is_role_account or profile.is_role_mailbox
         if mailbox and not (mention.email and mention.email in profile.emails):
             continue  # a mailbox and a person (or two mailboxes) are never paired
+        profiles.append(profile)
+    namesakes = known_namesakes(session, mention.name_key, profiles)
+    scored = []
+    for profile in profiles:
         theirs = context_of(
             session, profile.item_ids, own=profile_identifiers(profile), excluded=excluded
         )
         features = pair_features(mention, mine_ctx, profile, theirs)
         score = policy.score(features)
         verified = bool(mention.email) and mention.email in profile.verified_emails
-        decision = policy.decide(features, score, verified_email=verified)
+        decision = policy.decide(
+            features, score, verified_email=verified, known_namesakes=namesakes
+        )
         if (
             decision.band is Band.ASK_USER
             and mention.email

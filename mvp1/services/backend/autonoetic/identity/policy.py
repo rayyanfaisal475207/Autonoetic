@@ -83,8 +83,19 @@ class Policy:
         )
         return 1.0 / (1.0 + math.exp(-total))
 
-    def decide(self, f: Features, score: float, *, verified_email: bool = False) -> Decision:
-        """The band for one (mention, entity) pair under the mention source's row."""
+    def decide(
+        self,
+        f: Features,
+        score: float,
+        *,
+        verified_email: bool = False,
+        known_namesakes: bool = False,
+    ) -> Decision:
+        """The band for one (mention, entity) pair under the mention source's row.
+
+        ``known_namesakes``: two people with the mention's full name are already known to be
+        different (the user said so, or the evidence kept them apart), so the name alone does
+        not point at one of them and the same-full-name question is not asked."""
         name, rule = self.rule_for(f.source_type)
         if f.role_account:
             # Shared and automated mailboxes never auto-merge (REQ-4.8-03). The same mailbox
@@ -113,7 +124,13 @@ class Policy:
         # without shared context: it is how a second address (a personal one) first appears,
         # and the user, not the name, decides (REQ-4.8-03 lets it reach an ask, never a merge).
         new_address = f.same_name_new_address and f.source_type in HEADER_SOURCES
+        # The same full name on both sides, from any source with a review band, is a question
+        # without shared context too (M3-26): "Zara Hussain" in a document and in an email
+        # header. Never when that name is already known to belong to two different people.
+        full_name = name_only and f.same_full_name and not known_namesakes
         if name_only and rule.ask_requires_context and not f.context_overlap and not new_address:
+            if full_name:
+                return Decision(Band.ASK_USER, "REVIEW_SAME_FULL_NAME")
             return Decision(Band.KEEP_SEPARATE, "NAME_ONLY_NO_CONTEXT")
         if rule.ask_min <= score <= rule.ask_max:
             return Decision(Band.ASK_USER, f"REVIEW_{name.upper()}")
@@ -123,6 +140,8 @@ class Policy:
             # A first name or initials beside a known full name, seen in the same context: the
             # score has no word for it, but the user can say (M3-22b). Only ever a question.
             return Decision(Band.ASK_USER, "REVIEW_SHORT_NAME")
+        if full_name:
+            return Decision(Band.ASK_USER, "REVIEW_SAME_FULL_NAME")  # below the score's band
         return Decision(Band.KEEP_SEPARATE, "BELOW_REVIEW_BAND")
 
 

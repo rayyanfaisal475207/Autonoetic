@@ -27,6 +27,10 @@ it is reached only through the user's addresses, "I"/"me" and the user's name in
 * ``short_name`` — neither side brings an exact shared address and one side's name is a
   shorter form of a name of the other (:func:`short_form`): "Usman" or "U. Tariq" beside
   "Usman Tariq". A short name is a question at most, never a merge (REQ-4.8-03).
+* ``same_full_name`` — neither side brings an exact shared address and the mention's name is a
+  full name (:func:`is_full_name`: two words or more, none of them an initial) that is one of
+  the entity's names, titles such as "Dr." aside: "Zara Hussain" in a document beside the
+  Zara Hussain of an email header. A question at most, never a merge (M3-26).
 """
 
 from collections.abc import Iterable
@@ -73,6 +77,7 @@ class Features:
     conflicting_attribute: bool
     same_name_new_address: bool = False
     short_name: bool = False
+    same_full_name: bool = False
 
     def as_json(self) -> dict[str, Any]:
         out = asdict(self)
@@ -140,7 +145,17 @@ def pair_features(
         short_name=bool(key)
         and not (bool(mention.email) and mention.email in profile.emails)
         and any(short_form(key, n) or short_form(n, key) for n in profile.names),
+        same_full_name=is_full_name(key)
+        and not (bool(mention.email) and mention.email in profile.emails)
+        and key in profile.names,
     )
+
+
+def is_full_name(key: str) -> bool:
+    """A name key that can stand for one person across sources: two words or more, each of two
+    letters or more and none an initial ("f. noor" is not; "hussain zara" is)."""
+    words = name_tokens(key)
+    return len(words) >= 2 and all(len(w.rstrip(".")) >= 2 and not w.endswith(".") for w in words)
 
 
 def short_form(short: str, full: str) -> bool:

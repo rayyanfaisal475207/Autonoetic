@@ -45,7 +45,7 @@ def band(**kw: object) -> tuple[Band, str, float]:
 def test_the_policy_file_is_yaml_and_reads_the_same_without_a_yaml_library() -> None:
     raw = DEFAULT_PATH.read_text(encoding="utf-8")
     data = yaml.safe_load(raw)
-    assert data["policy_version"] == POLICY.version == "identity-policy-v1.1"
+    assert data["policy_version"] == POLICY.version == "identity-policy-v1.2"
     assert data["weights"]["role_account"] == POLICY.weights["role_account"] == -3.0
     assert {s.value for s in SourceType} <= set(data["source_policy"])
     body = "\n".join(line for line in raw.splitlines() if not line.lstrip().startswith("#"))
@@ -250,3 +250,47 @@ def test_a_broken_band_is_refused(tmp_path: Path) -> None:
     raw = _edited(tmp_path, '"ask_min": 0.60,', '"ask_min": 0.95,')
     with pytest.raises(PolicyError, match="band"):
         parse_policy(raw)
+
+
+def test_the_same_full_name_is_asked_about_without_context_and_never_merged() -> None:
+    """M3-26: a full name that is one of a known person's names, on any source with a review
+    band, is a question even with no shared context; never a merge, whatever else is true."""
+    for source in ("gmail", "calendar", "eml", "drive", "extraction", "github"):
+        got = band(source_type=source, name_jw=1.0, token_overlap=1.0, same_full_name=True)
+        assert got[:2] == (Band.ASK_USER, "REVIEW_SAME_FULL_NAME"), source
+        with_context = band(
+            source_type=source, name_jw=1.0, same_full_name=True, context_overlap=True
+        )
+        assert with_context[0] is Band.ASK_USER, source  # asked as before, by the score
+    # A browser pair asks from the score already: the reason stays the row's.
+    assert band(source_type="browser", name_jw=1.0, same_full_name=True)[:2] == (
+        Band.ASK_USER,
+        "REVIEW_BROWSER",
+    )
+    # Never a merge, never past the hard rules.
+    for source in ("gmail", "calendar", "eml", "drive", "extraction", "browser", "github"):
+        for context in (False, True):
+            got = band(
+                source_type=source, name_jw=1.0, same_full_name=True, context_overlap=context
+            )
+            assert got[0] is not Band.AUTO_MERGE, (source, context)
+    assert band(source_type="contacts", name_jw=1.0, same_full_name=True)[0] is not (Band.ASK_USER)
+    assert band(name_jw=1.0, same_full_name=True, conflicting_attribute=True)[:2] == (
+        Band.KEEP_SEPARATE,
+        "CONFLICTING_ATTRIBUTE",
+    )
+    assert band(name_jw=1.0, same_full_name=True, role_account=True)[:2] == (
+        Band.KEEP_SEPARATE,
+        "ROLE_ACCOUNT",
+    )
+
+
+def test_a_full_name_known_to_belong_to_two_people_is_not_asked_on_the_name_alone() -> None:
+    f = replace(BASE, source_type="extraction", name_jw=1.0, same_full_name=True)
+    d = POLICY.decide(f, POLICY.score(f), known_namesakes=True)
+    assert (d.band, d.reason_code) == (Band.KEEP_SEPARATE, "NAME_ONLY_NO_CONTEXT")
+    g = replace(f, source_type="gmail")
+    assert POLICY.decide(g, POLICY.score(g), known_namesakes=True).band is Band.KEEP_SEPARATE
+    # A header's new address for that name is still the M3-22b question (unchanged).
+    h = replace(g, same_name_new_address=True)
+    assert POLICY.decide(h, POLICY.score(h), known_namesakes=True).band is Band.ASK_USER

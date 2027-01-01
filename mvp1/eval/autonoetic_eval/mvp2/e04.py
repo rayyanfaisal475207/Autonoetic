@@ -77,11 +77,18 @@ def review_reach(rows: list[dict[str, Any]], outputs: dict[str, Any]) -> dict[st
         and clusters.get(r["a"]["mention_id"]) == clusters.get(r["b"]["mention_id"])
     )
     asked = sum(1 for r in same if bands.get(r["pair_id"]) == "ask_user")
+    # The precision of asking (M3-26): gold different-person pairs put to the user. The
+    # simulated user declines them, so they are never false merges, but each is a question
+    # about two people that a real user has to answer.
+    different = [r for r in rows if not r["same"]]
+    asked_different = sum(1 for r in different if bands.get(r["pair_id"]) == "ask_user")
     return {
         "same_pairs": len(same),
         "merged": merged,
         "asked": asked,
         "merged_or_asked_rate": round((merged + asked) / len(same), 4) if same else 0.0,
+        "different_pairs": len(different),
+        "asked_different": asked_different,
     }
 
 
@@ -203,6 +210,8 @@ def render(results: dict[str, Any]) -> str:
         lines.append(
             f"- {world['world']}: {reach['merged']} merged + {reach['asked']} asked of "
             f"{reach['same_pairs']} ({_pct(reach['merged_or_asked_rate'])}); "
+            f"{reach.get('asked_different', 0)} of {reach.get('different_pairs', 0)} "
+            "different-person pairs asked about (declined, never merged); "
             f"{open_questions} review questions open at the end of the replay"
         )
     lines += [
