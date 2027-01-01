@@ -25,8 +25,10 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from autonoetic.paths import SOURCE_ROOT
+
 ENV_DIR = "AUTONOETIC_PROMPTS_DIR"
-DEFAULT_DIR = Path(__file__).resolve().parents[4] / "prompts"
+DEFAULT_DIR = SOURCE_ROOT / "prompts"
 MANIFEST = "manifest.json"
 
 

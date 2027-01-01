@@ -14,9 +14,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from autonoetic.paths import config_path
 from autonoetic.scheduling.recurrence import Recurrence
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "scheduling" / "schedules-v1.yaml"
+DEFAULT_PATH = config_path("scheduling", "schedules-v1.yaml")
 ENV_PATH = "AUTONOETIC_SCHEDULING_CONFIG"
 KIND_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,62}$")  # the migration's CHECK
 PER_VALUES = ("user", "source")

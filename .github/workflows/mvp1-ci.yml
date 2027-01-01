@@ -195,6 +195,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: Build the API image from the workspace root
         run: docker build -t autonoetic-api:ci -f mvp1/services/backend/Dockerfile mvp1
+      # MVP3 R1: every configuration file a loader reads, and every prompt file, is in the
+      # image where the installed package looks for it.
+      - name: Check the API image's configuration and prompt files
+        run: docker run --rm autonoetic-api:ci /app/.venv/bin/python -m autonoetic.paths
       - name: Build the web image from the workspace root
         run: docker build -t autonoetic-web:ci -f mvp1/apps/web/Dockerfile mvp1
       - name: Scan the API image

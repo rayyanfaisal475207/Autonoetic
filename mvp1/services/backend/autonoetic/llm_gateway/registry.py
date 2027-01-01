@@ -29,9 +29,10 @@ from autonoetic.config.settings import LlmRouteSetting
 from autonoetic.llm_gateway.breaker import BreakerRule
 from autonoetic.llm_gateway.gateway import ModelRoute
 from autonoetic.llm_gateway.types import GenerationParams
+from autonoetic.paths import config_path
 
 ENV_PATH = "AUTONOETIC_MODEL_REGISTRY"
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "models" / "registry.yaml"
+DEFAULT_PATH = config_path("models", "registry.yaml")
 MODEL_FACTS = ("licence", "licence_reviewed", "retention", "training_use")
 RISK_CLASSES = ("R0", "R1", "R2", "R3", "R4", "R5")
 FALLBACK_RISKS = frozenset({"R0", "R1"})  # REQ-4.22-06

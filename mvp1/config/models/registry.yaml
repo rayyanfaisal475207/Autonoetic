@@ -18,6 +18,11 @@
 # time-sensitive extraction or action payloads), then the caller's template where it has one,
 # then abstention. Each step is recorded on the call's provenance, as metadata only.
 #
+# The local profile's fallback is Qwen3.5-9B. The team decided on 2026-12-25 to stay on
+# Qwen3.5-4B (the 9B lost on every changed target), so the 4B stays every route's champion.
+# The 9B is used only when the 4B fails, and only on R0/R1 routes. It never answers because
+# it scores better, and a run that used it says so in its steps.
+#
 # Models (SEC-16, OTH-15): every model records its licence, the licence review, the provider's
 # retention and its training use. A fact the records do not hold says "unrecorded"; it is
 # never guessed. Sources: eval/reports/model-shortlist.md (licence and data-policy review,

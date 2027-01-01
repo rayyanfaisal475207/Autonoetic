@@ -13,9 +13,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "briefing" / "briefing-v1.yaml"
+DEFAULT_PATH = config_path("briefing", "briefing-v1.yaml")
 ENV_PATH = "AUTONOETIC_BRIEFING_CONFIG"
 
 

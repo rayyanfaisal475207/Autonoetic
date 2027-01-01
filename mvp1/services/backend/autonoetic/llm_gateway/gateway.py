@@ -32,6 +32,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ValidationError
 
 from autonoetic.clock import Clock
+from autonoetic.config.settings import guarded_secret
 from autonoetic.llm_gateway.adapters.base import ModelAdapter
 from autonoetic.llm_gateway.breaker import Breakers
 from autonoetic.llm_gateway.errors import (
@@ -199,7 +200,8 @@ class LlmGateway:
         secrets: Sequence[str] = (),
     ) -> None:
         """``secrets``: values that must never reach a model (the settings' secrets,
-        REQ-4.22-07): a call whose messages contain one is refused and audited."""
+        REQ-4.22-07): a call whose messages contain one is refused and audited. Only values
+        ``guarded_secret`` accepts are kept, so a word can never refuse ordinary text."""
         if retries not in (0, 1):
             raise ValueError("retries: at most one retry (REQ-4.22-04)")
         self._adapters = dict(adapters)
@@ -211,7 +213,7 @@ class LlmGateway:
         self._audit = audit
         self.retries = retries
         self.breakers = breakers or Breakers()
-        self._secrets = tuple(s for s in secrets if len(s) >= 8)
+        self._secrets = tuple(s for s in secrets if guarded_secret(s))
 
     @property
     def routes(self) -> dict[str, ModelRoute]:

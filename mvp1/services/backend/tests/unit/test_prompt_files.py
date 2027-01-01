@@ -233,3 +233,55 @@ def test_tc_4_22_03_the_gateway_refuses_a_prompt_that_carries_a_secret() -> None
     # The refusal never falls back and never counts against the model's circuit.
     assert all(s.failures == 0 for s in gateway.breakers.snapshot())
     assert digest("x") == digest("x")
+
+
+# A made-up key, built at run time so no key-shaped literal is in the source (the secret
+# scan) and with no real provider's prefix: 18 characters of letters and digits.
+FAKE_KEY = "k" + "9Qz" * 5 + "x2"
+
+
+@pytest.mark.parametrize(
+    ("value", "guarded"),
+    [
+        ("postgres", False),  # a weak development password: a word
+        ("autonoetic_api", True),  # 14 characters with a symbol
+        ("passwordpassword", False),  # letters only, at any length
+        ("s3cretpw", True),  # 8 characters, letters and digits
+        ("abc-1234", True),
+        ("1234567", False),  # too short
+        ("12345678", False),  # 8 characters, one class
+        ("123456789012", True),  # 12 characters
+        ("correct horse battery", False),  # a phrase
+        (FAKE_KEY, True),
+        ("", False),
+    ],
+)
+def test_tc_4_22_03_only_values_that_cannot_be_ordinary_text_are_guarded(
+    value: str, guarded: bool
+) -> None:
+    from autonoetic.config.settings import guarded_secret
+
+    assert guarded_secret(value) is guarded
+
+
+def test_tc_4_22_03_a_weak_database_password_never_blocks_ordinary_text() -> None:
+    settings = Settings(
+        database_url="postgresql+psycopg://postgres:postgres@db:5432/autonoetic",
+        owner_database_url="postgresql+psycopg://postgres:postgres@db:5432/autonoetic",
+        llm_hosted_api_key=FAKE_KEY,
+    )
+    assert "postgres" not in settings.secret_values()
+    stub, usage = StubAdapter(), UsageLog()
+    gateway = build_gateway(
+        settings, clock=SimulatedClock(NOW), adapters={"stub": stub}, usage=usage
+    )
+    ctx = CallContext.synthetic(purpose="test", prompt_id="unit", prompt_version="1")
+    text = "We moved the team's database to PostgreSQL; the postgres service runs on db-01."
+    gateway.generate(ctx, "answer", [Message("user", text)])
+    assert stub.requests and usage.records[-1].outcome is Outcome.OK
+
+    # A real-looking key is still refused, wherever it sits in the text.
+    with pytest.raises(PolicyBlockedError, match="secret"):
+        gateway.generate(ctx, "answer", [Message("user", f"{text} key={FAKE_KEY}")])
+    assert usage.records[-1].outcome is Outcome.BLOCKED
+    assert usage.records[-1].reason == "secret_in_prompt"

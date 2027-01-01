@@ -13,9 +13,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "planning" / "planning-v1.yaml"
+DEFAULT_PATH = config_path("planning", "planning-v1.yaml")
 ENV_PATH = "AUTONOETIC_PLANNING_CONFIG"
 
 STRATEGIES = ("preferred_first", "earliest", "spread")

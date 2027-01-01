@@ -24,8 +24,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from autonoetic.db.models import DriveFile, SourceItem
+from autonoetic.paths import config_path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "authority" / "map-v1.yaml"
+DEFAULT_PATH = config_path("authority", "map-v1.yaml")
 ENV_PATH = "AUTONOETIC_AUTHORITY_MAP"
 AUTHORITATIVE = "authoritative"  # the tag value on uploads and Drive files
 

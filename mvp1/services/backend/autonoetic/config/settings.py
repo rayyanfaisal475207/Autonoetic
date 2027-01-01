@@ -71,6 +71,41 @@ ExtractionStep = Literal[
 TRIAL_STEPS: frozenset[str] = frozenset()
 
 
+GUARD_MIN_MIXED = 8  # characters, with two or more character classes
+GUARD_MIN_ANY = 12  # characters, any classes except letters only
+
+
+def _classes(value: str) -> int:
+    return sum(
+        (
+            any(c.isalpha() for c in value),
+            any(c.isdigit() for c in value),
+            any(not c.isalnum() for c in value),
+        )
+    )
+
+
+def guarded_secret(value: str) -> bool:
+    """Whether the model gateway refuses a prompt that contains this secret (REQ-4.22-07).
+
+    A rule about the value's shape, the same for every setting, so only values that cannot
+    occur in ordinary text are guarded:
+
+    * 12 characters or more; or 8 or more mixing two or more character classes (letters,
+      digits, other symbols);
+    * never letters only, at any length: a word such as a weak development password
+      ("postgres") would refuse every document that names the product it is for.
+
+    Whitespace is not allowed in a guarded value either: a secret with spaces is a phrase.
+    A value that is not guarded still never reaches a prompt from code (prompts are built
+    from the user's evidence and the versioned prompt files); the guard catches a secret
+    that was copied into a document or a reply by mistake.
+    """
+    if not value or value.isalpha() or any(c.isspace() for c in value):
+        return False
+    return len(value) >= GUARD_MIN_ANY or (len(value) >= GUARD_MIN_MIXED and _classes(value) >= 2)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AUTONOETIC_", extra="ignore")
 
@@ -556,8 +591,9 @@ class Settings(BaseSettings):
         return self.environment not in ("local", "test")
 
     def secret_values(self) -> list[str]:
-        """Every secret setting's value (8 characters or more), for the model gateway's check
-        that no secret reaches a prompt (REQ-4.22-07, TC-4.22-03)."""
+        """The secret settings' values the model gateway keeps out of prompts (REQ-4.22-07,
+        TC-4.22-03): every ``SecretStr`` setting and the password of each ``*_url`` setting,
+        where ``guarded_secret`` says the value cannot occur in ordinary text."""
         from urllib.parse import unquote, urlsplit
 
         values = []
@@ -571,7 +607,7 @@ class Settings(BaseSettings):
                     values.append(unquote(password))
             elif name == "google_picker_api_key" and isinstance(value, str):
                 values.append(value.strip())
-        return sorted({v for v in values if len(v) >= 8})
+        return sorted({v for v in values if guarded_secret(v)})
 
     def login_role_passwords(self) -> "dict[LoginRole, str]":
         from autonoetic.db.roles import API_LOGIN, EVAL_LOGIN, RELAY_LOGIN, SYNC_LOGIN

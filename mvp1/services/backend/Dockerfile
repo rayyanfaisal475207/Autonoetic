@@ -20,14 +20,9 @@ RUN uv sync --frozen --no-dev --package autonoetic-backend --no-install-workspac
 
 COPY packages/contracts-py/autonoetic_contracts packages/contracts-py/autonoetic_contracts
 COPY services/backend/autonoetic services/backend/autonoetic
-# Versioned policy configuration read at runtime (identity policy v1, MVP2 1; authority map
-# v1, MVP2 2; scheduled jobs v1, MVP3 M3-01; need detection v1, MVP3 M3-10).
-COPY config/identity config/identity
-COPY config/authority config/authority
-COPY config/scheduling config/scheduling
-COPY config/proactive config/proactive
-# The model registry and the versioned prompt files (MVP3 R1: REQ-4.22-02, REQ-4.22-14).
-COPY config/models config/models
+# All versioned configuration and the prompt files, read at runtime (MVP3 R1): every folder of
+# config/, so a new one needs no change here. `python -m autonoetic.paths` checks them.
+COPY config config
 COPY prompts prompts
 RUN uv sync --frozen --no-dev --package autonoetic-backend --no-editable
 
@@ -41,11 +36,9 @@ RUN useradd --create-home --uid 10001 app && mkdir -p /data/objects && chown app
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /app/config /app/config
 COPY --from=build /app/prompts /app/prompts
-ENV AUTONOETIC_IDENTITY_POLICY=/app/config/identity/policy-v1.yaml
-ENV AUTONOETIC_AUTHORITY_MAP=/app/config/authority/map-v1.yaml
-ENV AUTONOETIC_SCHEDULING_CONFIG=/app/config/scheduling/schedules-v1.yaml
-ENV AUTONOETIC_NEEDS_CONFIG=/app/config/proactive/needs-v1.yaml
-ENV AUTONOETIC_MODEL_REGISTRY=/app/config/models/registry.yaml
+# The loaders' default files live under this root (autonoetic/paths.py); each loader's own
+# AUTONOETIC_* path setting still overrides its file.
+ENV AUTONOETIC_CONFIG_DIR=/app/config
 ENV AUTONOETIC_PROMPTS_DIR=/app/prompts
 WORKDIR /app
 USER app

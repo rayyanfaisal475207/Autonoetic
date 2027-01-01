@@ -36,13 +36,14 @@ from autonoetic_contracts.goals import GoalPriority, GoalStatus, MilestoneStatus
 from autonoetic_contracts.planning import PlanConflict, PlanConflictKind, ResolutionOption
 
 from autonoetic.goals.rules import OPEN, day_start, is_past, zone
+from autonoetic.paths import config_path
 from autonoetic.planning import availability as av
 from autonoetic.planning.config import PlanningConfig
 from autonoetic.planning.model import BusyBlock, GoalInput, Interval, PlanningRequest
 from autonoetic.planning.state import OpenMilestone, current_state, deadline_instant
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "planning" / "drift-v1.yaml"
+DEFAULT_PATH = config_path("planning", "drift-v1.yaml")
 ENV_PATH = "AUTONOETIC_DRIFT_CONFIG"
 DAY = timedelta(days=1)
 

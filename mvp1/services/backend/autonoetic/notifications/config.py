@@ -15,11 +15,10 @@ from typing import Any
 
 from autonoetic_contracts.notifications import NotificationMode
 
+from autonoetic.paths import config_path
 from autonoetic.runs.config import config_version
 
-DEFAULT_PATH = (
-    Path(__file__).resolve().parents[4] / "config" / "notifications" / "notifications-v1.yaml"
-)
+DEFAULT_PATH = config_path("notifications", "notifications-v1.yaml")
 ENV_PATH = "AUTONOETIC_NOTIFICATIONS_CONFIG"
 
 
