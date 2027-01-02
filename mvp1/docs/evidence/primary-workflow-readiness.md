@@ -1,17 +1,17 @@
 # Primary Workflow Readiness: milestone review record (MVP 2, MVP2 9)
 
-**Not signed.** This record was written on 2027-01-02, after MVP 3 was signed and tagged `mvp3-rc1`. It was never written at the end of MVP 2. Nothing was re-run for it: every number comes from a report, test or decision that already existed, and each number keeps the date of its own run. Where something was not measured, the record says so and gives the reason. No VAL or TEST case, gold row or world content was opened; only scores from existing reports are quoted.
+**Signed off on 2027-01-02 by Zarsham Waleed, Muhammad Rayyan Faisal and the project supervisor; tagged `mvp2`.** This record was written on 2027-01-02, after MVP 3 was signed and tagged `mvp3-rc1`. It was never written at the end of MVP 2. Nothing was re-run for it: every number comes from a report, test or decision that already existed, and each number keeps the date of its own run. Where something was not measured, the record says so and gives the reason. No VAL or TEST case, gold row or world content was opened; only scores from existing reports are quoted.
 
 | Field | Value |
 |---|---|
 | Milestone | **Primary Workflow Readiness (Gate 4: mid-defense)**, SRS v1.4 §6.8, Table 75: the Personal World Model and the primary meeting-preparation workflow (Drive, Gmail, identity, Neo4j, conflicts), W8–12. Test Plan v1.1 §10.3 exit: "All MVP 2 cases pass; Section 6.3 exit evidence; demonstration complete". The Section 6.3 exit evidence is Table 10 |
 | Epic | MVP2 9 Primary Workflow Readiness ([mvp2/README.md](../../../mvp2/README.md) §8 Phase 3 and §16; the §16 row still says "Not started") |
-| Status | **Open for sign-off.** 11 of the 26 targets below are met, 11 are deviations with a decision, none is left without a decision, and 4 were not measured. Of the 33 MVP 2 test cases, 28 pass as product tests, 3 eval cases meet their targets, 1 eval case (TC-4.12-07, E21) is a deviation and 1 (TC-4.12-04) is only partly covered. The MVP 2 demonstration was never run. The open human items are listed under [What still needs people](#what-still-needs-people) |
+| Status | **Signed off 2027-01-02; tag `mvp2`.** The open items under [What still needs people](#what-still-needs-people) stay open after signing. 11 of the 26 targets below are met, 11 are deviations with a decision, none is left without a decision, and 4 were not measured. Of the 33 MVP 2 test cases, 28 pass as product tests, 3 eval cases meet their targets, 1 eval case (TC-4.12-07, E21) is a deviation and 1 (TC-4.12-04) is only partly covered. The MVP 2 demonstration was never run. The open human items are listed under [What still needs people](#what-still-needs-people) |
 | Milestone reached | 2026-12-25 (Rayyan's decision, 2027-01-02). Basis, all dated 2026-12-25 in [GATE4_CLOSEOUT_PLAN.md](../../../mvp2/GATE4_CLOSEOUT_PLAN.md): decisions D1–D8, "All eight were decided by Rayyan on 2026-12-25" (§5.2); "The 17 targets at the close of Gate 4 (2026-12-25)" (§5.3), with VAL-01 and VAL-02 each run once that day; and round 9, "Gate 4 closes here" (§6; [round 9 report](../../eval/reports/gate4-r9-gold-and-scoring/README.md), 2026-12-25). No file in `mvp3/decisions/` is dated 2026-12-25. [M3-23](../../../mvp3/decisions/M3-23.md) (2026-12-26) takes up the items Gate 4 left open for the team, and cites round 9 and "the user's instruction of 2026-12-25" |
 | Last updated | 2027-01-02 |
 | Recorded | 2027-01-02. Gate 4 closed on 2026-12-25 ([GATE4_CLOSEOUT_PLAN.md](../../../mvp2/GATE4_CLOSEOUT_PLAN.md) §6, round 9: "Gate 4 closes here") |
 | Code verified | MVP 2 ships inside the later code: there is no separate MVP 2 build. Current main is `8984dd2e` (MVP 3's sign-off commit, tagged `mvp3-rc1`). CI: [`mvp1-ci` run 53267402116](https://github.com/rayyanfaisal475207/Autonoetic/actions/runs/53267402116) on `8984dd2e`: **green**, 2027-01-02 07:39–08:27 UTC. Every job passed: changes, secret-scan, security, observability, contract-drift, docker-build, python, web, isolation. The run before it, [53209883568](https://github.com/rayyanfaisal475207/Autonoetic/actions/runs/53209883568) on `5da2286c`, is green (2027-01-01 22:32–23:22 UTC); `8984dd2e` changes only two Markdown files after it. The release candidate's full suite counts are in [proactivity-readiness.md](proactivity-readiness.md) (run 53179813939 on `2fe887a2`) |
-| Release candidate tag | **None was made for MVP 2 at the time.** The repository has `mvp1-rc1` and `mvp3-rc1`, and no `mvp2-rc1` or `mvp2` tag. After signing, the tag `mvp2` goes on the commit that records the sign-off (see [Sign-off](#sign-off)) |
+| Release candidate tag | **None was made for MVP 2 at the time.** The repository has `mvp1-rc1` and `mvp3-rc1`, and no `mvp2-rc1` or `mvp2` tag. The tag `mvp2` is on the commit that records the sign-off, 2027-01-02 (see [Sign-off](#sign-off)) |
 | Model | Qwen3.5-4B (`qwen3.5:4b` `d8b0f5e9760c`) and `qwen3-embedding:0.6b` on the model PC through the tunnel, for every real-model number below. The 9B test (Gate 4 round 8, 2026-12-25) kept the 4B model ([report](../../eval/reports/gate4-r8-9b-vs-4b/README.md)) |
 | Where the numbers come from | **Z4** (2026-12-15, the first real-model measurement): [z4-real-model-targets.md](../../../mvp2/evidence/z4-real-model-targets.md). **Gate 4** (2026-12-22 to 2026-12-25): [GATE4_CLOSEOUT_PLAN.md](../../../mvp2/GATE4_CLOSEOUT_PLAN.md) §5.3 and the `gate4-*` reports; VAL-01 run once at `3b4895c` and VAL-02 run once at `740502e`, both on 2026-12-25. **MVP 3**, where it re-measured an MVP 2 target: M3-22b, #162, M3-24, M3-25 and M3-26 (cited per row) |
 
@@ -190,7 +190,7 @@ Every decision that accepted, deferred or changed how an MVP 2 target is measure
 | [decisions 2027-01-02](../../../mvp3/decisions/2027-01-02.md#the-mvp-2-targets-not-met-deviations-fixed-in-mvp-4s-model-lane) | 2027-01-02 | The 8 targets not met with no decision become MVP 2 deviations, fixed in the MVP 4 model lane: E21 change recall, E10 obsolete use and false-premise correction, E11, E05, E09, claim F1, and answer forbidden claims with shown unsupported (rows 4, 6, 7, 8, 12, 16, 24, 25) |
 | [ADR 010](../adr/010-identity-policy-v1.md) v1.2 | 2027-01-01 | Identity policy v1.2: a third name-only ask, always a question and never a merge |
 
-The decision of 2027-01-01 records E21 "as a deviation for MVP 3". E21 is first an MVP 2 target, so the signers confirm that it covers MVP 2 too.
+The decision of 2027-01-01 records E21 "as a deviation for MVP 3". E21 is first an MVP 2 target, so the signers confirm that it covers MVP 2 too. **Confirmed at sign-off on 2027-01-02:** the decision covers MVP 2 as well, with the fix in MVP 4's model lane.
 
 ## Module evidence
 
@@ -241,8 +241,8 @@ The roles are MVP 1's. Zarsham leads Platform (P) and Data (D); Rayyan leads Bac
 
 | Role | Name | Date | Decision |
 |---|---|---|---|
-| Platform and data (P, D) | Zarsham Waleed | | |
-| Backend, models, experience and intelligence (B, M, E/I) | Muhammad Rayyan Faisal | | |
-| Supervisor | | | |
+| Platform and data (P, D) | Zarsham Waleed | 2027-01-02 | Approved |
+| Backend, models, experience and intelligence (B, M, E/I) | Muhammad Rayyan Faisal | 2027-01-02 | Approved |
+| Supervisor | Project supervisor | 2027-01-02 | Approved (relayed by Muhammad Rayyan Faisal, 2027-01-02) |
 
 After signing, the tag `mvp2` goes on the commit that records the sign-off.
